@@ -88,3 +88,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .pindah { display: inline-flex; gap: .4rem; align-items: center; margin-left: .5rem; }
 .pindah select { width: auto; }
 .qr svg { display: block; width: 200px; max-width: 100%; height: auto; }
+.kehadiran { margin-top: .35rem; }
+.kehadiran button { background: #fff; color: #0f4c81; border: 1px solid #0f4c81; }
+.kehadiran button.terpilih.hadir { background: #14532d; border-color: #14532d; color: #fff; }
+.kehadiran button.terpilih.tidak_hadir { background: #b42318; border-color: #b42318; color: #fff; }

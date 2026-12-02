@@ -34,8 +34,12 @@ class Bis extends Model
         return Pembagian::untuk($program, $this->rute_id)?->diumumkan() && $this->diterima($program)->exists();
     }
 
-    /** @return Builder<Pendaftaran> */
-    private function diterima(?Program $program): Builder
+    /**
+     * Pendaftaran diterima yang ditempatkan di bis ini pada program tersebut.
+     *
+     * @return Builder<Pendaftaran>
+     */
+    public function diterima(?Program $program): Builder
     {
         return Pendaftaran::query()
             ->where('program_id', $program?->id)

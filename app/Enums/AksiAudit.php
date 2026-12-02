@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * Aksi admin dan verifikator yang dicatat di log audit.
+ * Aksi admin, verifikator, dan petugas check-in yang dicatat di log audit.
  * Aksi baru di tiket berikutnya ditambahkan di sini dan dicatat lewat App\Support\Audit::catat().
  */
 enum AksiAudit: string
@@ -27,6 +27,7 @@ enum AksiAudit: string
     case BuatPembagian = 'buat_pembagian';
     case PindahBis = 'pindah_bis';
     case UmumkanPembagian = 'umumkan_pembagian';
+    case CheckIn = 'check_in';
 
     public function label(): string
     {
@@ -50,6 +51,7 @@ enum AksiAudit: string
             self::BuatPembagian => 'Buat pembagian',
             self::PindahBis => 'Pindah bis',
             self::UmumkanPembagian => 'Umumkan pembagian',
+            self::CheckIn => 'Check-in',
         };
     }
 }

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\LogAuditController;
 use App\Http\Controllers\Admin\PembagianController;
 use App\Http\Controllers\Admin\PendaftaranController as PendaftaranAdminController;
 use App\Http\Controllers\Admin\ProgramController;
+use App\Http\Controllers\Checkin\CheckinController;
 use App\Http\Controllers\FileKkController;
 use App\Http\Controllers\HalamanDepanController;
 use App\Http\Controllers\LoginController;
@@ -68,5 +69,8 @@ Route::middleware(['auth', 'auth.session', 'peran:verifikator'])->prefix('verifi
 Route::get('/kk/{pendaftaran}', FileKkController::class)->middleware(['auth', 'auth.session', 'peran:admin,verifikator']);
 
 Route::middleware(['auth', 'auth.session', 'peran:petugas_checkin'])->prefix('checkin')->group(function () {
-    Route::view('/', 'checkin.beranda');
+    Route::get('/', [CheckinController::class, 'index']);
+    Route::get('/bis/{bis}', [CheckinController::class, 'show']);
+    Route::post('/bis/{bis}/pendaftaran/{pendaftaran}/hadir-semua', [CheckinController::class, 'hadirSemua']);
+    Route::put('/penumpang/{penumpang}', [CheckinController::class, 'tandai']);
 });

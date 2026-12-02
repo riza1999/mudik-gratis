@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\Kehadiran;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Orang yang berangkat. Usia dihitung dari NIK per tanggal keberangkatan.
@@ -12,6 +14,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $nik
  * @property int $usia usia hasil hitung dari NIK
  * @property int|null $usia_koreksi usia koreksi verifikator; kalau ada, menggantikan hasil hitung
+ * @property Kehadiran|null $kehadiran tanda check-in; null berarti belum
+ * @property-read Pendaftaran $pendaftaran
  */
 class Penumpang extends Model
 {
@@ -22,7 +26,7 @@ class Penumpang extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['nama', 'nik', 'usia', 'usia_koreksi'];
+    protected $fillable = ['nama', 'nik', 'usia', 'usia_koreksi', 'kehadiran'];
 
     /**
      * Usia yang dipakai untuk balita, kursi terpakai, dan tampilan.
@@ -46,5 +50,17 @@ class Penumpang extends Model
     public function balita(): bool
     {
         return $this->usiaBerlaku() < self::BATAS_USIA_BALITA;
+    }
+
+    /** @return BelongsTo<Pendaftaran, $this> */
+    public function pendaftaran(): BelongsTo
+    {
+        return $this->belongsTo(Pendaftaran::class);
+    }
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['kehadiran' => Kehadiran::class];
     }
 }
