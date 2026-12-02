@@ -1,0 +1,108 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Peran;
+use App\Models\Bis;
+use App\Models\Rute;
+use App\Models\User;
+use Tests\TestCase;
+
+class BisTest extends TestCase
+{
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->admin = User::factory()->peran(Peran::Admin)->create();
+        $this->actingAs($this->admin)->post('/admin/program', [
+            'nama' => 'Mudik Gratis Lebaran 2027',
+            'buka_pada' => '2027-02-01T08:00',
+            'tutup_pada' => '2027-02-28T16:00',
+            'tanggal_berangkat' => '2027-03-07',
+        ])->assertSessionHasNoErrors();
+    }
+
+    /** Id hanya dipakai untuk menyusun URL; perilaku diperiksa lewat halaman. */
+    private function idRute(string $nama): int
+    {
+        return Rute::where('nama', $nama)->value('id');
+    }
+
+    private function tambahBis(string $rute, string $nomor, int $kapasitas): void
+    {
+        $this->actingAs($this->admin)->post('/admin/bis', [
+            'rute_id' => $this->idRute($rute),
+            'nomor' => $nomor,
+            'kapasitas' => $kapasitas,
+        ])->assertRedirect('/admin/bis')->assertSessionHasNoErrors();
+    }
+
+    private function idBis(string $nomor): int
+    {
+        return Bis::where('nomor', $nomor)->value('id');
+    }
+
+    public function test_tanpa_bis_kuota_setiap_rute_nol(): void
+    {
+        $this->get('/')->assertSeeInOrder([
+            'Pangkalan Bun', '0 kursi', 'Sampit', '0 kursi', 'Buntok', '0 kursi', 'Kuala Kurun', '0 kursi',
+        ]);
+    }
+
+    public function test_kuota_rute_adalah_jumlah_kapasitas_bisnya(): void
+    {
+        $this->tambahBis('Sampit', 'S-01', 40);
+        $this->tambahBis('Sampit', 'S-02', 30);
+        $this->tambahBis('Buntok', 'B-01', 25);
+
+        $this->get('/admin/bis')->assertOk()->assertSee('S-01')->assertSee('S-02')->assertSee('B-01');
+
+        $this->post('/logout');
+        $this->get('/')->assertSeeInOrder([
+            'Pangkalan Bun', '0 kursi', 'Sampit', '70 kursi', 'Buntok', '25 kursi', 'Kuala Kurun', '0 kursi',
+        ]);
+    }
+
+    public function test_admin_mengubah_kapasitas_bis(): void
+    {
+        $this->tambahBis('Sampit', 'S-01', 40);
+
+        $this->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 45])
+            ->assertRedirect('/admin/bis')->assertSessionHasNoErrors();
+
+        $this->get('/')->assertSeeInOrder(['Sampit', '45 kursi']);
+    }
+
+    public function test_admin_menghapus_bis(): void
+    {
+        $this->tambahBis('Sampit', 'S-01', 40);
+        $this->tambahBis('Sampit', 'S-02', 30);
+
+        $this->delete('/admin/bis/'.$this->idBis('S-02'))->assertRedirect('/admin/bis');
+
+        $this->get('/admin/bis')->assertSee('Bis S-02 dihapus.')->assertDontSee('value="S-02"', false);
+        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi']);
+    }
+
+    public function test_nomor_bis_tidak_boleh_dobel_dalam_satu_rute(): void
+    {
+        $this->tambahBis('Sampit', 'S-01', 40);
+
+        $this->post('/admin/bis', ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-01', 'kapasitas' => 30])
+            ->assertSessionHasErrors('nomor');
+
+        $this->tambahBis('Buntok', 'S-01', 30);
+    }
+
+    public function test_kapasitas_harus_bilangan_bulat_positif(): void
+    {
+        foreach ([0, -5, 'empat puluh'] as $kapasitas) {
+            $this->actingAs($this->admin)
+                ->post('/admin/bis', ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-09', 'kapasitas' => $kapasitas])
+                ->assertSessionHasErrors('kapasitas');
+        }
+    }
+}

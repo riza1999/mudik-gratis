@@ -3,6 +3,8 @@
 ## Istilah
 
 - **Program**: satu periode mudik gratis (nama, jadwal buka/tutup pendaftaran, satu tanggal keberangkatan). Hanya satu program aktif. Program lama diarsipkan hanya-baca tanpa file KK.
+- **Jadwal pendaftaran**: rentang jadwal buka (termasuk) sampai jadwal tutup (tidak termasuk) di program aktif. Statusnya `belum dibuka`, `buka`, atau `ditutup`; formulir hanya bisa dikirim saat `buka`. Berbeda dari status pendaftaran.
+- **Tutup manual**: admin menutup pendaftaran sebelum jadwal tutup. Bisa dibatalkan; setelah itu status kembali mengikuti jadwal.
 - **Rute**: tujuan dari Palangkaraya. Ada empat rute tetap: Pangkalan Bun, Sampit, Buntok, Kuala Kurun.
 - **Bis**: kendaraan dalam satu rute, dengan kapasitas kursi. Diatur admin.
 - **Kuota**: total kursi semua bis dalam satu rute.
@@ -10,6 +12,7 @@
 - **Pendaftaran**: satu pengajuan per nomor KK, berisi pendaftar, nomor WhatsApp, file KK, rute, dan 1 sampai 5 penumpang. Diidentifikasi dengan **kode pendaftaran**.
 - **Penumpang**: orang yang berangkat, dicatat dengan nama dan NIK. Usia dihitung dari NIK per tanggal keberangkatan.
 - **Balita**: penumpang di bawah 2 tahun pada tanggal keberangkatan. Tidak memakai kursi, tetapi tetap dihitung dalam batas 5 penumpang.
+- **Sisa kuota** (rute): kuota dikurangi kursi terpakai semua pendaftaran menunggu dan diterima.
 - **Kursi terpakai** (pendaftaran): jumlah penumpang dikurangi balita.
 - **Status pendaftaran**: `menunggu`, `diterima`, `ditolak`, `dibatalkan`. Menunggu dan diterima mengurangi kuota.
 - **Peran**: jenis akun berlogin: `admin`, `verifikator`, atau `petugas check-in`. Setiap peran hanya membuka halamannya sendiri (`/admin`, `/verifikator`, `/checkin`).

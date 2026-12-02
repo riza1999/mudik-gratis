@@ -15,6 +15,8 @@ class HakAksesTest extends TestCase
         return [
             'admin' => ['/admin'],
             'akun admin' => ['/admin/akun'],
+            'program admin' => ['/admin/program'],
+            'bis admin' => ['/admin/bis'],
             'verifikator' => ['/verifikator'],
             'petugas check-in' => ['/checkin'],
         ];
@@ -32,9 +34,13 @@ class HakAksesTest extends TestCase
         return [
             'verifikator ke admin' => [Peran::Verifikator, '/admin'],
             'verifikator ke akun admin' => [Peran::Verifikator, '/admin/akun'],
+            'verifikator ke program admin' => [Peran::Verifikator, '/admin/program'],
+            'verifikator ke bis admin' => [Peran::Verifikator, '/admin/bis'],
             'verifikator ke check-in' => [Peran::Verifikator, '/checkin'],
             'petugas check-in ke admin' => [Peran::PetugasCheckin, '/admin'],
             'petugas check-in ke akun admin' => [Peran::PetugasCheckin, '/admin/akun'],
+            'petugas check-in ke program admin' => [Peran::PetugasCheckin, '/admin/program'],
+            'petugas check-in ke bis admin' => [Peran::PetugasCheckin, '/admin/bis'],
             'petugas check-in ke verifikator' => [Peran::PetugasCheckin, '/verifikator'],
             'admin ke verifikator' => [Peran::Admin, '/verifikator'],
             'admin ke check-in' => [Peran::Admin, '/checkin'],

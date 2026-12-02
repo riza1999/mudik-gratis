@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Controllers\Admin\AkunController;
+use App\Http\Controllers\Admin\BisController;
+use App\Http\Controllers\Admin\ProgramController;
+use App\Http\Controllers\HalamanDepanController;
 use App\Http\Controllers\LoginController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => view('welcome'));
+Route::get('/', HalamanDepanController::class);
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
@@ -15,6 +18,15 @@ Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')-
 
 Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->group(function () {
     Route::view('/', 'admin.beranda');
+    Route::get('/program', [ProgramController::class, 'edit']);
+    Route::post('/program', [ProgramController::class, 'store']);
+    Route::put('/program', [ProgramController::class, 'update']);
+    Route::post('/program/tutup', [ProgramController::class, 'tutup']);
+    Route::post('/program/buka-kembali', [ProgramController::class, 'bukaKembali']);
+    Route::get('/bis', [BisController::class, 'index']);
+    Route::post('/bis', [BisController::class, 'store']);
+    Route::put('/bis/{bis}', [BisController::class, 'update']);
+    Route::delete('/bis/{bis}', [BisController::class, 'destroy']);
     Route::get('/akun', [AkunController::class, 'index']);
     Route::post('/akun', [AkunController::class, 'store']);
     Route::patch('/akun/{akun}/aktif', [AkunController::class, 'ubahAktif']);

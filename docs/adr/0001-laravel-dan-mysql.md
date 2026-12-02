@@ -15,6 +15,7 @@ Spec meminta satu aplikasi web monolit dengan tampilan dirender server, dibangun
 - Pengembangan lokal dan tes memakai **SQLite**. Tes memakai SQLite di memori lewat `RefreshDatabase`.
 - Tes memakai PHPUnit. Seam HTTP diuji di `tests/Feature`, modul logika murni di `tests/Unit`.
 - Jam selalu dibaca lewat `now()`, supaya tes bisa mengatur waktu dengan `travelTo()`.
+- Zona waktu aplikasi tetap `Asia/Jakarta` (WIB, zona Palangkaraya), ditulis langsung di `config/app.php`. Jadwal disimpan dan ditampilkan dalam WIB.
 - File KK disimpan di disk `kk` (privat, di luar `public/`); tes memalsukannya dengan `Storage::fake('kk')`.
 - Pemeriksaan tipe statis memakai Larastan (`composer typecheck`).
 

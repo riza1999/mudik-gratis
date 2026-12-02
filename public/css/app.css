@@ -31,3 +31,17 @@ th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #e5e7eb; ver
     .aksi form { width: 100%; }
     .aksi input { flex: 1; min-width: 0; }
 }
+
+.status { padding: .75rem; border-radius: 6px; font-weight: 600; }
+.status-buka { background: #e7f5ec; color: #14532d; }
+.status-belum { background: #fff7e6; color: #7a4b00; }
+.status-tutup { background: #fdecea; color: #8a1c13; }
+.ringkas dt { font-size: .85rem; color: #6b7280; }
+.ringkas dd { margin: 0 0 .5rem; font-weight: 600; }
+.daftar-rute { list-style: none; padding: 0; display: grid; gap: .5rem; }
+.daftar-rute li { display: flex; justify-content: space-between; gap: .5rem; padding: .75rem; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; }
+.kartu { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+.kartu h2 { margin-top: 0; font-size: 1.1rem; }
+.kartu small { font-weight: 400; color: #6b7280; }
+.tambah-bis { margin-top: .75rem; }
+.aksi input[type=number] { min-width: 5rem; width: 6rem; }
