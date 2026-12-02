@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\StatusPendaftaran;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -45,6 +46,16 @@ class Bis extends Model
             ->where('program_id', $program?->id)
             ->where('bis_id', $this->getKey())
             ->where('status', StatusPendaftaran::Diterima);
+    }
+
+    /**
+     * Isi bis per keluarga, urut nama pendaftar: urutan di layar check-in dan manifest.
+     *
+     * @return Collection<int, Pendaftaran>
+     */
+    public function perKeluarga(Program $program): Collection
+    {
+        return $this->diterima($program)->with('penumpang')->orderBy('nama_pendaftar')->orderBy('id')->get();
     }
 
     /** Nama objek di log audit. */

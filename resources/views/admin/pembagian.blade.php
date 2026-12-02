@@ -8,6 +8,7 @@
 
     @if ($pembagian?->diumumkan())
         <p class="status status-buka">Diumumkan {{ $pembagian->diumumkan_pada->translatedFormat('j F Y H.i') }} WIB. Nomor bis tampil di halaman status pendaftar; penempatan yang sudah diumumkan tidak bisa diubah lagi.</p>
+        <p><a href="/admin/manifest/{{ $rute->id }}">Lihat dan unduh manifest</a></p>
     @else
         @if ($pesanBlokir && ! $errors->has('pembagian'))
             <p class="status status-tutup">{{ $pesanBlokir }}</p>

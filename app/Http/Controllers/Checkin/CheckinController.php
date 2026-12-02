@@ -32,14 +32,14 @@ class CheckinController extends Controller
         return view('checkin.beranda', [
             'daftarRute' => $daftarRute,
             'ringkasan' => $daftarRute->flatMap(fn (Rute $rute) => $rute->bisBerurutan())
-                ->mapWithKeys(fn (Bis $bis) => [$bis->id => $this->ringkasan($this->pendaftaranDiBis($program, $bis))]),
+                ->mapWithKeys(fn (Bis $bis) => [$bis->id => $this->ringkasan($bis->perKeluarga($program))]),
         ]);
     }
 
     public function show(Request $request, Bis $bis): View
     {
         $program = $this->pastikanDiumumkan($bis);
-        $semua = $this->pendaftaranDiBis($program, $bis);
+        $semua = $bis->perKeluarga($program);
         $cari = trim((string) $request->query('cari', ''));
 
         return view('checkin.bis', [
@@ -141,15 +141,5 @@ class CheckinController extends Controller
         abort_unless($program && Pembagian::untuk($program, $bis->rute_id)?->diumumkan(), 404);
 
         return $program;
-    }
-
-    /** @return Collection<int, Pendaftaran> pendaftaran diterima di bis ini, urut nama pendaftar */
-    private function pendaftaranDiBis(Program $program, Bis $bis): Collection
-    {
-        return $bis->diterima($program)
-            ->with('penumpang')
-            ->orderBy('nama_pendaftar')
-            ->orderBy('id')
-            ->get();
     }
 }

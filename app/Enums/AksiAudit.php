@@ -28,6 +28,7 @@ enum AksiAudit: string
     case PindahBis = 'pindah_bis';
     case UmumkanPembagian = 'umumkan_pembagian';
     case CheckIn = 'check_in';
+    case UnduhManifest = 'unduh_manifest';
 
     public function label(): string
     {
@@ -52,6 +53,7 @@ enum AksiAudit: string
             self::PindahBis => 'Pindah bis',
             self::UmumkanPembagian => 'Umumkan pembagian',
             self::CheckIn => 'Check-in',
+            self::UnduhManifest => 'Unduh manifest',
         };
     }
 }

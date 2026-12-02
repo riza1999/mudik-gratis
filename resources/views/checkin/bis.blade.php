@@ -5,6 +5,7 @@
     <h1>Bis {{ $bis->nomor }} · {{ $bis->rute->nama }}</h1>
 
     <p class="status status-belum">{{ $ringkasan }}</p>
+    <p><a href="/checkin/bis/{{ $bis->id }}/manifest.pdf">Unduh manifest (PDF)</a></p>
     <form method="get" action="/checkin/bis/{{ $bis->id }}" class="aksi cari">
         <input name="cari" value="{{ $cari }}" placeholder="Nama atau kode pendaftaran" aria-label="Cari di bis ini">
         <button type="submit">Cari</button>

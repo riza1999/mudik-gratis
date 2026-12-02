@@ -11,6 +11,7 @@ use App\Http\Controllers\Checkin\CheckinController;
 use App\Http\Controllers\FileKkController;
 use App\Http\Controllers\HalamanDepanController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\PendaftaranController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\Verifikator\VerifikasiController;
@@ -48,6 +49,9 @@ Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->gro
     Route::get('/pembagian/{rute}', [PembagianController::class, 'show']);
     Route::post('/pembagian/{rute}', [PembagianController::class, 'store']);
     Route::post('/pembagian/{rute}/umumkan', [PembagianController::class, 'umumkan']);
+    Route::get('/manifest/{rute}', [ManifestController::class, 'show']);
+    Route::get('/manifest/{rute}/{format}', [ManifestController::class, 'unduhRute'])->whereIn('format', ['pdf', 'xlsx']);
+    Route::get('/manifest/bis/{bis}/{format}', [ManifestController::class, 'unduhBis'])->whereIn('format', ['pdf', 'xlsx']);
     Route::put('/pendaftaran/{pendaftaran}/bis', [PembagianController::class, 'pindah']);
     Route::get('/pendaftaran', [PendaftaranAdminController::class, 'index']);
     Route::get('/pendaftaran/{pendaftaran}', [PendaftaranAdminController::class, 'show']);
@@ -71,6 +75,7 @@ Route::get('/kk/{pendaftaran}', FileKkController::class)->middleware(['auth', 'a
 Route::middleware(['auth', 'auth.session', 'peran:petugas_checkin'])->prefix('checkin')->group(function () {
     Route::get('/', [CheckinController::class, 'index']);
     Route::get('/bis/{bis}', [CheckinController::class, 'show']);
+    Route::get('/bis/{bis}/manifest.pdf', [ManifestController::class, 'unduhBis']);
     Route::post('/bis/{bis}/pendaftaran/{pendaftaran}/hadir-semua', [CheckinController::class, 'hadirSemua']);
     Route::put('/penumpang/{penumpang}', [CheckinController::class, 'tandai']);
 });
