@@ -31,10 +31,9 @@ final class PengajuanPendaftaran
         ]);
         $berangkat = $program->tanggal_berangkat;
 
-        $captchaSalah = 'Kode captcha salah atau sudah kedaluwarsa. Ketik kode pada gambar yang baru.';
-        $aturanCaptcha = ['bail', 'required', 'string', function (string $atribut, mixed $jawaban, \Closure $gagal) use ($captchaSalah) {
-            if (! Captcha::cocok((string) $jawaban)) {
-                $gagal($captchaSalah);
+        $aturanCaptcha = ['bail', 'required', function (string $atribut, mixed $token, \Closure $gagal) {
+            if ($pesan = Turnstile::periksa($token)) {
+                $gagal($pesan);
             }
         }];
 
@@ -53,10 +52,9 @@ final class PengajuanPendaftaran
             }],
             'file_kk' => [$fileKkWajib ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'setuju_pdp' => ['accepted'],
-            ...(Captcha::aktif() ? ['captcha' => $aturanCaptcha] : []),
+            ...(Turnstile::aktif() ? [Turnstile::ISIAN => $aturanCaptcha] : []),
         ], [
-            'captcha.required' => $captchaSalah,
-            'captcha.string' => $captchaSalah,
+            Turnstile::ISIAN.'.required' => Turnstile::GAGAL,
             'nomor_kk.digits' => 'Nomor KK harus 16 digit angka.',
             'nomor_whatsapp.regex' => 'Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890.',
             'penumpang.required' => 'Isi minimal 1 penumpang.',

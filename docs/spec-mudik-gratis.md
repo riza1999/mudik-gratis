@@ -148,7 +148,8 @@ Istilah mengikuti `CONTEXT.md`.
 - Tiga peran berlogin: admin, verifikator, petugas check-in. Pendaftar tidak berlogin.
 - File KK disimpan terenkripsi di luar folder publik dan hanya disajikan lewat endpoint yang memeriksa sesi admin atau verifikator.
 - Petugas check-in hanya melihat nama, usia, bis, dan NIK yang disamarkan sebagian (mis. 6 digit pertama dan 4 terakhir terlihat).
-- Captcha dan pembatasan pengiriman berulang per alamat IP pada formulir pendaftaran dan halaman status.
+- Captcha Cloudflare Turnstile pada formulir pendaftaran dan kirim ulang (ADR 0004).
+- Batas pengiriman pada formulir dan halaman status per alamat IP + cookie perangkat, dengan plafon per IP.
 - File KK divalidasi di server (tipe dan ukuran) meskipun sudah dikompres di browser.
 - Asumsi skala: ratusan sampai kurang dari seribu pendaftaran per program.
 

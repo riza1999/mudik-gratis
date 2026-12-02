@@ -102,21 +102,27 @@
                     sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi. File KK hanya bisa dilihat
                     petugas verifikasi dan admin. Data pribadi dihapus atau dianonimkan 90 hari setelah tanggal keberangkatan.
                 </p>
+                @if (\App\Support\Turnstile::aktif())
+                    <p class="kecil">
+                        Untuk mencegah pengiriman otomatis, formulir ini memakai Cloudflare Turnstile. Cloudflare, penyedia
+                        di luar Dinas Perhubungan, menerima alamat IP dan informasi teknis browser Anda. Isian formulir dan
+                        file KK tidak dikirim ke Cloudflare.
+                    </p>
+                @endif
                 <label class="pilihan">
                     <input type="checkbox" name="setuju_pdp" value="1" @checked(old('setuju_pdp')) required>
                     <span>Saya sudah membaca dan menyetujui pemrosesan data pribadi di atas.</span>
                 </label>
             </fieldset>
 
-            @if (\App\Support\Captcha::aktif())
+            @if (\App\Support\Turnstile::aktif())
                 <fieldset>
                     <legend>Captcha</legend>
-                    <img src="/captcha?{{ \Illuminate\Support\Str::random(8) }}" alt="Kode captcha berupa gambar angka" width="240" height="84" class="captcha">
-                    <label>Ketik 5 angka pada gambar
-                        <input name="captcha" inputmode="numeric" maxlength="5" autocomplete="off" required>
-                    </label>
-                    @error('captcha') <p class="galat">{{ $message }}</p> @enderror
+                    <div class="cf-turnstile" data-sitekey="{{ config('services.turnstile.site_key') }}" data-language="id" data-size="flexible"></div>
+                    <noscript><p class="galat">Aktifkan JavaScript untuk menyelesaikan captcha.</p></noscript>
+                    @error(\App\Support\Turnstile::ISIAN) <p class="galat">{{ $message }}</p> @enderror
                 </fieldset>
+                <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
             @endif
 
             <button type="submit">{{ $pendaftaran ? 'Kirim ulang' : 'Kirim pendaftaran' }}</button>

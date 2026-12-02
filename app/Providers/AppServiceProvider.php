@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\CookiePerangkat;
 use App\Models\Pendaftaran;
 use App\Support\KodePendaftaran;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -30,8 +31,25 @@ class AppServiceProvider extends ServiceProvider
             ->where('kode', KodePendaftaran::rapikan($kode))
             ->firstOrFail());
 
-        // Batas per menit per alamat IP. Cukup longgar karena banyak ponsel bisa berbagi satu IP operator.
-        RateLimiter::for('pengiriman', fn (Request $request) => Limit::perMinute(10)->by((string) $request->ip()));
-        RateLimiter::for('status', fn (Request $request) => Limit::perMinute(30)->by((string) $request->ip()));
+        RateLimiter::for('pengiriman', fn (Request $request) => $this->batasPerPerangkat($request, 10, 'pengiriman'));
+        RateLimiter::for('status', fn (Request $request) => $this->batasPerPerangkat($request, 30, 'status'));
+    }
+
+    /**
+     * Batas per menit per IP + cookie perangkat, supaya orang di WiFi atau jaringan operator yang sama
+     * tidak saling memblokir. Semua permintaan tanpa cookie berbagi satu jatah per IP, dan plafon per
+     * IP menahan yang mengganti-ganti cookie.
+     *
+     * @return list<Limit>
+     */
+    private function batasPerPerangkat(Request $request, int $perMenit, string $jenis): array
+    {
+        $ip = (string) $request->ip();
+        $cookie = $request->cookie(CookiePerangkat::NAMA);
+
+        return [
+            Limit::perMinute($perMenit)->by('perangkat:'.$ip.'|'.(is_string($cookie) ? $cookie : '')),
+            Limit::perMinute((int) config("app.plafon_ip.{$jenis}"))->by('ip:'.$ip),
+        ];
     }
 }

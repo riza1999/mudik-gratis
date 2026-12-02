@@ -126,4 +126,10 @@ return [
     // Captcha pada formulir pendaftaran dan kirim ulang.
     'captcha' => (bool) env('CAPTCHA_AKTIF', true),
 
+    // Plafon per menit per alamat IP, di atas batas per perangkat (lihat AppServiceProvider).
+    'plafon_ip' => [
+        'pengiriman' => (int) env('PLAFON_IP_PENGIRIMAN', 100),
+        'status' => (int) env('PLAFON_IP_STATUS', 300),
+    ],
+
 ];

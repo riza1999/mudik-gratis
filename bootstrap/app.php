@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Middleware\CookiePerangkat;
+use App\Http\Middleware\WajibPeran;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,7 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['peran' => \App\Http\Middleware\WajibPeran::class]);
+        $middleware->web(append: [CookiePerangkat::class]);
+        // Harus sebelum throttle, supaya respons 429 pun memberi cookie perangkat.
+        $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: CookiePerangkat::class);
+        $middleware->alias(['peran' => WajibPeran::class]);
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()->peran->beranda());
     })
