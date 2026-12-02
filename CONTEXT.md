@@ -1,0 +1,19 @@
+# Konteks domain: Mudik Gratis
+
+## Istilah
+
+- **Program**: satu periode mudik gratis (nama, jadwal buka/tutup pendaftaran, satu tanggal keberangkatan). Hanya satu program aktif. Program lama diarsipkan hanya-baca tanpa file KK.
+- **Rute**: tujuan dari Palangkaraya. Ada empat rute tetap: Pangkalan Bun, Sampit, Buntok, Kuala Kurun.
+- **Bis**: kendaraan dalam satu rute, dengan kapasitas kursi. Diatur admin.
+- **Kuota**: total kursi semua bis dalam satu rute.
+- **Pendaftar**: orang yang mengisi formulir. Tidak punya akun.
+- **Pendaftaran**: satu pengajuan per nomor KK, berisi pendaftar, nomor WhatsApp, file KK, rute, dan 1 sampai 5 penumpang. Diidentifikasi dengan **kode pendaftaran**.
+- **Penumpang**: orang yang berangkat, dicatat dengan nama dan NIK. Usia dihitung dari NIK per tanggal keberangkatan.
+- **Balita**: penumpang di bawah 2 tahun pada tanggal keberangkatan. Tidak memakai kursi, tetapi tetap dihitung dalam batas 5 penumpang.
+- **Kursi terpakai** (pendaftaran): jumlah penumpang dikurangi balita.
+- **Status pendaftaran**: `menunggu`, `diterima`, `ditolak`, `dibatalkan`. Menunggu dan diterima mengurangi kuota.
+- **Verifikator**: memeriksa KK dan memutuskan terima atau tolak (alasan wajib).
+- **Pembagian**: penempatan pendaftaran yang diterima ke bis. Dibuat admin, bisa diulang dan diubah manual sebelum **diumumkan**.
+- **Umumkan**: mengunci pembagian dan menampilkan nomor bis di halaman status.
+- **Petugas check-in**: menandai penumpang `hadir` atau `tidak hadir` pada hari keberangkatan.
+- **Manifest**: daftar penumpang per bis (nama, usia, NIK disamarkan sebagian), bisa diekspor ke Excel/PDF.
