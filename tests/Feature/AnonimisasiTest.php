@@ -62,7 +62,7 @@ class AnonimisasiTest extends TestCase
         $this->get($url)->assertOk()
             ->assertSeeInOrder(['Sampit', '1', '0', '1', '0', '0', '2', '9', '7'])
             ->assertDontSee('Keluarga A');
-        $this->get('/')->assertSee('Belum ada program mudik gratis');
+        $this->assertNull($this->beranda()['program']);
     }
 
     public function test_program_yang_sudah_diarsipkan_ikut_dianonimkan(): void

@@ -6,11 +6,11 @@ namespace App\Enums;
  * Keadaan jadwal pendaftaran program: apakah formulir pendaftaran bisa dikirim saat ini.
  * Berbeda dari status pendaftaran (menunggu, diterima, ditolak).
  */
-enum StatusJadwal
+enum StatusJadwal: string
 {
-    case BelumDibuka;
-    case Buka;
-    case Ditutup;
+    case BelumDibuka = 'belum_dibuka';
+    case Buka = 'buka';
+    case Ditutup = 'ditutup';
 
     public function label(): string
     {

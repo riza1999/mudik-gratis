@@ -25,7 +25,7 @@ class KkDobelTest extends TestCase
             'nomor_kk' => 'Nomor KK ini sudah punya pendaftaran yang menunggu atau diterima. Cek statusnya dengan kode pendaftaran Anda.',
         ]);
 
-        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi kosong, 1 orang menunggu verifikasi']);
+        $this->assertKuota('Sampit', 40, 1);
         $this->assertCount(1, Storage::disk('kk')->allFiles());
     }
 

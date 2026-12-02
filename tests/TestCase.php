@@ -5,6 +5,9 @@ namespace Tests;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Concerns\HalamanBeranda;
 
 /**
  * Dasar semua tes.
@@ -16,6 +19,7 @@ use Illuminate\Support\Facades\Storage;
  */
 abstract class TestCase extends BaseTestCase
 {
+    use HalamanBeranda;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -23,5 +27,25 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         Storage::fake('kk');
+        // Tes tidak boleh bergantung pada aset hasil `npm run build`.
+        $this->withoutVite();
+    }
+
+    /**
+     * Memastikan nilai data pribadi tidak ada di mana pun dalam respons, termasuk props Inertia.
+     *
+     * @param  TestResponse<Response>  $respons
+     */
+    protected function assertTanpaDataPribadi(TestResponse $respons, string ...$nilai): void
+    {
+        $this->assertNotSame([], $nilai);
+        $isi = (string) $respons->getContent();
+
+        foreach ($nilai as $satu) {
+            // Juga bentuk ter-escape JSON, seperti di props Inertia.
+            foreach ([$satu, trim((string) json_encode($satu), '"')] as $bentuk) {
+                $this->assertStringNotContainsString($bentuk, $isi, "Data pribadi {$satu} bocor ke respons.");
+            }
+        }
     }
 }

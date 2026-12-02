@@ -25,7 +25,7 @@ class BatasPengirimanTest extends TestCase
 
         $this->daftar()->assertTooManyRequests()->assertSee('Coba lagi');
         $this->put('/status/ZZZZ2222', [])->assertTooManyRequests();
-        $this->get('/')->assertSee('40 kursi');
+        $this->assertKuota('Sampit', 40);
 
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])->daftar()->assertSessionHasNoErrors();
 

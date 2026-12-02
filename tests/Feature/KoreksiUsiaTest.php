@@ -40,7 +40,7 @@ class KoreksiUsiaTest extends TestCase
     {
         $kode = $this->kodeDari($this->daftar(['penumpang' => [self::DEWASA, self::BALITA]]));
         $this->diterimaVerifikator($kode);
-        $this->get('/')->assertSeeInOrder(['Sampit', '39 kursi']);
+        $this->assertKuota('Sampit', 39);
 
         $this->actingAs($this->verifikator)->post($this->urlKoreksi($kode, 'Dimas Santoso'), ['usia' => 5])
             ->assertRedirect("/verifikator/pendaftaran/{$kode}")->assertSessionHasNoErrors();
@@ -48,7 +48,7 @@ class KoreksiUsiaTest extends TestCase
         $this->get("/verifikator/pendaftaran/{$kode}")->assertSeeInOrder(['Dimas Santoso', '5 tahun', 'dikoreksi, hasil hitung NIK 1 tahun']);
         $this->post('/logout');
         $this->get("/status/{$kode}")->assertSeeInOrder(['Dimas Santoso', '5 tahun'])->assertDontSee('balita, tidak memakai kursi');
-        $this->get('/')->assertSeeInOrder(['Sampit', '38 kursi']);
+        $this->assertKuota('Sampit', 38);
     }
 
     public function test_koreksi_usia_dewasa_menjadi_balita_mengembalikan_kursi(): void
@@ -60,7 +60,7 @@ class KoreksiUsiaTest extends TestCase
         $this->post('/logout');
 
         $this->get("/status/{$kode}")->assertSeeInOrder(['Siti Aminah', '1 tahun', 'balita, tidak memakai kursi']);
-        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi']);
+        $this->assertKuota('Sampit', 40);
     }
 
     public function test_usia_koreksi_harus_angka_wajar(): void

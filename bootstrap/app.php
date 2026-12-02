@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\CookiePerangkat;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\WajibPeran;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [CookiePerangkat::class]);
+        $middleware->web(append: [CookiePerangkat::class, HandleInertiaRequests::class]);
         // Harus sebelum throttle, supaya respons 429 pun memberi cookie perangkat.
         $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: CookiePerangkat::class);
         $middleware->alias(['peran' => WajibPeran::class]);

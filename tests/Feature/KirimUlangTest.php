@@ -117,7 +117,8 @@ class KirimUlangTest extends TestCase
             ->assertDontSee('Nama di KK berbeda.')
             ->assertSee('Palangkaraya → Buntok')
             ->assertSeeInOrder(['Siti Aminah', '36 tahun', 'Rani Santoso', '8 tahun']);
-        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi kosong', 'Buntok', '30 kursi kosong, 2 orang menunggu verifikasi']);
+        $this->assertKuota('Sampit', 40);
+        $this->assertKuota('Buntok', 30, 2);
     }
 
     public function test_kirim_ulang_masuk_antrean_verifikator_lagi_di_belakang(): void

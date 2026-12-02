@@ -112,7 +112,7 @@ class Rute extends Model
         return $this->sisaKuota() === 0;
     }
 
-    /** Teks untuk halaman depan dan formulir. Rute harus dimuat lewat semua(). */
+    /** Teks kuota untuk formulir (beranda menyusunnya sendiri di React). Rute harus dimuat lewat semua(). */
     public function teksKuota(): string
     {
         $teks = $this->penuh() ? 'Penuh' : "{$this->sisaKuota()} kursi kosong";

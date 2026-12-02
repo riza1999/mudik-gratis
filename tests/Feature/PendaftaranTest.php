@@ -4,8 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Penumpang;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\PendaftaranTerbuka;
 use Tests\TestCase;
@@ -141,7 +141,7 @@ class PendaftaranTest extends TestCase
         $this->daftar(['setuju_pdp' => null])
             ->assertSessionHasErrors(['setuju_pdp' => 'Anda harus menyetujui pernyataan pemrosesan data pribadi.']);
 
-        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi']);
+        $this->assertKuota('Sampit', 40);
     }
 
     public function test_isian_tidak_valid_ditolak_dengan_pesan_jelas(): void
@@ -160,12 +160,12 @@ class PendaftaranTest extends TestCase
 
     public function test_penumpang_yang_mendaftar_tampil_menunggu_verifikasi(): void
     {
-        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi', 'Buntok']);
+        $this->assertKuota('Sampit', 40);
 
         $this->daftar();
 
         $teks = '40 kursi kosong, 1 orang menunggu verifikasi';
-        $this->get('/')->assertSeeInOrder(['Sampit', $teks, 'Buntok']);
+        $this->assertKuota('Sampit', 40, 1);
         $this->get('/daftar')->assertSeeInOrder(['Sampit', $teks]);
     }
 
@@ -187,7 +187,7 @@ class PendaftaranTest extends TestCase
         $this->daftar()->assertRedirect('/daftar')->assertSessionHasErrors('formulir');
 
         Storage::disk('kk')->assertDirectoryEmpty('/');
-        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi']);
+        $this->assertKuota('Sampit', 40);
     }
 
     public function test_formulir_menolak_pengiriman_setelah_tutup_manual(): void
@@ -196,7 +196,7 @@ class PendaftaranTest extends TestCase
         $this->post('/logout');
 
         $this->daftar()->assertSessionHasErrors('formulir');
-        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi']);
+        $this->assertKuota('Sampit', 40);
     }
 
     /** Unggahan dari file sungguhan, supaya tipe file dikenali dari isinya (bukan dari nama). */

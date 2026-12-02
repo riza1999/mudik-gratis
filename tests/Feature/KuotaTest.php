@@ -56,7 +56,7 @@ class KuotaTest extends TestCase
         $this->daftarKk('6271010101090002', [self::DEWASA_1, self::DEWASA_2])
             ->assertSessionHasErrors(['rute_id' => 'Kuota rute Sampit tidak cukup: sisa 1 kursi, pendaftaran ini butuh 2 kursi.']);
 
-        $this->get('/')->assertSeeInOrder(['Sampit', '1 kursi', 'Buntok']);
+        $this->assertKuota('Sampit', 1);
     }
 
     public function test_balita_tidak_dihitung_saat_mengecek_sisa_kuota(): void
@@ -79,7 +79,7 @@ class KuotaTest extends TestCase
     {
         $this->diterimaVerifikator($this->kodeDari($this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2, self::DEWASA_3])));
 
-        $this->get('/')->assertSeeInOrder(['Sampit', 'Penuh', 'Buntok']);
+        $this->assertKuota('Sampit', 0);
         $this->get('/daftar')
             ->assertSeeInOrder(['Sampit', 'Penuh'])
             ->assertSee('value="'.$this->idRute('Sampit').'" disabled', false);
@@ -87,7 +87,7 @@ class KuotaTest extends TestCase
         $this->ubahKapasitas('S-01', 5)->assertSessionHasNoErrors();
         $this->post('/logout');
 
-        $this->get('/')->assertSeeInOrder(['Sampit', '2 kursi', 'Buntok']);
+        $this->assertKuota('Sampit', 2);
         $this->get('/daftar')->assertSeeInOrder(['Sampit', '2 kursi kosong'])
             ->assertDontSee('value="'.$this->idRute('Sampit').'" disabled', false);
         $this->daftarKk('6271010101090002', [self::DEWASA_1])->assertSessionHasNoErrors();
@@ -118,14 +118,15 @@ class KuotaTest extends TestCase
 
     public function test_pendaftaran_menunggu_tidak_memakai_kuota(): void
     {
-        $this->get('/')->assertSee('3 kursi kosong')->assertDontSee('menunggu verifikasi');
+        $this->assertKuota('Sampit', 3);
+        $this->assertTidakAdaYangMenunggu();
 
         $this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2, self::BALITA])->assertSessionHasNoErrors();
         // Yang menunggu boleh melebihi sisa kuota.
         $this->daftarKk('6271010101090002', [self::DEWASA_1, self::DEWASA_2])->assertSessionHasNoErrors();
 
         $teks = '3 kursi kosong, 4 orang menunggu verifikasi';   // balita tidak dihitung
-        $this->get('/')->assertSeeInOrder(['Sampit', $teks, 'Buntok']);
+        $this->assertKuota('Sampit', 3, 4);
         $this->get('/daftar')->assertSeeInOrder(['Sampit', $teks]);
     }
 
@@ -134,7 +135,7 @@ class KuotaTest extends TestCase
         $a = $this->kodeDari($this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2]));
         $b = $this->kodeDari($this->daftarKk('6271010101090002', [self::DEWASA_1, self::DEWASA_2]));
         $this->diterimaVerifikator($a);
-        $this->get('/')->assertSeeInOrder(['Sampit', '1 kursi kosong, 2 orang menunggu verifikasi']);
+        $this->assertKuota('Sampit', 1, 2);
 
         $this->actingAs(User::factory()->peran(Peran::Verifikator)->create());
         $this->get('/verifikator')->assertSeeInOrder(['Sampit', 'sisa kuota 1 kursi']);
@@ -155,7 +156,7 @@ class KuotaTest extends TestCase
         $this->daftarKk('6271010101090002', [self::DEWASA_1])->assertSessionHasNoErrors();
         $this->diterimaVerifikator($a);
 
-        $this->get('/')->assertSeeInOrder(['Sampit', 'Penuh, 1 orang menunggu verifikasi', 'Buntok']);
+        $this->assertKuota('Sampit', 0, 1);
     }
 
     public function test_balita_saja_tidak_bisa_diterima_di_rute_tanpa_bis(): void

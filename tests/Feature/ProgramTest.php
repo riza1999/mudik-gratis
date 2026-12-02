@@ -35,20 +35,23 @@ class ProgramTest extends TestCase
 
     public function test_halaman_depan_tanpa_program_menampilkan_pesan(): void
     {
-        $this->get('/')->assertOk()->assertSee('Belum ada program mudik gratis');
+        $beranda = $this->beranda();
+
+        $this->assertNull($beranda['program']);
+        $this->assertSame([], $beranda['rute']);
     }
 
     public function test_admin_membuat_program_yang_tampil_di_halaman_depan_dengan_empat_rute(): void
     {
         $this->buatProgram();
 
-        $this->get('/')
-            ->assertOk()
-            ->assertSee('Mudik Gratis Lebaran 2027')
-            ->assertSee('1 Februari 2027 08.00')
-            ->assertSee('28 Februari 2027 16.00')
-            ->assertSee('7 Maret 2027')
-            ->assertSeeInOrder(['Pangkalan Bun', 'Sampit', 'Buntok', 'Kuala Kurun']);
+        $beranda = $this->beranda();
+
+        $this->assertSame('Mudik Gratis Lebaran 2027', $beranda['program']['nama']);
+        $this->assertSame('1 Februari 2027 08.00', $beranda['program']['bukaPada']);
+        $this->assertSame('28 Februari 2027 16.00', $beranda['program']['tutupPada']);
+        $this->assertSame('Minggu, 7 Maret 2027', $beranda['program']['tanggalBerangkat']);
+        $this->assertSame(['Pangkalan Bun', 'Sampit', 'Buntok', 'Kuala Kurun'], array_column($beranda['rute'], 'nama'));
     }
 
     public function test_hanya_boleh_ada_satu_program_aktif(): void
@@ -58,7 +61,7 @@ class ProgramTest extends TestCase
         $this->actingAs($this->admin)->post('/admin/program', [...self::PROGRAM, 'nama' => 'Program Kedua'])
             ->assertSessionHasErrors('nama');
 
-        $this->get('/')->assertSee('Mudik Gratis Lebaran 2027')->assertDontSee('Program Kedua');
+        $this->assertSame('Mudik Gratis Lebaran 2027', $this->beranda()['program']['nama']);
     }
 
     public function test_admin_mengubah_program_aktif(): void
@@ -72,10 +75,10 @@ class ProgramTest extends TestCase
             'tanggal_berangkat' => '2027-12-20',
         ])->assertRedirect('/admin/program')->assertSessionHasNoErrors();
 
-        $this->get('/')
-            ->assertSee('Mudik Gratis Natal 2027')
-            ->assertSee('20 Desember 2027')
-            ->assertDontSee('Lebaran');
+        $program = $this->beranda()['program'];
+
+        $this->assertSame('Mudik Gratis Natal 2027', $program['nama']);
+        $this->assertSame('Senin, 20 Desember 2027', $program['tanggalBerangkat']);
     }
 
     public function test_jadwal_tutup_harus_setelah_jadwal_buka(): void
@@ -92,41 +95,42 @@ class ProgramTest extends TestCase
     public static function jamDanStatus(): array
     {
         return [
-            'sebelum jadwal buka' => ['2027-02-01 07:59:59', 'Pendaftaran belum dibuka'],
-            'tepat jadwal buka' => ['2027-02-01 08:00:00', 'Pendaftaran dibuka sampai 28 Februari 2027 16.00'],
-            'di antara jadwal' => ['2027-02-15 12:00:00', 'Pendaftaran dibuka sampai 28 Februari 2027 16.00'],
-            'tepat jadwal tutup' => ['2027-02-28 16:00:00', 'Pendaftaran sudah ditutup'],
-            'setelah jadwal tutup' => ['2027-03-01 09:00:00', 'Pendaftaran sudah ditutup'],
+            'sebelum jadwal buka' => ['2027-02-01 07:59:59', 'belum_dibuka'],
+            'tepat jadwal buka' => ['2027-02-01 08:00:00', 'buka'],
+            'di antara jadwal' => ['2027-02-15 12:00:00', 'buka'],
+            'tepat jadwal tutup' => ['2027-02-28 16:00:00', 'ditutup'],
+            'setelah jadwal tutup' => ['2027-03-01 09:00:00', 'ditutup'],
         ];
     }
 
     #[DataProvider('jamDanStatus')]
-    public function test_status_pendaftaran_mengikuti_jadwal(string $jam, string $pesan): void
+    public function test_status_pendaftaran_mengikuti_jadwal(string $jam, string $status): void
     {
         $this->buatProgram();
 
         $this->travelTo(Carbon::parse($jam));
 
-        $this->get('/')->assertSee($pesan);
+        $this->assertStatusJadwal($status);
+        $this->assertSame('28 Februari 2027 16.00', $this->beranda()['program']['tutupPada']);
     }
 
     public function test_admin_menutup_pendaftaran_manual_sebelum_jadwal_tutup(): void
     {
         $this->travelTo(Carbon::parse('2027-02-15 12:00'));
         $this->buatProgram();
-        $this->get('/')->assertSee('Pendaftaran dibuka');
+        $this->assertStatusJadwal('buka');
 
         $this->actingAs($this->admin)->post('/admin/program/tutup')->assertRedirect('/admin/program');
         $this->post('/logout');
 
-        $this->get('/')->assertSee('Pendaftaran sudah ditutup')->assertDontSee('Pendaftaran dibuka');
+        $this->assertStatusJadwal('ditutup');
     }
 
     public function test_keberangkatan_boleh_di_hari_yang_sama_dengan_jadwal_tutup(): void
     {
         $this->buatProgram(['tanggal_berangkat' => '2027-02-28']);
 
-        $this->get('/')->assertSee('28 Februari 2027');
+        $this->assertSame('Minggu, 28 Februari 2027', $this->beranda()['program']['tanggalBerangkat']);
     }
 
     public function test_keberangkatan_tidak_boleh_sebelum_hari_jadwal_tutup(): void
@@ -144,7 +148,8 @@ class ProgramTest extends TestCase
         $this->post('/admin/program/buka-kembali')->assertRedirect('/admin/program');
         $this->post('/logout');
 
-        $this->get('/')->assertSee('Pendaftaran dibuka sampai 28 Februari 2027 16.00');
+        $this->assertStatusJadwal('buka');
+        $this->assertSame('28 Februari 2027 16.00', $this->beranda()['program']['tutupPada']);
     }
 
     public function test_tutup_manual_ditolak_sebelum_pendaftaran_dibuka(): void
@@ -156,6 +161,6 @@ class ProgramTest extends TestCase
         $this->post('/admin/program/tutup')->assertSessionHasErrors('program');
         $this->post('/logout');
 
-        $this->get('/')->assertSee('Pendaftaran belum dibuka');
+        $this->assertStatusJadwal('belum_dibuka');
     }
 }

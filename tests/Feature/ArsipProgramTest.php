@@ -138,7 +138,7 @@ class ArsipProgramTest extends TestCase
             'tutup_pada' => '2027-12-01T16:00', 'tanggal_berangkat' => '2027-12-20',
         ])->assertSessionHasNoErrors();
 
-        $this->get('/')->assertSee('Mudik Gratis Natal 2027')->assertDontSee('Lebaran');
+        $this->assertSame('Mudik Gratis Natal 2027', $this->beranda()['program']['nama']);
         $this->get('/admin/pendaftaran')->assertDontSee('Keluarga A');
     }
 

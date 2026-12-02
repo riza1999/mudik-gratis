@@ -7,6 +7,7 @@
 - **Anonimisasi**: tugas harian, 90 hari setelah tanggal keberangkatan. Nama, NIK, nomor KK, nomor WhatsApp, alasan penolakan (seluruhnya), dan file KK dihapus; usia, status, rute, dan kode pendaftaran tetap, sehingga ringkasan per rute tetap ada. Program yang belum diarsipkan ikut diarsipkan.
 - **Jadwal pendaftaran**: rentang jadwal buka (termasuk) sampai jadwal tutup (tidak termasuk) di program aktif. Statusnya `belum dibuka`, `buka`, atau `ditutup`; formulir hanya bisa dikirim saat `buka`. Berbeda dari status pendaftaran.
 - **Tutup manual**: admin menutup pendaftaran sebelum jadwal tutup. Bisa dibatalkan; setelah itu status kembali mengikuti jadwal (lihat batasannya di **Umumkan**).
+- **Beranda**: halaman publik `/` berisi jadwal pendaftaran, tanggal keberangkatan, dan sisa kuota per rute.
 - **Rute**: tujuan dari Palangkaraya. Ada empat rute tetap: Pangkalan Bun, Sampit, Buntok, Kuala Kurun.
 - **Bis**: kendaraan dalam satu rute, dengan kapasitas kursi. Diatur admin.
 - **Kuota**: total kursi semua bis dalam satu rute.
@@ -23,7 +24,7 @@
 - **Penumpang**: orang yang berangkat, dicatat dengan nama dan NIK. Usia dihitung dari NIK per tanggal keberangkatan, dan dihitung ulang kalau admin mengubah tanggal itu.
 - **Balita**: penumpang yang usianya (usia koreksi kalau ada, selain itu hasil hitung NIK) di bawah 2 tahun pada tanggal keberangkatan. Tidak memakai kursi, tetapi tetap dihitung dalam batas 5 penumpang.
 - **Sisa kuota** (rute): kuota dikurangi kursi terpakai semua pendaftaran diterima (tidak pernah ditampilkan di bawah nol). Ditampilkan sebagai "kursi kosong". Pendaftaran menunggu tidak memesan kursi, jadi yang menunggu bisa lebih banyak daripada sisa kuota; mendaftar tetap bisa selama kebutuhan kursinya muat di sisa kuota.
-- **Orang menunggu verifikasi** (rute): jumlah penumpang bukan balita dari semua pendaftaran menunggu di rute itu. Ditampilkan di halaman depan dan formulir di samping sisa kuota ("39 kursi kosong, 5 orang menunggu verifikasi", atau "Penuh, 5 orang menunggu verifikasi"); tidak disebut kalau nol.
+- **Orang menunggu verifikasi** (rute): jumlah penumpang bukan balita dari semua pendaftaran menunggu di rute itu. Ditampilkan di beranda dan formulir di samping sisa kuota ("39 kursi kosong, 5 orang menunggu verifikasi", atau "Penuh, 5 orang menunggu verifikasi"); tidak disebut kalau nol.
 - **Penuh** (rute): sisa kuota nol, termasuk rute tanpa bis. Rute penuh tidak bisa dipilih di formulir, juga untuk pendaftaran yang hanya berisi balita. Bisa dipilih lagi setelah ada kursi kembali. Pendaftaran menunggu tidak membuat rute penuh.
 - **Kursi terpakai** (pendaftaran): jumlah penumpang dikurangi balita. Kursi terpakai sebuah rute adalah jumlahnya dari semua pendaftaran diterima di rute itu.
 - **Status pendaftaran**: `menunggu`, `diterima`, `ditolak`. Hanya diterima yang mengurangi kuota. Di halaman status, `menunggu` tampil sebagai "Menunggu verifikasi".

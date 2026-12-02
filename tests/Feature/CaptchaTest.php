@@ -60,7 +60,7 @@ class CaptchaTest extends TestCase
         $this->daftar(['cf-turnstile-response' => ['x']])->assertSessionHasErrors(['cf-turnstile-response' => self::SALAH]);
 
         Http::assertNothingSent();
-        $this->get('/')->assertSee('40 kursi');
+        $this->assertKuota('Sampit', 40);
     }
 
     public function test_token_salah_kedaluwarsa_atau_sudah_dipakai_ditolak(): void
@@ -71,7 +71,7 @@ class CaptchaTest extends TestCase
 
         $this->daftar(['cf-turnstile-response' => 'salah'])->assertSessionHasErrors(['cf-turnstile-response' => self::SALAH]);
         $this->daftar(['cf-turnstile-response' => 'bekas'])->assertSessionHasErrors(['cf-turnstile-response' => self::SALAH]);
-        $this->get('/')->assertSee('40 kursi');
+        $this->assertKuota('Sampit', 40);
     }
 
     /** @return array<string, array{\Closure}> */
@@ -94,7 +94,7 @@ class CaptchaTest extends TestCase
         $this->daftar(['cf-turnstile-response' => 'token'])->assertSessionHasErrors(['cf-turnstile-response' => self::GANGGUAN]);
 
         $log->shouldHaveReceived('warning')->once();
-        $this->get('/')->assertSee('40 kursi');
+        $this->assertKuota('Sampit', 40);
     }
 
     public function test_kirim_ulang_juga_wajib_captcha(): void

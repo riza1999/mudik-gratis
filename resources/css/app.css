@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/instrument-sans';
+
+/* Hanya mode terang. */
+:root {
+    color-scheme: light;
+
+    --background: oklch(0.975 0.004 265);
+    --foreground: oklch(0.22 0.03 265);
+    --card: oklch(1 0 0);
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+
+    /* Biru Perhubungan: header, tautan, tombol biasa. */
+    --primary: oklch(0.3704 0.1548 265.82);
+    --primary-foreground: oklch(1 0 0);
+
+    /* Kuning Perhubungan: HANYA aksi utama dan penanda aktif, selalu berteks biru tua. */
+    --aksi: oklch(0.7858 0.1598 85.31);
+    --aksi-foreground: oklch(0.27 0.11 265.82);
+
+    --secondary: oklch(0.95 0.012 265);
+    --secondary-foreground: var(--primary);
+    --muted: oklch(0.95 0.006 265);
+    --muted-foreground: oklch(0.46 0.025 265);
+    /* "accent" bawaan shadcn = latar hover, bukan kuning. */
+    --accent: oklch(0.95 0.012 265);
+    --accent-foreground: var(--primary);
+
+    /* Warna status. Selalu disertai teks. */
+    --berhasil: oklch(0.95 0.05 155);
+    --berhasil-foreground: oklch(0.36 0.09 155);
+    --peringatan: oklch(0.96 0.06 90);
+    --peringatan-foreground: oklch(0.42 0.09 65);
+    --bahaya: oklch(0.95 0.025 25);
+    --bahaya-foreground: oklch(0.44 0.16 27);
+    --destructive: oklch(0.52 0.2 27);
+
+    --border: oklch(0.9 0.01 265);
+    --input: oklch(0.65 0.02 265);
+    --ring: oklch(0.55 0.16 265.82);
+    --radius: 0.625rem;
+}
+
+@theme inline {
+    --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-aksi: var(--aksi);
+    --color-aksi-foreground: var(--aksi-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-berhasil: var(--berhasil);
+    --color-berhasil-foreground: var(--berhasil-foreground);
+    --color-peringatan: var(--peringatan);
+    --color-peringatan-foreground: var(--peringatan-foreground);
+    --color-bahaya: var(--bahaya);
+    --color-bahaya-foreground: var(--bahaya-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    body {
+        @apply bg-background text-foreground font-sans antialiased;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--ring);
+        outline-offset: 2px;
+    }
+}

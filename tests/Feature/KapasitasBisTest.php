@@ -31,7 +31,7 @@ class KapasitasBisTest extends TestCase
                 'penumpang' => [$dewasa, $dewasa, $dewasa],
             ])));
         }
-        $this->get('/')->assertSeeInOrder(['Sampit', '3 kursi']);
+        $this->assertKuota('Sampit', 3);
     }
 
     private function idBis(string $nomor): int
@@ -45,7 +45,7 @@ class KapasitasBisTest extends TestCase
             ->put('/admin/bis/'.$this->idBis('S-02'), ['nomor' => 'S-02', 'kapasitas' => 2])
             ->assertSessionHasNoErrors();
 
-        $this->get('/')->assertSeeInOrder(['Sampit', 'Penuh']);
+        $this->assertKuota('Sampit', 0);
     }
 
     public function test_kapasitas_tidak_bisa_dikurangi_di_bawah_kursi_terpakai(): void

@@ -47,9 +47,10 @@ class BisTest extends TestCase
 
     public function test_rute_tanpa_bis_tampil_penuh(): void
     {
-        $this->get('/')->assertSeeInOrder([
-            'Pangkalan Bun', 'Penuh', 'Sampit', 'Penuh', 'Buntok', 'Penuh', 'Kuala Kurun', 'Penuh',
-        ]);
+        $this->assertSame(
+            ['Pangkalan Bun' => 0, 'Sampit' => 0, 'Buntok' => 0, 'Kuala Kurun' => 0],
+            array_column($this->beranda()['rute'], 'sisaKuota', 'nama'),
+        );
     }
 
     public function test_kuota_rute_adalah_jumlah_kapasitas_bisnya(): void
@@ -61,9 +62,10 @@ class BisTest extends TestCase
         $this->get('/admin/bis')->assertOk()->assertSee('S-01')->assertSee('S-02')->assertSee('B-01');
 
         $this->post('/logout');
-        $this->get('/')->assertSeeInOrder([
-            'Pangkalan Bun', 'Penuh', 'Sampit', '70 kursi', 'Buntok', '25 kursi', 'Kuala Kurun', 'Penuh',
-        ]);
+        $this->assertSame(
+            ['Pangkalan Bun' => 0, 'Sampit' => 70, 'Buntok' => 25, 'Kuala Kurun' => 0],
+            array_column($this->beranda()['rute'], 'sisaKuota', 'nama'),
+        );
     }
 
     public function test_admin_mengubah_kapasitas_bis(): void
@@ -73,7 +75,7 @@ class BisTest extends TestCase
         $this->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 45])
             ->assertRedirect('/admin/bis')->assertSessionHasNoErrors();
 
-        $this->get('/')->assertSeeInOrder(['Sampit', '45 kursi']);
+        $this->assertKuota('Sampit', 45);
     }
 
     public function test_admin_menghapus_bis(): void
@@ -84,7 +86,7 @@ class BisTest extends TestCase
         $this->delete('/admin/bis/'.$this->idBis('S-02'))->assertRedirect('/admin/bis');
 
         $this->get('/admin/bis')->assertSee('Bis S-02 dihapus.')->assertDontSee('value="S-02"', false);
-        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi']);
+        $this->assertKuota('Sampit', 40);
     }
 
     public function test_nomor_bis_tidak_boleh_dobel_dalam_satu_rute(): void

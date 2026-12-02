@@ -98,7 +98,7 @@ class VerifikasiTest extends TestCase
         $this->get('/verifikator')->assertDontSee("/verifikator/pendaftaran/{$kode}", false);
         $this->post('/logout');
         $this->get("/status/{$kode}")->assertSee('Diterima')->assertDontSee('Menunggu verifikasi');
-        $this->get('/')->assertSeeInOrder(['Sampit', '39 kursi']);
+        $this->assertKuota('Sampit', 39);
     }
 
     public function test_verifikator_menolak_dengan_alasan_standar_dan_teks_bebas(): void
@@ -120,12 +120,13 @@ class VerifikasiTest extends TestCase
     public function test_pendaftaran_ditolak_keluar_dari_hitungan_menunggu(): void
     {
         $kode = $this->kodeDari($this->daftar());
-        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi kosong, 1 orang menunggu verifikasi']);
+        $this->assertKuota('Sampit', 40, 1);
 
         $this->actingAs($this->verifikator)->post("/verifikator/pendaftaran/{$kode}/tolak", ['alasan' => 'data_tidak_sesuai_kk']);
         $this->post('/logout');
 
-        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi kosong'])->assertDontSee('menunggu verifikasi');
+        $this->assertKuota('Sampit', 40);
+        $this->assertTidakAdaYangMenunggu();
     }
 
     public function test_penolakan_tanpa_alasan_ditolak(): void
