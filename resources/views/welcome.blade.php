@@ -13,6 +13,7 @@
                 @break
             @case(\App\Enums\StatusJadwal::Buka)
                 <p class="status status-buka">Pendaftaran dibuka sampai {{ $program->tutup_pada->translatedFormat($formatJam) }} WIB.</p>
+                <p><a class="tombol" href="/daftar">Daftar sekarang</a></p>
                 @break
             @case(\App\Enums\StatusJadwal::Ditutup)
                 <p class="status status-tutup">Pendaftaran sudah ditutup.</p>
@@ -29,10 +30,11 @@
         <h2>Sisa kuota per rute</h2>
         <ul class="daftar-rute">
             @foreach ($daftarRute as $rute)
-                <li><span>Palangkaraya → {{ $rute->nama }}</span> <strong>{{ $rute->kuota() }} kursi</strong></li>
+                <li><span>Palangkaraya → {{ $rute->nama }}</span> <strong>{{ $rute->sisaKuota() }} kursi</strong></li>
             @endforeach
         </ul>
     @endif
+    <p><a href="/status">Cek status pendaftaran</a></p>
     @guest
         <p><a href="/login">Masuk (admin, verifikator, petugas check-in)</a></p>
     @endguest

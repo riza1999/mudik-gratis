@@ -39,6 +39,14 @@ class Program extends Model
         };
     }
 
+    /** Formulir pendaftaran hanya menerima kiriman saat ada program aktif yang jadwalnya buka. */
+    public static function yangMenerimaPendaftaran(): ?self
+    {
+        $program = self::aktif();
+
+        return $program?->statusJadwal() === StatusJadwal::Buka ? $program : null;
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {

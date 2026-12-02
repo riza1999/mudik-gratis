@@ -10,11 +10,15 @@
 - **Kuota**: total kursi semua bis dalam satu rute.
 - **Pendaftar**: orang yang mengisi formulir. Tidak punya akun.
 - **Pendaftaran**: satu pengajuan per nomor KK, berisi pendaftar, nomor WhatsApp, file KK, rute, dan 1 sampai 5 penumpang. Diidentifikasi dengan **kode pendaftaran**.
+- **Kode pendaftaran**: 8 karakter acak (tanpa 0/O/1/I/L) yang menjadi satu-satunya akses pendaftar ke **halaman status**. Tidak berurutan dan tidak bisa ditebak.
+- **Halaman status**: halaman publik `/status/{kode}` berisi status, rute, dan penumpang. Tidak menampilkan nomor KK, NIK, atau nomor WhatsApp.
+- **File KK**: foto atau scan KK (JPG, PNG, PDF, maksimal 5 MB) yang diunggah pendaftar. Disimpan terenkripsi di luar folder publik.
+- **Persetujuan PDP**: pernyataan pemrosesan data pribadi (UU 27/2022) yang wajib disetujui sebelum formulir dikirim.
 - **Penumpang**: orang yang berangkat, dicatat dengan nama dan NIK. Usia dihitung dari NIK per tanggal keberangkatan.
 - **Balita**: penumpang di bawah 2 tahun pada tanggal keberangkatan. Tidak memakai kursi, tetapi tetap dihitung dalam batas 5 penumpang.
 - **Sisa kuota** (rute): kuota dikurangi kursi terpakai semua pendaftaran menunggu dan diterima.
 - **Kursi terpakai** (pendaftaran): jumlah penumpang dikurangi balita.
-- **Status pendaftaran**: `menunggu`, `diterima`, `ditolak`, `dibatalkan`. Menunggu dan diterima mengurangi kuota.
+- **Status pendaftaran**: `menunggu`, `diterima`, `ditolak`, `dibatalkan`. Menunggu dan diterima mengurangi kuota. Di halaman status, `menunggu` tampil sebagai "Menunggu verifikasi".
 - **Peran**: jenis akun berlogin: `admin`, `verifikator`, atau `petugas check-in`. Setiap peran hanya membuka halamannya sendiri (`/admin`, `/verifikator`, `/checkin`).
 - **Akun**: login milik satu orang dengan satu peran. Admin membuat, menonaktifkan, dan mengganti kata sandi akun verifikator dan petugas check-in. Akun admin pertama dibuat dengan perintah `admin:buat`.
 - **Admin**: mengatur program, bis, akun, dan pembagian.

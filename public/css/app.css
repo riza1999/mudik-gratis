@@ -45,3 +45,14 @@ th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #e5e7eb; ver
 .kartu small { font-weight: 400; color: #6b7280; }
 .tambah-bis { margin-top: .75rem; }
 .aksi input[type=number] { min-width: 5rem; width: 6rem; }
+
+fieldset { border: 1px solid #e5e7eb; border-radius: 8px; padding: .75rem 1rem 1rem; display: grid; gap: .75rem; background: #fff; }
+legend { font-weight: 700; padding: 0 .25rem; }
+.formulir.lebar { max-width: 560px; }
+.pilihan { display: flex; align-items: flex-start; gap: .5rem; font-weight: 400; }
+.pilihan input { width: auto; flex: none; margin-top: .3rem; }
+.pilihan span { flex: 1; min-width: 0; }
+.pilihan small { color: #6b7280; white-space: nowrap; padding-top: .15rem; }
+.kecil { font-size: .875rem; color: #4b5563; margin: 0; }
+.kode { font-size: 1.75rem; font-weight: 700; letter-spacing: .15em; font-family: ui-monospace, monospace; margin: .25rem 0; }
+a.tombol { display: inline-block; padding: .6rem 1rem; border-radius: 6px; background: #0f4c81; color: #fff; text-decoration: none; font-weight: 600; }
