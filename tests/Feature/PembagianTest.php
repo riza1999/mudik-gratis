@@ -2,58 +2,20 @@
 
 namespace Tests\Feature;
 
-use App\Enums\Peran;
 use App\Models\Bis;
-use App\Models\User;
-use Tests\Concerns\PendaftaranTerbuka;
+use Tests\Concerns\PembagianSampit;
 use Tests\TestCase;
 
 /** Rute Sampit: S-01 (5 kursi) dan S-02 (4 kursi). */
 class PembagianTest extends TestCase
 {
-    use PendaftaranTerbuka;
-
-    private User $verifikator;
-
-    private int $nomorKk = 0;
+    use PembagianSampit;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->siapkanPendaftaranTerbuka();
-        $this->actingAs($this->admin)
-            ->put('/admin/bis/'.Bis::where('nomor', 'S-01')->value('id'), ['nomor' => 'S-01', 'kapasitas' => 5]);
-        $this->post('/admin/bis', ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-02', 'kapasitas' => 4]);
-        $this->post('/logout');
-        $this->verifikator = User::factory()->peran(Peran::Verifikator)->create();
-    }
-
-    private function urlRute(): string
-    {
-        return '/admin/pembagian/'.$this->idRute('Sampit');
-    }
-
-    /** Mendaftar dengan $dewasa penumpang dewasa dan $balita balita. */
-    private function daftarKeluarga(string $nama, int $dewasa, int $balita = 0): string
-    {
-        $penumpang = array_merge(
-            array_fill(0, $dewasa, ['nama' => "{$nama} dewasa", 'nik' => '6271011505850001']),
-            array_fill(0, $balita, ['nama' => "{$nama} balita", 'nik' => '6271011006250004']),
-        );
-        $this->nomorKk++;
-
-        return $this->kodeDari($this->daftar([
-            'nomor_kk' => sprintf('62710101010900%02d', $this->nomorKk),
-            'nama_pendaftar' => $nama,
-            'penumpang' => $penumpang,
-        ]));
-    }
-
-    private function terima(string $kode): void
-    {
-        $this->actingAs($this->verifikator)->post("/verifikator/pendaftaran/{$kode}/terima")->assertSessionHasNoErrors();
-        $this->post('/logout');
+        $this->siapkanPembagianSampit();
     }
 
     public function test_pembagian_diblokir_selama_ada_pendaftaran_menunggu(): void
@@ -154,7 +116,7 @@ class PembagianTest extends TestCase
         $this->put('/admin/bis/'.Bis::where('nomor', 'S-01')->value('id'), ['nomor' => 'S-01', 'kapasitas' => 3])
             ->assertSessionHasNoErrors();
 
-        $this->get($this->urlRute())->assertSeeInOrder(['Bis S-01', 'terisi 5 dari 3 kursi', 'Kelebihan 2 kursi. Buat ulang pembagian.']);
+        $this->get($this->urlRute())->assertSeeInOrder(['Bis S-01', 'terisi 5 dari 3 kursi', 'Kelebihan 2 kursi.']);
     }
 
     public function test_pendaftaran_yang_diterima_setelah_draf_tampil_belum_ditempatkan(): void

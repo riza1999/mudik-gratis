@@ -5,18 +5,22 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\AksiAudit;
 use App\Enums\StatusPendaftaran;
 use App\Http\Controllers\Controller;
+use App\Models\Bis;
 use App\Models\Pembagian;
 use App\Models\Pendaftaran;
 use App\Models\Program;
 use App\Models\Rute;
 use App\Support\Audit;
 use App\Support\PembagianBis;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-/** Admin membuat draf pembagian bis per rute dari pendaftaran yang diterima. */
+/** Admin membuat draf pembagian bis per rute, menyesuaikannya, lalu mengumumkannya. */
 class PembagianController extends Controller
 {
     public function index(): View
@@ -35,14 +39,18 @@ class PembagianController extends Controller
     {
         $program = Program::aktif();
         $diterima = $this->diterima($program, $rute)->get();
+        $pembagian = Pembagian::untuk($program, $rute->id);
+        $daftarBis = $rute->bisBerurutan();
 
         return view('admin.pembagian', [
             'rute' => $rute,
-            'daftarBis' => $rute->bisBerurutan(),
+            'daftarBis' => $daftarBis,
             'perBis' => $diterima->whereNotNull('bis_id')->groupBy('bis_id'),
             'tidakMuat' => $diterima->whereNull('bis_id'),
-            'pembagian' => Pembagian::query()->where('program_id', $program?->id)->where('rute_id', $rute->id)->first(),
+            'pembagian' => $pembagian,
             'pesanBlokir' => $this->pesanBlokir($program, $rute),
+            'pesanBlokirUmumkan' => $pembagian && ! $pembagian->diumumkan()
+                ? $this->pesanBlokirUmumkan($daftarBis, $diterima) : null,
         ]);
     }
 
@@ -55,8 +63,11 @@ class PembagianController extends Controller
             // Kunci rute seperti saat mendaftar: pendaftaran dan perubahan bis tidak bisa menyalip.
             Rute::query()->lockForUpdate()->findOrFail($rute->id);
 
+            if (Pembagian::untuk($program, $rute->id)?->diumumkan()) {
+                $this->tolak($this->pesanTerkunci($rute));
+            }
             if ($pesan = $this->pesanBlokir($program, $rute)) {
-                throw ValidationException::withMessages(['pembagian' => $pesan]);
+                $this->tolak($pesan);
             }
 
             $diterima = $this->diterima($program, $rute)->get();
@@ -83,6 +94,117 @@ class PembagianController extends Controller
         return redirect("/admin/pembagian/{$rute->id}")->with('pesan', 'Draf pembagian dibuat.');
     }
 
+    /** Memindahkan satu pendaftaran diterima ke bis lain di rute yang sama, atau menempatkan yang tidak muat. */
+    public function pindah(Request $request, Pendaftaran $pendaftaran): RedirectResponse
+    {
+        $program = Program::aktif() ?? abort(404);
+        abort_unless($pendaftaran->program_id === $program->id, 404);
+        $idBis = (int) $request->validate(['bis_id' => ['required', 'integer']])['bis_id'];
+        $rute = $pendaftaran->rute;
+
+        DB::transaction(function () use ($program, $rute, $pendaftaran, $idBis) {
+            Rute::query()->lockForUpdate()->findOrFail($rute->id);
+            $this->pastikanBisaDiubah($program, $rute);
+
+            $pendaftaran->refresh()->load(['penumpang', 'bis']);
+            if ($pendaftaran->status !== StatusPendaftaran::Diterima) {
+                $this->tolak('Hanya pendaftaran diterima yang bisa ditempatkan ke bis.');
+            }
+            $bis = Bis::query()->where('rute_id', $rute->id)->find($idBis)
+                ?? $this->tolak("Bis tujuan harus di rute {$rute->nama}.");
+            if ($pendaftaran->bis_id === $bis->id) {
+                return;
+            }
+
+            $perlu = $pendaftaran->kursiTerpakai();
+            $sisa = max(0, $bis->kapasitas - $this->kursiTerisi($program, $bis));
+            if ($perlu > $sisa) {
+                $this->tolak("Kursi bis {$bis->nomor} tidak cukup: perlu {$perlu}, sisa {$sisa}.");
+            }
+
+            $asal = $pendaftaran->bis->nomor ?? 'belum ditempatkan';
+            $pendaftaran->forceFill(['bis_id' => $bis->id])->save();
+            Audit::catat(AksiAudit::PindahBis, $pendaftaran->namaDiLog(), "{$asal} → {$bis->nomor}");
+        });
+
+        return redirect("/admin/pembagian/{$rute->id}")->with('pesan', "Pendaftaran {$pendaftaran->kode} dipindahkan.");
+    }
+
+    /** Mengumumkan pembagian rute ini: nomor bis tampil di halaman status dan pembagian terkunci. */
+    public function umumkan(Rute $rute): RedirectResponse
+    {
+        $program = Program::aktif() ?? abort(404);
+
+        DB::transaction(function () use ($program, $rute) {
+            Rute::query()->lockForUpdate()->findOrFail($rute->id);
+            $pembagian = $this->pastikanBisaDiubah($program, $rute);
+
+            if ($pesan = $this->pesanBlokirUmumkan($rute->bisBerurutan(), $this->diterima($program, $rute)->get())) {
+                $this->tolak($pesan);
+            }
+
+            $pembagian->update(['diumumkan_pada' => now()]);
+            Audit::catat(AksiAudit::UmumkanPembagian, "Pembagian {$rute->nama}");
+        });
+
+        return redirect("/admin/pembagian/{$rute->id}")->with('pesan', 'Pembagian diumumkan.');
+    }
+
+    /** Draf harus ada dan belum diumumkan. */
+    private function pastikanBisaDiubah(Program $program, Rute $rute): Pembagian
+    {
+        $pembagian = Pembagian::untuk($program, $rute->id) ?? $this->tolak("Buat pembagian rute {$rute->nama} dulu.");
+        if ($pembagian->diumumkan()) {
+            $this->tolak($this->pesanTerkunci($rute));
+        }
+
+        return $pembagian;
+    }
+
+    private function pesanTerkunci(Rute $rute): string
+    {
+        return "Pembagian rute {$rute->nama} sudah diumumkan dan tidak bisa diubah.";
+    }
+
+    /**
+     * Umumkan ditolak selama ada pendaftaran diterima tanpa bis atau bis yang kelebihan muatan.
+     *
+     * @param  Collection<int, Bis>  $daftarBis
+     * @param  Collection<int, Pendaftaran>  $diterima  dengan penumpang dimuat
+     */
+    private function pesanBlokirUmumkan(Collection $daftarBis, Collection $diterima): ?string
+    {
+        $tanpaBis = $diterima->whereNull('bis_id')->count();
+        if ($tanpaBis > 0) {
+            return "Pembagian belum bisa diumumkan: {$tanpaBis} pendaftaran diterima belum punya bis.";
+        }
+        foreach ($daftarBis as $bis) {
+            $lebih = $diterima->where('bis_id', $bis->id)->sum(fn (Pendaftaran $p) => $p->kursiTerpakai()) - $bis->kapasitas;
+            if ($lebih > 0) {
+                return "Pembagian belum bisa diumumkan: bis {$bis->nomor} kelebihan {$lebih} kursi.";
+            }
+        }
+
+        return null;
+    }
+
+    /** Kursi terpakai semua pendaftaran diterima di bis ini. */
+    private function kursiTerisi(Program $program, Bis $bis): int
+    {
+        return Pendaftaran::query()
+            ->with('penumpang')
+            ->where('program_id', $program->id)
+            ->where('bis_id', $bis->id)
+            ->where('status', StatusPendaftaran::Diterima)
+            ->get()
+            ->sum(fn (Pendaftaran $p) => $p->kursiTerpakai());
+    }
+
+    private function tolak(string $pesan): never
+    {
+        throw ValidationException::withMessages(['pembagian' => $pesan]);
+    }
+
     private function pesanBlokir(?Program $program, Rute $rute): ?string
     {
         $menunggu = Pendaftaran::query()
@@ -96,8 +218,8 @@ class PembagianController extends Controller
             : null;
     }
 
-    /** @return \Illuminate\Database\Eloquent\Builder<Pendaftaran> */
-    private function diterima(?Program $program, Rute $rute): \Illuminate\Database\Eloquent\Builder
+    /** @return Builder<Pendaftaran> */
+    private function diterima(?Program $program, Rute $rute): Builder
     {
         return Pendaftaran::query()
             ->with('penumpang')
@@ -108,8 +230,8 @@ class PembagianController extends Controller
             ->orderBy('id');
     }
 
-    /** @return \Illuminate\Support\Collection<array-key, int> rute_id => jumlah */
-    private function jumlahPerRute(?Program $program, StatusPendaftaran $status): \Illuminate\Support\Collection
+    /** @return Collection<array-key, int> rute_id => jumlah */
+    private function jumlahPerRute(?Program $program, StatusPendaftaran $status): Collection
     {
         return Pendaftaran::query()
             ->where('program_id', $program?->id)

@@ -9,7 +9,11 @@
                 <a href="/admin/pembagian/{{ $rute->id }}">{{ $rute->nama }}</a>
                 <small>
                     {{ $diterima->get($rute->id, 0) }} diterima · {{ $menunggu->get($rute->id, 0) }} menunggu ·
-                    {{ $pembagian->has($rute->id) ? 'Draf dibuat '.$pembagian->get($rute->id)->dibuat_pada->translatedFormat('j M H.i') : 'Belum ada pembagian' }}
+                    @php($p = $pembagian->get($rute->id))
+                    @if (! $p) Belum ada pembagian
+                    @elseif ($p->diumumkan()) Diumumkan {{ $p->diumumkan_pada->translatedFormat('j M H.i') }}
+                    @else Draf dibuat {{ $p->dibuat_pada->translatedFormat('j M H.i') }}
+                    @endif
                 </small>
             </li>
         @endforeach

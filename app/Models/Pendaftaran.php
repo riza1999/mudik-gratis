@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon $created_at
  * @property \Illuminate\Support\Carbon $diajukan_pada waktu terakhir diajukan (pertama kali atau kirim ulang)
  * @property-read Rute $rute
+ * @property-read Bis|null $bis
  * @property-read int|null $penumpang_count
  * @property-read Collection<int, Penumpang> $penumpang
  */
@@ -119,6 +120,25 @@ class Pendaftaran extends Model
     public function program(): BelongsTo
     {
         return $this->belongsTo(Program::class);
+    }
+
+    /**
+     * Bis yang boleh ditampilkan ke pendaftar: hanya untuk pendaftaran diterima yang sudah punya bis,
+     * setelah pembagian rutenya diumumkan.
+     */
+    public function bisDiumumkan(): ?Bis
+    {
+        if ($this->status !== StatusPendaftaran::Diterima || $this->bis_id === null) {
+            return null;
+        }
+
+        return Pembagian::untuk($this->program, $this->rute_id)?->diumumkan() ? $this->bis : null;
+    }
+
+    /** @return BelongsTo<Bis, $this> */
+    public function bis(): BelongsTo
+    {
+        return $this->belongsTo(Bis::class);
     }
 
     /** @return BelongsTo<Rute, $this> */

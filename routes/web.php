@@ -46,6 +46,8 @@ Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->gro
     Route::get('/pembagian', [PembagianController::class, 'index']);
     Route::get('/pembagian/{rute}', [PembagianController::class, 'show']);
     Route::post('/pembagian/{rute}', [PembagianController::class, 'store']);
+    Route::post('/pembagian/{rute}/umumkan', [PembagianController::class, 'umumkan']);
+    Route::put('/pendaftaran/{pendaftaran}/bis', [PembagianController::class, 'pindah']);
     Route::get('/pendaftaran', [PendaftaranAdminController::class, 'index']);
     Route::get('/pendaftaran/{pendaftaran}', [PendaftaranAdminController::class, 'show']);
     Route::get('/akun', [AkunController::class, 'index']);

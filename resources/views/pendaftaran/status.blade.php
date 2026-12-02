@@ -19,6 +19,10 @@
         @endif
         <dt>Rute</dt>
         <dd>Palangkaraya → {{ $pendaftaran->rute->nama }}</dd>
+        @if ($pendaftaran->status === \App\Enums\StatusPendaftaran::Diterima)
+            <dt>Bis</dt>
+            <dd>{{ $bis?->nomor ?? 'Nomor bis akan diumumkan setelah pembagian bis selesai.' }}</dd>
+        @endif
         <dt>Penumpang</dt>
         <dd>
             <ol>
@@ -31,6 +35,13 @@
             </ol>
         </dd>
     </dl>
+
+    @if ($bis)
+        <div class="kartu qr">
+            <p class="kecil">Tunjukkan QR ini kepada petugas saat check-in.</p>
+            <div role="img" aria-label="QR kode pendaftaran {{ $pendaftaran->kode }}">{!! \App\Support\QrKode::svg($pendaftaran->kode) !!}</div>
+        </div>
+    @endif
 
     @error('pendaftaran') <p class="status status-tutup" role="alert">{{ $message }}</p> @enderror
 

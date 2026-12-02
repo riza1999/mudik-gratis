@@ -11,7 +11,7 @@
 - **Pendaftar**: orang yang mengisi formulir. Tidak punya akun.
 - **Pendaftaran**: satu pengajuan per nomor KK (satu nomor KK hanya boleh punya satu pendaftaran menunggu atau diterima per program, di rute mana pun; NIK tidak dicek dobel), berisi pendaftar, nomor WhatsApp, file KK, rute, dan 1 sampai 5 penumpang. Diidentifikasi dengan **kode pendaftaran**.
 - **Kode pendaftaran**: 8 karakter acak (tanpa 0/O/1/I/L) yang menjadi satu-satunya akses pendaftar ke **halaman status**. Tidak berurutan dan tidak bisa ditebak.
-- **Halaman status**: halaman publik `/status/{kode}` berisi status (dan alasan penolakan kalau ditolak), rute, dan penumpang beserta usianya. Tidak menampilkan nomor KK, NIK, atau nomor WhatsApp.
+- **Halaman status**: halaman publik `/status/{kode}` berisi status (dan alasan penolakan kalau ditolak), rute, dan penumpang beserta usianya. Untuk pendaftaran diterima juga nomor bis dan **QR** (atau keterangan bahwa nomor bis akan diumumkan). Tidak menampilkan nomor KK, NIK, atau nomor WhatsApp.
 - **File KK**: foto atau scan KK (JPG, PNG, PDF, maksimal 5 MB) yang diunggah pendaftar. Disimpan terenkripsi di luar folder publik.
 - **Persetujuan PDP**: pernyataan pemrosesan data pribadi (UU 27/2022) yang wajib disetujui sebelum formulir dikirim.
 - **Penumpang**: orang yang berangkat, dicatat dengan nama dan NIK. Usia dihitung dari NIK per tanggal keberangkatan, dan dihitung ulang kalau admin mengubah tanggal itu.
@@ -33,7 +33,9 @@
   - Urutan: kursi terpakai terbesar dulu; ukuran sama menurut **waktu daftar** (waktu pertama mendaftar, tidak bergeser karena kirim ulang). Bis diisi menurut nomor alami (S-2 sebelum S-10); pendaftaran masuk ke bis pertama yang sisa kursinya cukup. Satu pendaftaran tidak pernah dipecah.
   - **Tidak muat**: pendaftaran diterima yang tidak mendapat bis karena sisa kursi terpecah. Pendaftaran yang diterima setelah draf dibuat juga belum punya bis sampai draf dibuat ulang.
   - Draf bisa basi kalau bis atau kursi terpakai berubah setelahnya; bis yang kelebihan muatan diberi peringatan. Pendaftaran yang dibatalkan dikeluarkan dari bisnya.
-- **Umumkan**: mengunci pembagian dan menampilkan nomor bis di halaman status.
+- **Pindah bis**: admin memindahkan satu pendaftaran diterima ke bis lain di rute yang sama, atau menempatkan yang belum punya bis, selama draf belum diumumkan. Ditolak kalau sisa kursi bis tujuan tidak cukup.
+- **Umumkan**: per rute. Mengunci pembagian (tidak bisa dibuat ulang atau dipindah) dan menampilkan nomor bis serta QR di halaman status. Ditolak selama ada pendaftaran diterima tanpa bis atau bis yang kelebihan muatan.
+- **QR**: gambar di halaman status berisi kode pendaftaran, untuk dipindai petugas check-in.
 - **Petugas check-in**: menandai penumpang `hadir` atau `tidak hadir` pada hari keberangkatan.
 - **Dasbor**: ringkasan per rute untuk admin di program aktif: pendaftar (jumlah pendaftaran, satu per KK), menunggu, diterima, ditolak, dibatalkan, kursi terpakai, kuota, dan kuota tersisa. Di tabel admin, status `menunggu` ditulis singkat "Menunggu".
 - **Tautan WhatsApp**: tombol `wa.me/62...` di detail pendaftaran admin. Hanya membuka percakapan; tidak ada pesan yang terisi atau terkirim otomatis.

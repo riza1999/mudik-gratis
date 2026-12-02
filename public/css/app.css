@@ -85,3 +85,6 @@ textarea { font: inherit; padding: .6rem; border: 1px solid #c4c9d2; border-radi
 }
 .tidak-muat { border-color: #f3c4bf; background: #fff8f7; }
 button:disabled { opacity: .5; cursor: not-allowed; }
+.pindah { display: inline-flex; gap: .4rem; align-items: center; margin-left: .5rem; }
+.pindah select { width: auto; }
+.qr svg { display: block; width: 200px; max-width: 100%; height: auto; }
