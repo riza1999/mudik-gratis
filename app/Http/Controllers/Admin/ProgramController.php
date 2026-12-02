@@ -7,9 +7,13 @@ use App\Support\Audit;
 use App\Enums\AksiAudit;
 use App\Enums\StatusJadwal;
 use App\Http\Controllers\Controller;
+use App\Models\Bis;
 use App\Models\Program;
+use App\Models\Rute;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /** Admin mengatur satu program aktif dan jadwal pendaftarannya. */
@@ -45,9 +49,15 @@ class ProgramController extends Controller
         $program = $this->programAktif();
         $data = $this->validasi($request);
         DB::transaction(function () use ($program, $data) {
+            // Kunci semua rute: pembagian, pemindahan, dan perubahan bis tidak bisa menyalip hitung ulang usia.
+            Rute::query()->orderBy('id')->lockForUpdate()->get();
+            $daftarBis = Bis::query()->with('rute')->get()->filter(fn (Bis $bis) => $bis->sudahDiumumkanKePendaftar($program));
+            $terisiSemula = $daftarBis->mapWithKeys(fn (Bis $bis) => [$bis->id => $bis->kursiTerisi($program)]);
+
             $program->update($data);
             if ($program->wasChanged('tanggal_berangkat')) {
                 $program->hitungUlangUsiaPenumpang();
+                $this->pastikanBisDiumumkanTidakKelebihan($program, $daftarBis, $terisiSemula);
             }
             $perubahan = Audit::perubahan($program, [
                 'nama' => 'nama',
@@ -95,6 +105,30 @@ class ProgramController extends Controller
         });
 
         return redirect('/admin/program')->with('pesan', 'Tutup manual dibatalkan. Pendaftaran kembali mengikuti jadwal.');
+    }
+
+    /**
+     * Balita yang genap 2 tahun karena tanggal keberangkatan digeser akan memakai kursi. Kalau itu
+     * membuat bis yang sudah diumumkan kelebihan muatan, seluruh perubahan program dibatalkan.
+     * Panggil di dalam transaksi, setelah usia dihitung ulang.
+     *
+     * @param  Collection<int, Bis>  $daftarBis
+     * @param  Collection<int, int>  $terisiSemula  id bis => kursi terisi sebelum dihitung ulang
+     */
+    private function pastikanBisDiumumkanTidakKelebihan(Program $program, Collection $daftarBis, Collection $terisiSemula): void
+    {
+        $kelebihan = [];
+        foreach ($daftarBis as $bis) {
+            $terisi = $bis->kursiTerisi($program);
+            if ($terisi > $bis->kapasitas && $terisi > $terisiSemula[$bis->id]) {
+                $kelebihan[] = "{$bis->nomor} rute {$bis->rute->nama} kelebihan ".($terisi - $bis->kapasitas).' kursi';
+            }
+        }
+
+        if ($kelebihan !== []) {
+            throw ValidationException::withMessages(['tanggal_berangkat' => 'Tanggal keberangkatan tidak bisa diubah: '
+                .'bis yang sudah diumumkan akan kelebihan muatan ('.implode('; ', $kelebihan).'). Tambah kapasitas bisnya dulu.']);
+        }
     }
 
     private function programAktif(): Program

@@ -241,6 +241,32 @@ class UmumkanPembagianTest extends TestCase
         $this->post($this->urlKoreksiBalita($b), ['usia' => 5])->assertSessionHasNoErrors();
     }
 
+    public function test_ubah_tanggal_berangkat_tidak_bisa_membuat_bis_yang_diumumkan_kelebihan_muatan(): void
+    {
+        $a = $this->daftarKeluarga('Keluarga A', 3, balita: 1);   // balita lahir 10 Juni 2025
+        $this->terima($a);
+        $this->actingAs($this->admin)->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 3]);
+        $this->post($this->urlRute());
+        $this->umumkan()->assertSessionHasNoErrors();
+        $program = [
+            'nama' => 'Mudik Gratis Lebaran 2027',
+            'buka_pada' => '2027-02-01T08:00',
+            'tutup_pada' => '2027-02-28T16:00',
+            'tanggal_berangkat' => '2027-06-15',   // balita sudah 2 tahun
+        ];
+
+        $this->put('/admin/program', $program)->assertSessionHasErrors([
+            'tanggal_berangkat' => 'Tanggal keberangkatan tidak bisa diubah: bis yang sudah diumumkan akan kelebihan muatan '
+                .'(S-01 rute Sampit kelebihan 1 kursi). Tambah kapasitas bisnya dulu.',
+        ]);
+        $this->get("/status/{$a}")->assertSee('balita, tidak memakai kursi');
+        $this->get('/admin/log')->assertDontSee('tanggal keberangkatan');
+
+        $this->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 4]);
+        $this->put('/admin/program', $program)->assertSessionHasNoErrors();
+        $this->get("/status/{$a}")->assertDontSee('balita, tidak memakai kursi');
+    }
+
     /** Id penumpang hanya dipakai untuk menyusun URL; perilaku diperiksa lewat halaman. */
     private function urlKoreksiBalita(string $kode): string
     {
