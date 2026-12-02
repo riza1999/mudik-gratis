@@ -72,6 +72,8 @@ a.tombol { display: inline-block; padding: .6rem 1rem; border-radius: 6px; backg
 textarea { font: inherit; padding: .6rem; border: 1px solid #c4c9d2; border-radius: 6px; width: 100%; }
 .cari { margin-bottom: 1rem; }
 .cari input { flex: 1; }
+.kamera { display: block; width: 100%; max-height: 60vh; margin-bottom: 1rem; background: #000; }
+.kamera[hidden] { display: none; }
 .koreksi { margin-top: .35rem; }
 .koreksi input { width: 5.5rem; min-width: 0; }
 .batal { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #e5e7eb; display: grid; gap: .5rem; justify-items: start; }

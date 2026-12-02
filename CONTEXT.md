@@ -39,6 +39,7 @@
 - **QR**: gambar di halaman status berisi kode pendaftaran, untuk dipindai petugas check-in.
 - **Petugas check-in**: menandai penumpang `hadir` atau `tidak hadir`; tugas utamanya pada hari keberangkatan (kapan check-in dibuka: lihat **Check-in**).
 - **Check-in**: per bis, hanya di rute yang pembagiannya sudah diumumkan. Penumpang yang belum ditandai berstatus `belum`; tanda bisa diubah. "Hadir semua" menandai semua penumpang satu pendaftaran. Ringkasan per bis menghitung orang (balita ikut). Dibuka sejak pembagian diumumkan, tidak dibatasi ke tanggal keberangkatan. Tidak ada penumpang dadakan.
+- **Pindai QR**: petugas memindai QR (atau mengetik kode pendaftaran) di halaman bis. Keluarga di bis itu langsung dibuka; kalau terdaftar di bis lain, tampil peringatan dengan nomor bis yang benar. Kamera butuh HTTPS (atau localhost).
 - **Dasbor**: ringkasan per rute untuk admin di program aktif: pendaftar (jumlah pendaftaran, satu per KK), menunggu, diterima, ditolak, dibatalkan, kursi terpakai, kuota, dan kuota tersisa. Di tabel admin, status `menunggu` ditulis singkat "Menunggu".
 - **Tautan WhatsApp**: tombol `wa.me/62...` di detail pendaftaran admin. Hanya membuka percakapan; tidak ada pesan yang terisi atau terkirim otomatis.
 - **Log audit**: catatan setiap aksi admin, verifikator, dan petugas check-in (pengguna, waktu, aksi, objek, ringkasan perubahan), termasuk login semua peran dan pembukaan file KK. Tidak memuat data pribadi. Hanya bisa dibaca admin dan tidak bisa diubah atau dihapus dari aplikasi. Lihat ADR 0003.

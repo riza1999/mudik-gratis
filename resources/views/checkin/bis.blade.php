@@ -6,6 +6,14 @@
 
     <p class="status status-belum">{{ $ringkasan }}</p>
     <p><a href="/checkin/bis/{{ $bis->id }}/manifest.pdf">Unduh manifest (PDF)</a></p>
+    <form method="get" action="/checkin/bis/{{ $bis->id }}/pindai" class="aksi cari" id="form-pindai">
+        <input name="kode" placeholder="Kode pendaftaran" aria-label="Kode pendaftaran" autocomplete="off" autocapitalize="characters">
+        <button type="submit">Buka</button>
+        <button type="button" id="tombol-pindai" hidden>Pindai QR</button>
+    </form>
+    <video id="kamera" class="kamera" playsinline muted hidden></video>
+    <p class="galat" id="galat-kamera" role="alert" hidden></p>
+    @error('kode') <p class="galat" role="alert">{{ $message }}</p> @enderror
     <form method="get" action="/checkin/bis/{{ $bis->id }}" class="aksi cari">
         <input name="cari" value="{{ $cari }}" placeholder="Nama atau kode pendaftaran" aria-label="Cari di bis ini">
         <button type="submit">Cari</button>
@@ -46,4 +54,7 @@
     @empty
         <p>{{ $cari === '' ? 'Tidak ada penumpang di bis ini.' : "Tidak ada yang cocok dengan “{$cari}” di bis ini." }}</p>
     @endforelse
+
+    <script src="{{ asset('js/jsQR.js') }}" defer></script>
+    <script src="{{ asset('js/pindai.js') }}" defer></script>
 @endsection

@@ -124,6 +124,57 @@ class CheckinTest extends TestCase
             ->assertRedirect($this->urlBis().'#'.$this->kode['A']);
     }
 
+    public function test_kode_hasil_pindai_membuka_keluarga_di_bis_yang_dipilih(): void
+    {
+        $this->umumkanTigaKeluarga();
+        $a = $this->kode['A'];
+
+        // Kode yang diketik manual boleh huruf kecil dan berspasi.
+        foreach ([$a, ' '.strtolower(substr($a, 0, 4)).' '.substr($a, 4)] as $masukan) {
+            $this->get($this->urlBis().'/pindai?kode='.urlencode($masukan))
+                ->assertSessionHasNoErrors()
+                ->assertRedirect($this->urlBis().'?cari='.$a.'#'.$a);
+        }
+    }
+
+    public function test_pindai_keluarga_bis_lain_memperingatkan_dengan_nomor_bis_yang_benar(): void
+    {
+        $this->umumkanTigaKeluarga();
+
+        $this->from($this->urlBis())->followingRedirects()
+            ->get($this->urlBis().'/pindai?kode='.$this->kode['B'])
+            ->assertSee("Pendaftaran {$this->kode['B']} terdaftar di bis S-02 (Sampit), bukan bis ini.")
+            ->assertDontSee('Keluarga B');
+    }
+
+    public function test_pindai_kode_yang_tidak_dikenal_atau_tanpa_bis(): void
+    {
+        $this->umumkanTigaKeluarga();
+        $menunggu = $this->daftarKeluarga('Keluarga D', 1);
+        $this->actingAs($this->petugas);
+
+        foreach ([
+            'ZZZZZZZZ' => 'Kode ZZZZZZZZ tidak ditemukan.',
+            '---' => 'Kode --- tidak ditemukan.',
+            $menunggu => "Pendaftaran {$menunggu} tidak punya bis yang sudah diumumkan.",
+        ] as $kode => $pesan) {
+            $this->followingRedirects()->get($this->urlBis().'/pindai?kode='.$kode)->assertSee($pesan);
+        }
+        foreach (['', '?kode=', '?kode[]=x'] as $kosong) {
+            $this->get($this->urlBis().'/pindai'.$kosong)->assertRedirect($this->urlBis());
+        }
+    }
+
+    public function test_halaman_bis_punya_pemindai_dan_isian_kode_manual(): void
+    {
+        $this->umumkanTigaKeluarga();
+
+        $this->get($this->urlBis())
+            ->assertSee('action="'.$this->urlBis().'/pindai"', false)
+            ->assertSee('name="kode"', false)
+            ->assertSee('Pindai QR');
+    }
+
     public function test_check_in_hanya_untuk_rute_yang_pembagiannya_diumumkan(): void
     {
         $a = $this->daftarKeluarga('Keluarga A', 2);
@@ -133,6 +184,7 @@ class CheckinTest extends TestCase
 
         $this->get('/checkin')->assertSee('Belum ada pembagian bis yang diumumkan.')->assertDontSee('S-01');
         $this->get($this->urlBis())->assertNotFound();
+        $this->get($this->urlBis()."/pindai?kode={$a}")->assertNotFound();
         $this->put($this->urlKehadiran($a, 'Keluarga A dewasa'), ['kehadiran' => 'hadir'])->assertNotFound();
         $this->post($this->urlBis()."/pendaftaran/{$a}/hadir-semua")->assertNotFound();
     }
@@ -161,6 +213,7 @@ class CheckinTest extends TestCase
         $url = $this->urlKehadiran($a, 'Keluarga A dewasa');
         foreach ([$this->admin, $this->verifikator] as $bukanPetugas) {
             $this->actingAs($bukanPetugas)->get($this->urlBis())->assertForbidden();
+            $this->get($this->urlBis()."/pindai?kode={$a}")->assertForbidden();
             $this->put($url, ['kehadiran' => 'hadir'])->assertForbidden();
         }
     }

@@ -50,6 +50,37 @@ class CheckinController extends Controller
         ]);
     }
 
+    /**
+     * Membuka keluarga dari kode hasil pindai QR atau ketikan manual, di bis yang sedang dipilih.
+     */
+    public function pindai(Request $request, Bis $bis): RedirectResponse
+    {
+        $program = $this->pastikanDiumumkan($bis);
+        $masukan = $request->query('kode');
+        $masukan = is_string($masukan) ? trim($masukan) : '';
+        $keHalamanBis = redirect("/checkin/bis/{$bis->id}");
+        if ($masukan === '') {
+            return $keHalamanBis;
+        }
+        // QR asing tanpa huruf atau angka tetap harus dijawab "tidak ditemukan".
+        $kode = KodePendaftaran::rapikan($masukan) ?: $masukan;
+
+        $pendaftaran = Pendaftaran::query()->where('program_id', $program->id)->where('kode', $kode)->first();
+        if (! $pendaftaran) {
+            return $keHalamanBis->withErrors(['kode' => "Kode {$kode} tidak ditemukan."]);
+        }
+
+        $bisTerdaftar = $pendaftaran->bisDiumumkan();
+        if (! $bisTerdaftar) {
+            return $keHalamanBis->withErrors(['kode' => "Pendaftaran {$kode} tidak punya bis yang sudah diumumkan."]);
+        }
+        if (! $bisTerdaftar->is($bis)) {
+            return $keHalamanBis->withErrors(['kode' => "Pendaftaran {$kode} terdaftar di bis {$bisTerdaftar->nomor} ({$bisTerdaftar->rute->nama}), bukan bis ini."]);
+        }
+
+        return redirect("/checkin/bis/{$bis->id}?cari={$kode}#{$kode}");
+    }
+
     /** Menandai satu penumpang hadir atau tidak hadir; tandanya boleh diubah lagi. */
     public function tandai(Request $request, Penumpang $penumpang): RedirectResponse
     {

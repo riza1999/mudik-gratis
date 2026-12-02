@@ -75,6 +75,7 @@ Route::get('/kk/{pendaftaran}', FileKkController::class)->middleware(['auth', 'a
 Route::middleware(['auth', 'auth.session', 'peran:petugas_checkin'])->prefix('checkin')->group(function () {
     Route::get('/', [CheckinController::class, 'index']);
     Route::get('/bis/{bis}', [CheckinController::class, 'show']);
+    Route::get('/bis/{bis}/pindai', [CheckinController::class, 'pindai']);
     Route::get('/bis/{bis}/manifest.pdf', [ManifestController::class, 'unduhBis']);
     Route::post('/bis/{bis}/pendaftaran/{pendaftaran}/hadir-semua', [CheckinController::class, 'hadirSemua']);
     Route::put('/penumpang/{penumpang}', [CheckinController::class, 'tandai']);
