@@ -71,6 +71,12 @@ class Pendaftaran extends Model
         return '0'.substr($this->nomor_whatsapp, 2);
     }
 
+    /** Nama objek di log audit: kode, bukan nama pendaftar. */
+    public function namaDiLog(): string
+    {
+        return "Pendaftaran {$this->kode}";
+    }
+
     /** Pendaftaran menunggu dan diterima memakai kuota rute. */
     public function memakaiKuota(): bool
     {

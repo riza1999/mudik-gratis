@@ -22,6 +22,12 @@ enum AlasanPenolakan: string
         };
     }
 
+    /** Teks untuk log audit: label saja, karena keterangan bebas bisa berisi data pribadi. */
+    public function teksLog(?string $keterangan): string
+    {
+        return trim((string) $keterangan) === '' ? $this->label() : $this->label().' (dengan keterangan)';
+    }
+
     /** Teks yang ditampilkan ke pendaftar: label alasan standar ditambah keterangan verifikator. */
     public function teks(?string $keterangan): string
     {

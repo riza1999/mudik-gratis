@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Audit;
+use App\Enums\AksiAudit;
 use App\Models\Pendaftaran;
 use App\Support\FileKk;
 use Illuminate\Http\Response;
@@ -12,6 +14,7 @@ class FileKkController extends Controller
     public function __invoke(Pendaftaran $pendaftaran): Response
     {
         $isi = FileKk::baca($pendaftaran->lokasi_file_kk);
+        Audit::catat(AksiAudit::BukaFileKk, $pendaftaran->namaDiLog());
         $jenis = (new \finfo(FILEINFO_MIME_TYPE))->buffer($isi) ?: 'application/octet-stream';
         $ekstensi = ['image/jpeg' => '.jpg', 'image/png' => '.png', 'application/pdf' => '.pdf'][$jenis] ?? '';
 

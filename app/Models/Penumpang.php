@@ -33,6 +33,15 @@ class Penumpang extends Model
         return $this->usia_koreksi ?? $this->usia;
     }
 
+    /** Urutan penumpang dalam pendaftarannya (1, 2, ...), dipakai di log sebagai pengganti nama. */
+    public function urutan(): int
+    {
+        return (int) self::query()
+            ->where('pendaftaran_id', $this->pendaftaran_id)
+            ->where('id', '<=', $this->id)
+            ->count();
+    }
+
     /** Balita tidak memakai kursi, tetapi tetap dihitung dalam batas 5 penumpang. */
     public function balita(): bool
     {

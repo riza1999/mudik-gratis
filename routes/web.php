@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AkunController;
 use App\Http\Controllers\Admin\BisController;
+use App\Http\Controllers\Admin\LogAuditController;
 use App\Http\Controllers\Admin\ProgramController;
 use App\Http\Controllers\FileKkController;
 use App\Http\Controllers\HalamanDepanController;
@@ -38,6 +39,7 @@ Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->gro
     Route::post('/bis', [BisController::class, 'store']);
     Route::put('/bis/{bis}', [BisController::class, 'update']);
     Route::delete('/bis/{bis}', [BisController::class, 'destroy']);
+    Route::get('/log', [LogAuditController::class, 'index']);
     Route::get('/akun', [AkunController::class, 'index']);
     Route::post('/akun', [AkunController::class, 'store']);
     Route::patch('/akun/{akun}/aktif', [AkunController::class, 'ubahAktif']);

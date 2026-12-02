@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Verifikator;
 
+use App\Support\Audit;
+use App\Enums\AksiAudit;
 use App\Enums\AlasanPenolakan;
 use App\Enums\StatusPendaftaran;
 use App\Http\Controllers\Controller;
@@ -72,12 +74,18 @@ class VerifikasiController extends Controller
             }
 
             $semulaBalita = $penumpang->balita();
+            $usiaSemula = $penumpang->usiaBerlaku();
             $penumpang->usia_koreksi = (int) $data['usia'];
             if ($semulaBalita && ! $penumpang->balita() && $rute->sisaKuotaTerkini($pendaftaran->program) < 1) {
                 throw ValidationException::withMessages(['usia' => "Koreksi ini membuat {$penumpang->nama} memakai kursi, tetapi rute {$rute->nama} sudah penuh."]);
             }
 
+            if ($usiaSemula === $penumpang->usiaBerlaku()) {
+                return;
+            }
             $penumpang->save();
+            // Urutan penumpang, bukan nama: log tidak ikut dianonimkan, jadi tidak memuat data pribadi.
+            Audit::catat(AksiAudit::KoreksiUsia, $pendaftaran->namaDiLog(), "penumpang {$penumpang->urutan()}: {$usiaSemula} → {$penumpang->usia_koreksi} tahun");
         });
 
         return redirect("/verifikator/pendaftaran/{$pendaftaran->kode}")
@@ -86,7 +94,7 @@ class VerifikasiController extends Controller
 
     public function terima(Request $request, Pendaftaran $pendaftaran): RedirectResponse
     {
-        return $this->putuskan($request, $pendaftaran, StatusPendaftaran::Diterima, null);
+        return $this->putuskan($request, $pendaftaran, StatusPendaftaran::Diterima, null, null);
     }
 
     public function tolak(Request $request, Pendaftaran $pendaftaran): RedirectResponse
@@ -100,9 +108,9 @@ class VerifikasiController extends Controller
             'catatan.required_if' => 'Tuliskan alasannya kalau memilih Lainnya.',
         ]);
 
-        $teks = AlasanPenolakan::from($data['alasan'])->teks($data['catatan'] ?? null);
+        $alasan = AlasanPenolakan::from($data['alasan']);
 
-        return $this->putuskan($request, $pendaftaran, StatusPendaftaran::Ditolak, $teks);
+        return $this->putuskan($request, $pendaftaran, StatusPendaftaran::Ditolak, $alasan->teks($data['catatan'] ?? null), $alasan->teksLog($data['catatan'] ?? null));
     }
 
     /**
@@ -137,14 +145,21 @@ class VerifikasiController extends Controller
      * Formulir keputusan membawa versi data yang dilihat verifikator; kalau pendaftaran sudah
      * dikirim ulang sejak halaman dibuka, keputusan ditolak.
      */
-    private function putuskan(Request $request, Pendaftaran $pendaftaran, StatusPendaftaran $status, ?string $alasanPenolakan): RedirectResponse
+    private function putuskan(Request $request, Pendaftaran $pendaftaran, StatusPendaftaran $status, ?string $alasanPenolakan, ?string $ringkasanLog): RedirectResponse
     {
         $versi = $request->input('versi');
-        $berubah = Pendaftaran::query()
-            ->whereKey($pendaftaran->getKey())
-            ->where('status', StatusPendaftaran::Menunggu)
-            ->when(is_string($versi), fn ($q) => $q->where('diajukan_pada', $versi))
-            ->update(['status' => $status, 'alasan_penolakan' => $alasanPenolakan, 'updated_at' => now()]);
+        $berubah = DB::transaction(function () use ($pendaftaran, $status, $alasanPenolakan, $ringkasanLog, $versi) {
+            $berubah = Pendaftaran::query()
+                ->whereKey($pendaftaran->getKey())
+                ->where('status', StatusPendaftaran::Menunggu)
+                ->when(is_string($versi), fn ($q) => $q->where('diajukan_pada', $versi))
+                ->update(['status' => $status, 'alasan_penolakan' => $alasanPenolakan, 'updated_at' => now()]);
+            if ($berubah > 0) {
+                Audit::catat($status === StatusPendaftaran::Diterima ? AksiAudit::Terima : AksiAudit::Tolak, $pendaftaran->namaDiLog(), $ringkasanLog);
+            }
+
+            return $berubah;
+        });
 
         if ($berubah === 0) {
             $pendaftaran->refresh();

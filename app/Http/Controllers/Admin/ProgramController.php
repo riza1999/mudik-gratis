@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use Illuminate\Support\Facades\DB;
+use App\Support\Audit;
+use App\Enums\AksiAudit;
 use App\Enums\StatusJadwal;
 use App\Http\Controllers\Controller;
 use App\Models\Program;
@@ -23,7 +26,16 @@ class ProgramController extends Controller
             return back()->withErrors(['nama' => 'Sudah ada program aktif. Ubah program itu.']);
         }
 
-        Program::create($this->validasi($request));
+        $data = $this->validasi($request);
+        DB::transaction(function () use ($data) {
+            $program = Program::create($data);
+            Audit::catat(AksiAudit::BuatProgram, $program->namaDiLog(), sprintf(
+                'buka %s, tutup %s, berangkat %s',
+                $program->buka_pada->format('Y-m-d H:i'),
+                $program->tutup_pada->format('Y-m-d H:i'),
+                $program->tanggal_berangkat->format('Y-m-d'),
+            ));
+        });
 
         return redirect('/admin/program')->with('pesan', 'Program dibuat.');
     }
@@ -31,10 +43,22 @@ class ProgramController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $program = $this->programAktif();
-        $program->update($this->validasi($request));
-        if ($program->wasChanged('tanggal_berangkat')) {
-            $program->hitungUlangUsiaPenumpang();
-        }
+        $data = $this->validasi($request);
+        DB::transaction(function () use ($program, $data) {
+            $program->update($data);
+            if ($program->wasChanged('tanggal_berangkat')) {
+                $program->hitungUlangUsiaPenumpang();
+            }
+            $perubahan = Audit::perubahan($program, [
+                'nama' => 'nama',
+                'buka_pada' => 'jadwal buka',
+                'tutup_pada' => 'jadwal tutup',
+                'tanggal_berangkat' => 'tanggal keberangkatan',
+            ]);
+            if ($perubahan) {
+                Audit::catat(AksiAudit::UbahProgram, $program->namaDiLog(), $perubahan);
+            }
+        });
 
         return redirect('/admin/program')->with('pesan', 'Program diubah.');
     }
@@ -47,8 +71,11 @@ class ProgramController extends Controller
             return back()->withErrors(['program' => 'Pendaftaran sedang tidak buka, jadi tidak bisa ditutup.']);
         }
 
-        $program->ditutup_manual = true;
-        $program->save();
+        DB::transaction(function () use ($program) {
+            $program->ditutup_manual = true;
+            $program->save();
+            Audit::catat(AksiAudit::TutupManual, $program->namaDiLog());
+        });
 
         return redirect('/admin/program')->with('pesan', 'Pendaftaran ditutup.');
     }
@@ -57,8 +84,15 @@ class ProgramController extends Controller
     public function bukaKembali(): RedirectResponse
     {
         $program = $this->programAktif();
-        $program->ditutup_manual = false;
-        $program->save();
+        if (! $program->ditutup_manual) {
+            return redirect('/admin/program');
+        }
+
+        DB::transaction(function () use ($program) {
+            $program->ditutup_manual = false;
+            $program->save();
+            Audit::catat(AksiAudit::BatalkanTutupManual, $program->namaDiLog());
+        });
 
         return redirect('/admin/program')->with('pesan', 'Tutup manual dibatalkan. Pendaftaran kembali mengikuti jadwal.');
     }

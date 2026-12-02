@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Audit;
+use App\Enums\AksiAudit;
 use App\Http\Controllers\Controller;
 use App\Models\Bis;
 use App\Models\Program;
@@ -29,7 +31,10 @@ class BisController extends Controller
             ...$this->aturanBis(Rule::unique('bis')->where('rute_id', $request->integer('rute_id'))),
         ], $this->pesan());
 
-        Bis::create($data);
+        DB::transaction(function () use ($data) {
+            $bis = Bis::create($data);
+            Audit::catat(AksiAudit::TambahBis, $bis->namaDiLog(), "kapasitas {$bis->kapasitas}");
+        });
 
         return redirect('/admin/bis')->with('pesan', "Bis {$data['nomor']} ditambahkan.");
     }
@@ -43,6 +48,10 @@ class BisController extends Controller
         DB::transaction(function () use ($bis, $data) {
             $this->pastikanKuotaCukup($bis, (int) $data['kapasitas'], 'kapasitas', 'Kapasitas tidak bisa dikurangi');
             $bis->update($data);
+            $perubahan = Audit::perubahan($bis, ['nomor' => 'nomor', 'kapasitas' => 'kapasitas']);
+            if ($perubahan) {
+                Audit::catat(AksiAudit::UbahBis, $bis->namaDiLog(), $perubahan);
+            }
         });
 
         return redirect('/admin/bis')->with('pesan', "Bis {$bis->nomor} diubah.");
@@ -53,6 +62,7 @@ class BisController extends Controller
         DB::transaction(function () use ($bis) {
             $this->pastikanKuotaCukup($bis, 0, 'bis', "Bis {$bis->nomor} tidak bisa dihapus");
             $bis->delete();
+            Audit::catat(AksiAudit::HapusBis, $bis->namaDiLog(), "kapasitas {$bis->kapasitas}");
         });
 
         return redirect('/admin/bis')->with('pesan', "Bis {$bis->nomor} dihapus.");

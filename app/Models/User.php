@@ -22,6 +22,12 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 
+    /** Nama objek di log audit. */
+    public function namaDiLog(): string
+    {
+        return "Akun {$this->username}";
+    }
+
     /**
      * Aturan validasi untuk membuat akun baru (lewat halaman admin atau perintah admin:buat).
      *

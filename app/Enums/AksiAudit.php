@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Aksi admin dan verifikator yang dicatat di log audit.
+ * Aksi baru di tiket berikutnya ditambahkan di sini dan dicatat lewat App\Support\Audit::catat().
+ */
+enum AksiAudit: string
+{
+    case Login = 'login';
+    case BuatProgram = 'buat_program';
+    case UbahProgram = 'ubah_program';
+    case TutupManual = 'tutup_manual';
+    case BatalkanTutupManual = 'batalkan_tutup_manual';
+    case TambahBis = 'tambah_bis';
+    case UbahBis = 'ubah_bis';
+    case HapusBis = 'hapus_bis';
+    case BuatAkun = 'buat_akun';
+    case NonaktifkanAkun = 'nonaktifkan_akun';
+    case AktifkanAkun = 'aktifkan_akun';
+    case GantiKataSandi = 'ganti_kata_sandi';
+    case Terima = 'terima';
+    case Tolak = 'tolak';
+    case KoreksiUsia = 'koreksi_usia';
+    case BukaFileKk = 'buka_file_kk';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Login => 'Login',
+            self::BuatProgram => 'Buat program',
+            self::UbahProgram => 'Ubah program',
+            self::TutupManual => 'Tutup manual',
+            self::BatalkanTutupManual => 'Batalkan tutup manual',
+            self::TambahBis => 'Tambah bis',
+            self::UbahBis => 'Ubah bis',
+            self::HapusBis => 'Hapus bis',
+            self::BuatAkun => 'Buat akun',
+            self::NonaktifkanAkun => 'Nonaktifkan akun',
+            self::AktifkanAkun => 'Aktifkan akun',
+            self::GantiKataSandi => 'Ganti kata sandi',
+            self::Terima => 'Terima pendaftaran',
+            self::Tolak => 'Tolak pendaftaran',
+            self::KoreksiUsia => 'Koreksi usia',
+            self::BukaFileKk => 'Buka file KK',
+        };
+    }
+}

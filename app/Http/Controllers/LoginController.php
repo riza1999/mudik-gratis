@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AksiAudit;
 use App\Models\User;
+use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,6 +35,7 @@ class LoginController extends Controller
 
         /** @var User $user */
         $user = Auth::user();
+        Audit::catat(AksiAudit::Login, $user->namaDiLog(), $user->peran->label());
 
         $beranda = $user->peran->beranda();
         $tujuan = (string) $request->session()->pull('url.intended', $beranda);

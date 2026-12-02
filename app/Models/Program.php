@@ -23,6 +23,12 @@ class Program extends Model
 
     protected $fillable = ['nama', 'buka_pada', 'tutup_pada', 'tanggal_berangkat'];
 
+    /** Nama objek di log audit. */
+    public function namaDiLog(): string
+    {
+        return "Program {$this->nama}";
+    }
+
     public static function aktif(): ?self
     {
         return self::query()->whereNull('diarsipkan_pada')->first();

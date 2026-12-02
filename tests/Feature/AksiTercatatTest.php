@@ -1,0 +1,164 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Peran;
+use App\Models\Bis;
+use App\Models\Pendaftaran;
+use App\Models\User;
+use Tests\Concerns\PendaftaranTerbuka;
+use Tests\TestCase;
+
+/** Setiap aksi admin dan verifikator muncul di log audit (dibaca admin di /admin/log). */
+class AksiTercatatTest extends TestCase
+{
+    use PendaftaranTerbuka;
+
+    private User $verifikator;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->siapkanPendaftaranTerbuka();
+        $this->admin->update(['name' => 'Kepala Bidang']);
+        $this->verifikator = User::factory()->peran(Peran::Verifikator)->create(['name' => 'Vera Verifikator']);
+    }
+
+    /** @param list<string> $urutan */
+    private function lihatDiLog(array $urutan, string $saring = ''): void
+    {
+        $this->actingAs($this->admin)->get('/admin/log'.$saring)->assertOk()->assertSeeInOrder($urutan);
+    }
+
+    public function test_pembuatan_dan_perubahan_program_tercatat(): void
+    {
+        $this->lihatDiLog(['Kepala Bidang', 'Buat program', 'Program Mudik Gratis Lebaran 2027', 'buka 2027-02-01 08:00, tutup 2027-02-28 16:00, berangkat 2027-03-07']);
+
+        $this->actingAs($this->admin)->put('/admin/program', [
+            'nama' => 'Mudik Gratis Lebaran 2027',
+            'buka_pada' => '2027-02-01T08:00',
+            'tutup_pada' => '2027-02-28T16:00',
+            'tanggal_berangkat' => '2027-03-06',
+        ])->assertSessionHasNoErrors();
+
+        $this->lihatDiLog(['Kepala Bidang', 'Ubah program', 'Program Mudik Gratis Lebaran 2027', 'tanggal keberangkatan: 2027-03-07 → 2027-03-06']);
+    }
+
+    public function test_tutup_manual_dan_pembatalannya_tercatat(): void
+    {
+        $this->actingAs($this->admin)->post('/admin/program/tutup');
+        $this->post('/admin/program/buka-kembali');
+
+        $this->lihatDiLog(['Batalkan tutup manual', 'Program Mudik Gratis Lebaran 2027', 'Tutup manual', 'Program Mudik Gratis Lebaran 2027']);
+    }
+
+    public function test_perubahan_bis_tercatat(): void
+    {
+        $this->actingAs($this->admin)->post('/admin/bis', ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-02', 'kapasitas' => 5]);
+        $this->put('/admin/bis/'.Bis::where('nomor', 'S-01')->value('id'), ['nomor' => 'S-01', 'kapasitas' => 35]);
+        $this->delete('/admin/bis/'.Bis::where('nomor', 'S-02')->value('id'));
+
+        $this->lihatDiLog([
+            'Hapus bis', 'Bis S-02 (Sampit)', 'kapasitas 5',
+            'Ubah bis', 'Bis S-01 (Sampit)', 'kapasitas: 40 → 35',
+            'Tambah bis', 'Bis S-02 (Sampit)', 'kapasitas 5',
+        ]);
+    }
+
+    public function test_pengelolaan_akun_tercatat_tanpa_kata_sandi(): void
+    {
+        $this->actingAs($this->admin)->post('/admin/akun', [
+            'name' => 'Budi', 'username' => 'budi', 'peran' => 'verifikator', 'password' => 'rahasia123',
+        ]);
+        $budi = User::where('username', 'budi')->firstOrFail();
+        $this->patch("/admin/akun/{$budi->id}/aktif", ['aktif' => '0']);
+        $this->patch("/admin/akun/{$budi->id}/aktif", ['aktif' => '1']);
+        $this->put("/admin/akun/{$budi->id}/password", ['password' => 'barubaru99']);
+
+        $this->lihatDiLog([
+            'Ganti kata sandi', 'Akun budi',
+            'Aktifkan akun', 'Akun budi',
+            'Nonaktifkan akun', 'Akun budi',
+            'Buat akun', 'Akun budi', 'Verifikator',
+        ]);
+        $this->get('/admin/log')->assertDontSee('rahasia123')->assertDontSee('barubaru99');
+    }
+
+    public function test_log_tidak_memuat_nama_atau_nik_penumpang(): void
+    {
+        $kode = $this->kodeDari($this->daftar(['penumpang' => [['nama' => 'Dimas Santoso', 'nik' => '6271011006250004']]]));
+        $dimas = Pendaftaran::where('kode', $kode)->firstOrFail()->penumpang()->value('id');
+        $this->actingAs($this->verifikator)->post("/verifikator/pendaftaran/{$kode}/penumpang/{$dimas}/usia", ['usia' => 5]);
+        $this->post('/logout');
+
+        $this->actingAs($this->admin)->get('/admin/log')
+            ->assertSee('Koreksi usia')
+            ->assertDontSee('Dimas')
+            ->assertDontSee('6271011006250004');
+    }
+
+    public function test_keputusan_verifikator_koreksi_usia_dan_buka_file_kk_tercatat(): void
+    {
+        $kodeA = $this->kodeDari($this->daftar([
+            'penumpang' => [['nama' => 'Siti Aminah', 'nik' => '6271014505900002'], ['nama' => 'Dimas Santoso', 'nik' => '6271011006250004']],
+        ]));
+        $kodeB = $this->kodeDari($this->daftar(['nomor_kk' => '6271010101090002']));
+        $dimas = Pendaftaran::where('kode', $kodeA)->firstOrFail()->penumpang()->where('nama', 'Dimas Santoso')->value('id');
+
+        $this->actingAs($this->verifikator);
+        $this->get("/kk/{$kodeA}")->assertOk();
+        $this->post("/verifikator/pendaftaran/{$kodeA}/penumpang/{$dimas}/usia", ['usia' => 5])->assertSessionHasNoErrors();
+        $this->post("/verifikator/pendaftaran/{$kodeA}/terima")->assertSessionHasNoErrors();
+        $this->post("/verifikator/pendaftaran/{$kodeB}/tolak", ['alasan' => 'kk_tidak_terbaca', 'catatan' => 'Terpotong.'])->assertSessionHasNoErrors();
+        $this->post('/logout');
+
+        $this->lihatDiLog([
+            'Vera Verifikator', 'Tolak pendaftaran', "Pendaftaran {$kodeB}", 'File KK tidak terbaca atau buram (dengan keterangan)',
+            'Vera Verifikator', 'Terima pendaftaran', "Pendaftaran {$kodeA}",
+            'Vera Verifikator', 'Koreksi usia', "Pendaftaran {$kodeA}", 'penumpang 2: 1 → 5 tahun',
+            'Vera Verifikator', 'Buka file KK', "Pendaftaran {$kodeA}",
+        ]);
+    }
+
+    public function test_keputusan_yang_gagal_tidak_tercatat(): void
+    {
+        $kode = $this->kodeDari($this->daftar());
+        $this->actingAs($this->verifikator)->post("/verifikator/pendaftaran/{$kode}/terima");
+        $this->post("/verifikator/pendaftaran/{$kode}/tolak", ['alasan' => 'kk_tidak_terbaca'])->assertSessionHasErrors('pendaftaran');
+        $this->post('/logout');
+
+        $this->actingAs($this->admin)->get('/admin/log?aksi=terima')->assertSee("Pendaftaran {$kode}");
+        $this->get('/admin/log?aksi=tolak')->assertSee('Tidak ada catatan');
+    }
+
+    public function test_teks_bebas_penolakan_tidak_masuk_log(): void
+    {
+        $kode = $this->kodeDari($this->daftar());
+        $this->actingAs($this->verifikator)->post("/verifikator/pendaftaran/{$kode}/tolak", [
+            'alasan' => 'lainnya', 'catatan' => 'NIK Siti 6271014505900002 tidak ada di KK.',
+        ])->assertSessionHasNoErrors();
+        $this->post('/logout');
+
+        $this->actingAs($this->admin)->get('/admin/log?aksi=tolak')
+            ->assertSee('Lainnya (dengan keterangan)')
+            ->assertDontSee('6271014505900002')
+            ->assertDontSee('Siti');
+    }
+
+    public function test_aksi_tanpa_perubahan_tidak_dicatat(): void
+    {
+        $kode = $this->kodeDari($this->daftar());
+        $penumpang = Pendaftaran::where('kode', $kode)->firstOrFail()->penumpang()->value('id');
+
+        $this->actingAs($this->admin)->post('/admin/program/buka-kembali');
+        $this->put('/admin/bis/'.Bis::where('nomor', 'S-01')->value('id'), ['nomor' => 'S-01', 'kapasitas' => 40]);
+        $this->actingAs($this->verifikator)->post("/verifikator/pendaftaran/{$kode}/penumpang/{$penumpang}/usia", ['usia' => 36]);
+        $this->post('/logout');
+
+        $this->actingAs($this->admin);
+        $this->get('/admin/log?aksi=batalkan_tutup_manual')->assertSee('Tidak ada catatan');
+        $this->get('/admin/log?aksi=ubah_bis')->assertSee('Tidak ada catatan');
+        $this->get('/admin/log?aksi=koreksi_usia')->assertSee('Tidak ada catatan');
+    }
+}
