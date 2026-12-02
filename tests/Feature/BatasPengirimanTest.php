@@ -40,7 +40,7 @@ class BatasPengirimanTest extends TestCase
         }
 
         $this->get('/status/ZZZZ2222')->assertTooManyRequests()->assertSee('Coba lagi');
-        $this->get('/status?kode=ZZZZ2222')->assertTooManyRequests();
+        $this->followingRedirects()->get('/status?kode=ZZZZ2222')->assertTooManyRequests();
         // Halaman perbaikan juga membuka data lewat kode, jadi tidak boleh jadi jalan memutar.
         $this->get('/status/ZZZZ2222/kirim-ulang')->assertTooManyRequests();
 

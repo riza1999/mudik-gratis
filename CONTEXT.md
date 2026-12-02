@@ -12,7 +12,9 @@
 - **Pendaftaran**: satu pengajuan per nomor KK (satu nomor KK hanya boleh punya satu pendaftaran menunggu atau diterima per program, di rute mana pun; NIK tidak dicek dobel), berisi pendaftar, nomor WhatsApp, file KK, rute, dan 1 sampai 5 penumpang. Diidentifikasi dengan **kode pendaftaran**.
 - **Kode pendaftaran**: 8 karakter acak (tanpa 0/O/1/I/L) yang menjadi satu-satunya akses pendaftar ke **halaman status**. Tidak berurutan dan tidak bisa ditebak.
 - **Halaman status**: halaman publik `/status/{kode}` berisi status (dan alasan penolakan kalau ditolak), rute, dan penumpang beserta usianya. Untuk pendaftaran diterima juga nomor bis dan **QR** (atau keterangan bahwa nomor bis akan diumumkan). Tidak menampilkan nomor KK, NIK, atau nomor WhatsApp.
-- **File KK**: foto atau scan KK (JPG, PNG, PDF, maksimal 5 MB) yang diunggah pendaftar. Disimpan terenkripsi di luar folder publik.
+- **File KK**: foto atau scan KK (JPG, PNG, PDF, maksimal 5 MB) yang diunggah pendaftar. Disimpan terenkripsi di luar folder publik. Foto JPG/PNG yang besar diperkecil menjadi JPEG di browser sebelum diunggah.
+- **Captcha**: gambar 5 angka yang wajib diketik saat mengirim atau mengirim ulang pendaftaran; satu kode hanya berlaku sekali.
+- **Batas pengiriman**: batas per menit per alamat IP: 10 untuk kirim, kirim ulang, dan batal; 30 untuk membuka halaman status.
 - **Persetujuan PDP**: pernyataan pemrosesan data pribadi (UU 27/2022) yang wajib disetujui sebelum formulir dikirim.
 - **Penumpang**: orang yang berangkat, dicatat dengan nama dan NIK. Usia dihitung dari NIK per tanggal keberangkatan, dan dihitung ulang kalau admin mengubah tanggal itu.
 - **Balita**: penumpang yang usianya (usia koreksi kalau ada, selain itu hasil hitung NIK) di bawah 2 tahun pada tanggal keberangkatan. Tidak memakai kursi, tetapi tetap dihitung dalam batas 5 penumpang.

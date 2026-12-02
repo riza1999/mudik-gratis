@@ -43,7 +43,12 @@
         const file = isian.files[0];
         beriTahu('');
         tombol.disabled = false;
-        if (!file || !['image/jpeg', 'image/png'].includes(file.type) || file.size <= PERLU_KOMPRES) return;
+        if (!file) return;
+        const terlaluBesar = (byte) => beriTahu(`Ukuran file ${ukuran(byte)}, lebih dari 5 MB. Pilih file yang lebih kecil.`);
+        if (!['image/jpeg', 'image/png'].includes(file.type) || file.size <= PERLU_KOMPRES) {
+            if (file.size > BATAS) terlaluBesar(file.size);
+            return;
+        }
 
         // Tombol kirim ditahan supaya file asli tidak terkirim saat kompresi belum selesai.
         tombol.disabled = true;
@@ -63,7 +68,7 @@
         }
         tombol.disabled = false;
         if (akhir.size > BATAS) {
-            beriTahu(`Ukuran file masih ${ukuran(akhir.size)}, lebih dari 5 MB. Pilih foto lain.`);
+            terlaluBesar(akhir.size);
         } else {
             beriTahu(akhir === file ? '' : `Foto diperkecil dari ${ukuran(file.size)} menjadi ${ukuran(akhir.size)}.`);
         }

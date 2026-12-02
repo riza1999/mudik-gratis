@@ -22,15 +22,18 @@ Route::get('/', HalamanDepanController::class);
 Route::get('/daftar', [PendaftaranController::class, 'create']);
 Route::get('/captcha', fn () => response(Captcha::gambarBaru(), 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'no-store']));
 
+// /status?kode= hanya mengalihkan, jadi tidak dihitung: satu pencarian = satu hitungan.
+Route::get('/status', [StatusController::class, 'cari']);
+
 // Dibatasi per alamat IP (lihat AppServiceProvider). Semua halaman yang mencari lewat kode masuk di sini.
 Route::middleware('throttle:status')->group(function () {
-    Route::get('/status', [StatusController::class, 'cari']);
     Route::get('/status/{kode}', [StatusController::class, 'show']);
     Route::get('/status/{pendaftaran}/kirim-ulang', [PendaftaranController::class, 'edit']);
 });
 Route::middleware('throttle:pengiriman')->group(function () {
-    Route::post('/daftar', [PendaftaranController::class, 'store']);
-    Route::put('/status/{pendaftaran}', [PendaftaranController::class, 'update']);
+    // block(): kiriman bersamaan dari satu sesi antre, supaya satu captcha tidak terpakai dua kali.
+    Route::post('/daftar', [PendaftaranController::class, 'store'])->block();
+    Route::put('/status/{pendaftaran}', [PendaftaranController::class, 'update'])->block();
     Route::post('/status/{pendaftaran}/batal', [PendaftaranController::class, 'batal']);
 });
 
