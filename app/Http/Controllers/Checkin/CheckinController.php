@@ -40,7 +40,7 @@ class CheckinController extends Controller
     {
         $program = $this->pastikanDiumumkan($bis);
         $semua = $bis->perKeluarga($program);
-        $cari = trim((string) $request->query('cari', ''));
+        $cari = $this->kataCari($request);
 
         return view('checkin.bis', [
             'bis' => $bis,
@@ -104,9 +104,17 @@ class CheckinController extends Controller
     /** Kembali ke daftar bis, pada pendaftaran yang baru ditandai, dengan pencarian yang sama. */
     private function kembali(Request $request, Bis $bis, Pendaftaran $pendaftaran): RedirectResponse
     {
-        $cari = trim((string) $request->input('cari', ''));
+        $cari = $this->kataCari($request);
 
         return redirect("/checkin/bis/{$bis->id}".($cari === '' ? '' : '?'.http_build_query(['cari' => $cari]))."#{$pendaftaran->kode}");
+    }
+
+    /** Kata pencarian dari query atau form; yang bukan teks (mis. `cari[]=x`) diabaikan. */
+    private function kataCari(Request $request): string
+    {
+        $cari = $request->input('cari');
+
+        return is_string($cari) ? trim($cari) : '';
     }
 
     /** Cocok kalau kode pendaftaran sama, atau nama pendaftar atau penumpang memuat kata yang dicari. */

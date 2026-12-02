@@ -37,7 +37,7 @@
 - **Umumkan**: per rute. Menampilkan nomor bis serta QR di halaman status dan mengunci pembagian. Ditolak selama ada pendaftaran diterima tanpa bis atau bis yang kelebihan muatan.
   - Sesudah diumumkan ditolak: membuat ulang pembagian, memindah penempatan yang ada, menghapus bis di rute itu, mengganti nomor bis yang sudah ada pendaftarnya, mengurangi kapasitasnya di bawah kursi terisi, koreksi usia yang membuat bisnya kelebihan muatan, dan mengubah tanggal keberangkatan kalau balita yang jadi memakai kursi membuat bis kelebihan muatan (tambah kapasitasnya dulu).
 - **QR**: gambar di halaman status berisi kode pendaftaran, untuk dipindai petugas check-in.
-- **Petugas check-in**: menandai penumpang `hadir` atau `tidak hadir` pada hari keberangkatan.
+- **Petugas check-in**: menandai penumpang `hadir` atau `tidak hadir`; tugas utamanya pada hari keberangkatan (kapan check-in dibuka: lihat **Check-in**).
 - **Check-in**: per bis, hanya di rute yang pembagiannya sudah diumumkan. Penumpang yang belum ditandai berstatus `belum`; tanda bisa diubah. "Hadir semua" menandai semua penumpang satu pendaftaran. Ringkasan per bis menghitung orang (balita ikut). Dibuka sejak pembagian diumumkan, tidak dibatasi ke tanggal keberangkatan. Tidak ada penumpang dadakan.
 - **Dasbor**: ringkasan per rute untuk admin di program aktif: pendaftar (jumlah pendaftaran, satu per KK), menunggu, diterima, ditolak, dibatalkan, kursi terpakai, kuota, dan kuota tersisa. Di tabel admin, status `menunggu` ditulis singkat "Menunggu".
 - **Tautan WhatsApp**: tombol `wa.me/62...` di detail pendaftaran admin. Hanya membuka percakapan; tidak ada pesan yang terisi atau terkirim otomatis.

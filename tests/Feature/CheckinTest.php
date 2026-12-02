@@ -115,6 +115,15 @@ class CheckinTest extends TestCase
             ->assertRedirect($this->urlBis().'?cari=C+dewasa#'.$this->kode['C']);
     }
 
+    public function test_pencarian_yang_bukan_teks_diabaikan(): void
+    {
+        $this->umumkanTigaKeluarga();
+
+        $this->get($this->urlBis().'?cari[]=x')->assertOk()->assertSee($this->kode['A']);
+        $this->put($this->urlKehadiran($this->kode['A'], 'Keluarga A dewasa'), ['kehadiran' => 'hadir', 'cari' => ['x']])
+            ->assertRedirect($this->urlBis().'#'.$this->kode['A']);
+    }
+
     public function test_check_in_hanya_untuk_rute_yang_pembagiannya_diumumkan(): void
     {
         $a = $this->daftarKeluarga('Keluarga A', 2);

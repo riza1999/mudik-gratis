@@ -200,7 +200,7 @@ class ManifestTest extends TestCase
         $pdf = (string) $respons->getContent();
         $this->assertStringStartsWith('%PDF', $pdf);
 
-        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $stream);
+        preg_match_all('/stream\r?\n(.*?)\nendstream/s', $pdf, $stream);
         $isi = implode("\n", array_map(fn (string $s) => (string) @gzuncompress($s), $stream[1]));
         preg_match_all('/\(((?:\\\\.|[^\\\\)])*)\)/s', $isi, $teks);
 
