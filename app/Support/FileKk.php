@@ -9,7 +9,6 @@ use Illuminate\Support\Str;
 
 /**
  * File KK disimpan terenkripsi (APP_KEY, lihat ADR 0002) di disk `kk`, di luar folder publik.
- * Dibuka kembali dengan Crypt::decryptString().
  */
 final class FileKk
 {
@@ -20,6 +19,11 @@ final class FileKk
         Storage::disk('kk')->put($lokasi, Crypt::encryptString((string) $file->get()));
 
         return $lokasi;
+    }
+
+    public static function baca(string $lokasi): string
+    {
+        return Crypt::decryptString((string) Storage::disk('kk')->get($lokasi));
     }
 
     public static function hapus(string $lokasi): void

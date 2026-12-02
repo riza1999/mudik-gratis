@@ -7,9 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Orang yang berangkat. Usia dihitung dari NIK per tanggal keberangkatan.
  *
+ * @property int $pendaftaran_id
  * @property string $nama
  * @property string $nik
- * @property int $usia
+ * @property int $usia usia hasil hitung dari NIK
+ * @property int|null $usia_koreksi usia koreksi verifikator; kalau ada, menggantikan hasil hitung
  */
 class Penumpang extends Model
 {
@@ -20,11 +22,20 @@ class Penumpang extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['nama', 'nik', 'usia'];
+    protected $fillable = ['nama', 'nik', 'usia', 'usia_koreksi'];
+
+    /**
+     * Usia yang dipakai untuk balita, kursi terpakai, dan tampilan.
+     * Aturan yang sama ditulis ulang dalam query di Rute::saringKursiTerpakai().
+     */
+    public function usiaBerlaku(): int
+    {
+        return $this->usia_koreksi ?? $this->usia;
+    }
 
     /** Balita tidak memakai kursi, tetapi tetap dihitung dalam batas 5 penumpang. */
     public function balita(): bool
     {
-        return $this->usia < self::BATAS_USIA_BALITA;
+        return $this->usiaBerlaku() < self::BATAS_USIA_BALITA;
     }
 }

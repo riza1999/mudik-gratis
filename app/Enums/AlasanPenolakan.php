@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Enums;
+
+/** Alasan standar penolakan; verifikator boleh menambahkan teks bebas. */
+enum AlasanPenolakan: string
+{
+    case KkTidakTerbaca = 'kk_tidak_terbaca';
+    case DataTidakSesuaiKk = 'data_tidak_sesuai_kk';
+    case NomorKkTidakSesuai = 'nomor_kk_tidak_sesuai';
+    case DomisiliTidakSesuai = 'domisili_tidak_sesuai';
+    case Lainnya = 'lainnya';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::KkTidakTerbaca => 'File KK tidak terbaca atau buram',
+            self::DataTidakSesuaiKk => 'Nama atau NIK penumpang tidak sesuai KK',
+            self::NomorKkTidakSesuai => 'Nomor KK tidak sesuai file KK',
+            self::DomisiliTidakSesuai => 'Domisili pada KK tidak memenuhi ketentuan program',
+            self::Lainnya => 'Lainnya',
+        };
+    }
+
+    /** Teks yang ditampilkan ke pendaftar: label alasan standar ditambah keterangan verifikator. */
+    public function teks(?string $keterangan): string
+    {
+        $keterangan = trim((string) $keterangan);
+
+        return match (true) {
+            $this === self::Lainnya => $keterangan,
+            $keterangan === '' => $this->label().'.',
+            default => $this->label().'. '.$keterangan,
+        };
+    }
+}

@@ -59,3 +59,17 @@ a.tombol { display: inline-block; padding: .6rem 1rem; border-radius: 6px; backg
 .baris-penumpang { display: grid; gap: .5rem; padding-top: .75rem; border-top: 1px solid #e5e7eb; }
 .judul-baris { margin: 0; font-weight: 700; }
 .pilihan.penuh { color: #9ca3af; }
+
+.berdampingan { display: grid; gap: 1rem; }
+@media (min-width: 900px) { .isi:has(.berdampingan) { max-width: 1280px; } .berdampingan { grid-template-columns: minmax(320px, 2fr) 3fr; grid-template-areas: "data kk" "keputusan kk"; align-items: start; }
+    .berdampingan > .data { grid-area: data; } .berdampingan > .file-kk { grid-area: kk; } .berdampingan > .keputusan { grid-area: keputusan; } }
+.keputusan:empty { display: none; }
+.file-kk iframe { width: 100%; height: 70vh; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; }
+.antrean { padding-left: 1.25rem; display: grid; gap: .5rem; }
+.antrean small, .daftar-penumpang small { display: block; color: #6b7280; }
+.daftar-penumpang { padding-left: 1.25rem; display: grid; gap: .75rem; }
+textarea { font: inherit; padding: .6rem; border: 1px solid #c4c9d2; border-radius: 6px; width: 100%; }
+.cari { margin-bottom: 1rem; }
+.cari input { flex: 1; }
+.koreksi { margin-top: .35rem; }
+.koreksi input { width: 5.5rem; min-width: 0; }

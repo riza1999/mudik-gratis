@@ -13,6 +13,10 @@
     <dl class="ringkas">
         <dt>Status</dt>
         <dd>{{ $pendaftaran->status->label() }}</dd>
+        @if ($pendaftaran->status === \App\Enums\StatusPendaftaran::Ditolak && $pendaftaran->alasan_penolakan)
+            <dt>Alasan penolakan</dt>
+            <dd>{{ $pendaftaran->alasan_penolakan }}</dd>
+        @endif
         <dt>Rute</dt>
         <dd>Palangkaraya → {{ $pendaftaran->rute->nama }}</dd>
         <dt>Penumpang</dt>
@@ -20,7 +24,7 @@
             <ol>
                 @foreach ($pendaftaran->penumpang as $penumpang)
                     <li>
-                        {{ $penumpang->nama }} · {{ $penumpang->usia }} tahun
+                        {{ $penumpang->nama }} · {{ $penumpang->usiaBerlaku() }} tahun
                         @if ($penumpang->balita()) <small>(balita, tidak memakai kursi)</small> @endif
                     </li>
                 @endforeach

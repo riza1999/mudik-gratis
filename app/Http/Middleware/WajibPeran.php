@@ -10,12 +10,12 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Menolak pengguna yang perannya bukan peran halaman ini. Pakai: `peran:admin`.
+ * Menolak pengguna yang perannya bukan peran halaman ini. Pakai: `peran:admin` atau `peran:admin,verifikator`.
  * Akun yang dinonaktifkan saat masih login langsung dikeluarkan.
  */
 class WajibPeran
 {
-    public function handle(Request $request, Closure $next, string $peran): Response
+    public function handle(Request $request, Closure $next, string ...$peran): Response
     {
         /** @var User $user */
         $user = $request->user();
@@ -28,7 +28,7 @@ class WajibPeran
             return redirect('/login');
         }
 
-        abort_unless($user->peran === Peran::from($peran), 403);
+        abort_unless(in_array($user->peran, array_map(Peran::from(...), $peran), true), 403);
 
         return $next($request);
     }

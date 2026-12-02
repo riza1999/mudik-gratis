@@ -69,7 +69,11 @@ class Rute extends Model
     private static function saringKursiTerpakai(Builder $penumpang, ?Program $program): Builder
     {
         return $penumpang
-            ->where('penumpang.usia', '>=', Penumpang::BATAS_USIA_BALITA) // balita tidak memakai kursi
+            ->where(fn (Builder $q) => $q // balita (menurut usia berlaku) tidak memakai kursi
+                ->where('penumpang.usia_koreksi', '>=', Penumpang::BATAS_USIA_BALITA)
+                ->orWhere(fn (Builder $q) => $q
+                    ->whereNull('penumpang.usia_koreksi')
+                    ->where('penumpang.usia', '>=', Penumpang::BATAS_USIA_BALITA)))
             ->where('pendaftaran.program_id', $program?->id)
             ->whereIn('pendaftaran.status', StatusPendaftaran::memakaiKuota());
     }

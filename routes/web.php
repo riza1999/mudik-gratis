@@ -3,10 +3,12 @@
 use App\Http\Controllers\Admin\AkunController;
 use App\Http\Controllers\Admin\BisController;
 use App\Http\Controllers\Admin\ProgramController;
+use App\Http\Controllers\FileKkController;
 use App\Http\Controllers\HalamanDepanController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PendaftaranController;
 use App\Http\Controllers\StatusController;
+use App\Http\Controllers\Verifikator\VerifikasiController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HalamanDepanController::class);
@@ -40,8 +42,15 @@ Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->gro
 });
 
 Route::middleware(['auth', 'auth.session', 'peran:verifikator'])->prefix('verifikator')->group(function () {
-    Route::view('/', 'verifikator.beranda');
+    Route::get('/', [VerifikasiController::class, 'index']);
+    Route::get('/pendaftaran/{pendaftaran}', [VerifikasiController::class, 'show']);
+    Route::post('/pendaftaran/{pendaftaran}/terima', [VerifikasiController::class, 'terima']);
+    Route::post('/pendaftaran/{pendaftaran}/tolak', [VerifikasiController::class, 'tolak']);
+    Route::post('/pendaftaran/{pendaftaran}/penumpang/{penumpang}/usia', [VerifikasiController::class, 'koreksiUsia']);
 });
+
+// File KK berisi data pribadi: hanya admin dan verifikator.
+Route::get('/kk/{pendaftaran}', FileKkController::class)->middleware(['auth', 'auth.session', 'peran:admin,verifikator']);
 
 Route::middleware(['auth', 'auth.session', 'peran:petugas_checkin'])->prefix('checkin')->group(function () {
     Route::view('/', 'checkin.beranda');
