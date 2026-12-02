@@ -12,6 +12,9 @@
 - **Balita**: penumpang di bawah 2 tahun pada tanggal keberangkatan. Tidak memakai kursi, tetapi tetap dihitung dalam batas 5 penumpang.
 - **Kursi terpakai** (pendaftaran): jumlah penumpang dikurangi balita.
 - **Status pendaftaran**: `menunggu`, `diterima`, `ditolak`, `dibatalkan`. Menunggu dan diterima mengurangi kuota.
+- **Peran**: jenis akun berlogin: `admin`, `verifikator`, atau `petugas check-in`. Setiap peran hanya membuka halamannya sendiri (`/admin`, `/verifikator`, `/checkin`).
+- **Akun**: login milik satu orang dengan satu peran. Admin membuat, menonaktifkan, dan mengganti kata sandi akun verifikator dan petugas check-in. Akun admin pertama dibuat dengan perintah `admin:buat`.
+- **Admin**: mengatur program, bis, akun, dan pembagian.
 - **Verifikator**: memeriksa KK dan memutuskan terima atau tolak (alasan wajib).
 - **Pembagian**: penempatan pendaftaran yang diterima ke bis. Dibuat admin, bisa diulang dan diubah manual sebelum **diumumkan**.
 - **Umumkan**: mengunci pembagian dan menampilkan nomor bis di halaman status.

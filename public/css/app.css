@@ -1,0 +1,33 @@
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2937; background: #f5f6f8; line-height: 1.5; }
+.kepala { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; align-items: center; padding: .75rem 1rem; background: #0f4c81; color: #fff; }
+.kepala a, .kepala .tautan { color: #fff; }
+.kepala nav { display: flex; gap: .75rem; align-items: center; font-size: .9rem; }
+.merek { font-weight: 700; text-decoration: none; }
+.isi { max-width: 960px; margin: 0 auto; padding: 1rem; }
+h1 { font-size: 1.4rem; }
+.formulir { display: grid; gap: .75rem; max-width: 420px; }
+label { display: grid; gap: .25rem; font-weight: 600; }
+input, select { font: inherit; padding: .6rem; border: 1px solid #c4c9d2; border-radius: 6px; width: 100%; background: #fff; }
+button { font: inherit; padding: .6rem 1rem; border: 0; border-radius: 6px; background: #0f4c81; color: #fff; cursor: pointer; }
+button.tautan { background: none; padding: 0; text-decoration: underline; }
+button.bahaya { background: #b42318; }
+.galat { color: #b42318; margin: 0; }
+.pesan { padding: .75rem; background: #e7f5ec; border-radius: 6px; }
+.tabel-bungkus { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+.aksi { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.aksi form { display: flex; gap: .5rem; }
+.aksi input { width: auto; min-width: 8rem; }
+
+/* Di layar ponsel, baris tabel ditampilkan sebagai kartu bertumpuk. */
+@media (max-width: 640px) {
+    .tabel-kartu thead { display: none; }
+    .tabel-kartu, .tabel-kartu tbody, .tabel-kartu tr, .tabel-kartu td { display: block; width: 100%; }
+    .tabel-kartu tr { margin-bottom: .75rem; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; }
+    .tabel-kartu td { border: 0; padding: .35rem .75rem; }
+    .tabel-kartu td[data-label]::before { content: attr(data-label); display: block; font-size: .8rem; color: #6b7280; }
+    .aksi form { width: 100%; }
+    .aksi input { flex: 1; min-width: 0; }
+}
