@@ -16,6 +16,7 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'pesan' => fn () => $request->hasSession() ? $request->session()->get('pesan') : null,
             'pengguna' => function () use ($request) {
                 /** @var User|null $user */
                 $user = $request->user();

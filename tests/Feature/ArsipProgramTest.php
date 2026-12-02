@@ -97,7 +97,7 @@ class ArsipProgramTest extends TestCase
         $this->get("/verifikator/pendaftaran/{$kode}")->assertNotFound();
         $this->post("/verifikator/pendaftaran/{$kode}/terima")->assertNotFound();
         $this->post("/verifikator/pendaftaran/{$kode}/tolak", ['alasan' => 'lainnya', 'catatan' => 'x'])->assertNotFound();
-        $this->get("/status/{$kode}")->assertSee('Menunggu verifikasi');
+        $this->assertStatusPendaftaran($kode, 'Menunggu verifikasi');
     }
 
     public function test_pembagian_check_in_dan_koreksi_usia_berhenti_setelah_arsip(): void
@@ -125,7 +125,10 @@ class ArsipProgramTest extends TestCase
         $this->delete('/admin/bis/'.$this->idBis('S-01'))->assertSessionHasNoErrors();
 
         $this->get($url)->assertSeeInOrder(['Sampit', '1', '0', '1', '0', '0', '2', '9', '7'])->assertSee('S-01');
-        $this->get("/status/{$kode}")->assertSee('S-01')->assertDontSee('akan diumumkan')->assertDontSee('QR');
+        $status = $this->halamanStatus($kode);
+        $this->assertSame(['nomor' => 'S-01'], $status['bis']);
+        $this->assertTrue($status['diarsipkan']);
+        $this->assertNull($status['qr']);
     }
 
     public function test_setelah_arsip_admin_membuat_program_baru(): void

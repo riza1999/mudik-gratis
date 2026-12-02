@@ -97,7 +97,7 @@ class VerifikasiTest extends TestCase
 
         $this->get('/verifikator')->assertDontSee("/verifikator/pendaftaran/{$kode}", false);
         $this->post('/logout');
-        $this->get("/status/{$kode}")->assertSee('Diterima')->assertDontSee('Menunggu verifikasi');
+        $this->assertStatusPendaftaran($kode, 'Diterima');
         $this->assertKuota('Sampit', 39);
     }
 
@@ -111,10 +111,10 @@ class VerifikasiTest extends TestCase
         ])->assertRedirect('/verifikator')->assertSessionHasNoErrors();
         $this->post('/logout');
 
-        $this->get("/status/{$kode}")
-            ->assertSee('Ditolak')
-            ->assertSee('File KK tidak terbaca atau buram')
-            ->assertSee('Foto KK terpotong di bagian bawah.');
+        $this->assertStatusPendaftaran($kode, 'Ditolak');
+        $alasan = $this->halamanStatus($kode)['alasanPenolakan'];
+        $this->assertStringContainsString('File KK tidak terbaca atau buram', $alasan);
+        $this->assertStringContainsString('Foto KK terpotong di bagian bawah.', $alasan);
     }
 
     public function test_pendaftaran_ditolak_keluar_dari_hitungan_menunggu(): void
@@ -144,7 +144,7 @@ class VerifikasiTest extends TestCase
             ->assertSessionHasErrors(['catatan' => 'Tuliskan alasannya kalau memilih Lainnya.']);
         $this->post('/logout');
 
-        $this->get("/status/{$kode}")->assertSee('Menunggu verifikasi');
+        $this->assertStatusPendaftaran($kode, 'Menunggu verifikasi');
     }
 
     public function test_formulir_tolak_menampilkan_pilihan_alasan_standar(): void
@@ -173,6 +173,6 @@ class VerifikasiTest extends TestCase
             ->assertSessionHasErrors('pendaftaran');
         $this->post('/logout');
 
-        $this->get("/status/{$kode}")->assertSee('Diterima')->assertDontSee('Ditolak');
+        $this->assertStatusPendaftaran($kode, 'Diterima');
     }
 }

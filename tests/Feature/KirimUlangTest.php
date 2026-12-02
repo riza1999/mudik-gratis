@@ -66,7 +66,9 @@ class KirimUlangTest extends TestCase
     {
         $kode = $this->daftarLaluDitolak();
 
-        $this->get("/status/{$kode}")->assertSee("/status/{$kode}/kirim-ulang", false);
+        $status = $this->halamanStatus($kode);
+        $this->assertTrue($status['bisaDikirimUlang']);
+        $this->assertStringContainsString('Nama di KK berbeda.', $status['alasanPenolakan']);
         $this->get("/status/{$kode}/kirim-ulang")
             ->assertOk()
             ->assertSee('Nama di KK berbeda.')
@@ -103,7 +105,7 @@ class KirimUlangTest extends TestCase
         $this->actingAs($this->verifikator)->post("/verifikator/pendaftaran/{$kode}/terima", ['versi' => $versiLama])
             ->assertSessionHasErrors(['pendaftaran' => 'Pendaftaran ini sudah dikirim ulang dengan data baru. Muat ulang halaman sebelum memutuskan.']);
         $this->post('/logout');
-        $this->get("/status/{$kode}")->assertSee('Menunggu verifikasi');
+        $this->assertStatusPendaftaran($kode, 'Menunggu verifikasi');
     }
 
     public function test_kirim_ulang_mengubah_data_penumpang_dan_rute_lalu_kembali_menunggu(): void
@@ -112,11 +114,10 @@ class KirimUlangTest extends TestCase
 
         $this->kirimUlang($kode)->assertRedirect("/status/{$kode}")->assertSessionHasNoErrors();
 
-        $this->get("/status/{$kode}")
-            ->assertSee('Menunggu verifikasi')
-            ->assertDontSee('Nama di KK berbeda.')
-            ->assertSee('Palangkaraya → Buntok')
-            ->assertSeeInOrder(['Siti Aminah', '36 tahun', 'Rani Santoso', '8 tahun']);
+        $this->assertStatusPendaftaran($kode, 'Menunggu verifikasi');
+        $this->assertNull($this->halamanStatus($kode)['alasanPenolakan']);
+        $this->assertSame('Buntok', $this->halamanStatus($kode)['rute']);
+        $this->assertPenumpangDiStatus($kode, [['Siti Aminah', 36, false], ['Rani Santoso', 8, false]]);
         $this->assertKuota('Sampit', 40);
         $this->assertKuota('Buntok', 30, 2);
     }
@@ -164,7 +165,8 @@ class KirimUlangTest extends TestCase
             'rute_id' => 'Kuota rute Buntok tidak cukup: sisa 1 kursi, pendaftaran ini butuh 2 kursi.',
         ]);
 
-        $this->get("/status/{$kode}")->assertSee('Ditolak')->assertSee('Palangkaraya → Sampit');
+        $this->assertStatusPendaftaran($kode, 'Ditolak');
+        $this->assertSame('Sampit', $this->halamanStatus($kode)['rute']);
     }
 
     public function test_kirim_ulang_mematuhi_aturan_satu_kk_satu_pendaftaran_aktif(): void
@@ -182,7 +184,7 @@ class KirimUlangTest extends TestCase
     {
         $kode = $this->kodeDari($this->daftar());
 
-        $this->get("/status/{$kode}")->assertDontSee("/status/{$kode}/kirim-ulang", false);
+        $this->assertFalse($this->halamanStatus($kode)['bisaDikirimUlang']);
         $this->get("/status/{$kode}/kirim-ulang")->assertRedirect("/status/{$kode}");
         $this->kirimUlang($kode)->assertSessionHasErrors(['formulir' => 'Hanya pendaftaran yang ditolak yang bisa diperbaiki dan dikirim ulang.']);
     }
@@ -192,9 +194,9 @@ class KirimUlangTest extends TestCase
         $kode = $this->daftarLaluDitolak();
         $this->travelTo(Carbon::parse('2027-03-01 09:00'));
 
-        $this->get("/status/{$kode}")->assertDontSee("/status/{$kode}/kirim-ulang", false);
+        $this->assertFalse($this->halamanStatus($kode)['bisaDikirimUlang']);
         $this->kirimUlang($kode)->assertSessionHasErrors(['formulir' => 'Pendaftaran sedang tidak dibuka.']);
-        $this->get("/status/{$kode}")->assertSee('Ditolak');
+        $this->assertStatusPendaftaran($kode, 'Ditolak');
     }
 
     public function test_kirim_ulang_tetap_wajib_persetujuan_pdp_dan_validasi_penumpang(): void

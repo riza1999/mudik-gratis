@@ -47,7 +47,8 @@ class KoreksiUsiaTest extends TestCase
 
         $this->get("/verifikator/pendaftaran/{$kode}")->assertSeeInOrder(['Dimas Santoso', '5 tahun', 'dikoreksi, hasil hitung NIK 1 tahun']);
         $this->post('/logout');
-        $this->get("/status/{$kode}")->assertSeeInOrder(['Dimas Santoso', '5 tahun'])->assertDontSee('balita, tidak memakai kursi');
+        $this->assertContains(['nama' => 'Dimas Santoso', 'usia' => 5, 'balita' => false], $this->halamanStatus($kode)['penumpang']);
+        $this->assertNotContains(true, array_column($this->halamanStatus($kode)['penumpang'], 'balita'));
         $this->assertKuota('Sampit', 38);
     }
 
@@ -59,7 +60,7 @@ class KoreksiUsiaTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->post('/logout');
 
-        $this->get("/status/{$kode}")->assertSeeInOrder(['Siti Aminah', '1 tahun', 'balita, tidak memakai kursi']);
+        $this->assertPenumpangDiStatus($kode, [['Siti Aminah', 1, true]]);
         $this->assertKuota('Sampit', 40);
     }
 

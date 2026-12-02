@@ -18,7 +18,9 @@ Setiap tes turunan `Tests\TestCase` otomatis mendapat:
   `Storage::disk('kk')->assertExists(...)`.
 - **Tanpa aset build**: `withoutVite()`, jadi tes tidak butuh `npm run build`.
 - **Halaman Inertia**: periksa halaman dan datanya dengan `assertInertia`, bukan HTML. Untuk beranda
-  ada `beranda()`, `assertKuota()`, dan `assertStatusJadwal()` (`tests/Concerns/HalamanBeranda.php`).
+  ada `beranda()`, `assertKuota()`, dan `assertStatusJadwal()` (`tests/Concerns/HalamanBeranda.php`);
+  untuk halaman status `halamanStatus()`, `assertStatusPendaftaran()`, dan `assertPenumpangDiStatus()`
+  (`tests/Concerns/HalamanStatus.php`).
 - **Data pribadi**: `assertTanpaDataPribadi($respons, ...)` memastikan nilai asli tidak ada di respons.
 - **Jam palsu**: `$this->travelTo(Carbon::parse('2027-03-01 08:00'))`, `$this->travel(2)->days()`.
   Kode aplikasi wajib membaca jam lewat `now()`.

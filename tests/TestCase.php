@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Concerns\HalamanBeranda;
+use Tests\Concerns\HalamanStatus;
 
 /**
  * Dasar semua tes.
@@ -20,6 +21,7 @@ use Tests\Concerns\HalamanBeranda;
 abstract class TestCase extends BaseTestCase
 {
     use HalamanBeranda;
+    use HalamanStatus;
     use RefreshDatabase;
 
     protected function setUp(): void

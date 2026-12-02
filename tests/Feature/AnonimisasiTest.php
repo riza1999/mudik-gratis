@@ -39,7 +39,8 @@ class AnonimisasiTest extends TestCase
             ->assertDontSee('6271010101090001')   // nomor KK
             ->assertDontSee('81234567890')        // WhatsApp
             ->assertDontSee('wa.me');
-        $this->get("/status/{$this->kode}")->assertOk()->assertDontSee('Keluarga A')->assertSee('41 tahun');
+        $this->assertTanpaDataPribadi($this->get("/status/{$this->kode}")->assertOk(), 'Keluarga A');
+        $this->assertContains(41, array_column($this->halamanStatus($this->kode)['penumpang'], 'usia'));
         $this->assertSame([], Storage::disk('kk')->allFiles());
     }
 

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Peran;
 use App\Models\Penumpang;
+use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\PendaftaranTerbuka;
 use Tests\TestCase;
@@ -24,12 +27,12 @@ class PendaftaranTest extends TestCase
     public function test_pendaftar_mengirim_formulir_lalu_melihat_halaman_status_menunggu(): void
     {
         $kode = $this->kodeDari($this->daftar());
-        $this->get("/status/{$kode}")
-            ->assertOk()
-            ->assertSee($kode)
-            ->assertSee('Menunggu verifikasi')
-            ->assertSee('Palangkaraya → Sampit')
-            ->assertSee('Siti Aminah');
+        $status = $this->halamanStatus($kode);
+
+        $this->assertSame($kode, $status['kode']);
+        $this->assertSame('Sampit', $status['rute']);
+        $this->assertStatusPendaftaran($kode, 'Menunggu verifikasi');
+        $this->assertPenumpangDiStatus($kode, [['Siti Aminah', 36, false]]);
     }
 
     public function test_kode_pendaftaran_acak_pendek_dan_berbeda_setiap_pendaftaran(): void
@@ -54,21 +57,51 @@ class PendaftaranTest extends TestCase
     {
         $this->daftar();
 
-        $this->get('/status/ZZZZ2222')
+        $respons = $this->get('/status/ZZZZ2222')
             ->assertNotFound()
-            ->assertSee('Kode pendaftaran tidak ditemukan')
-            ->assertDontSee('Siti Aminah')
-            ->assertDontSee('Sampit');
+            ->assertInertia(fn (AssertableInertia $halaman) => $halaman->component('status/cari')->where('tidakDitemukan', true));
+
+        $this->assertTanpaDataPribadi($respons, 'Siti Aminah', 'Sampit');
     }
 
-    public function test_status_tidak_menampilkan_nomor_kk_nik_atau_whatsapp(): void
+    public function test_halaman_cek_status_tanpa_kode_menampilkan_formulir_cari(): void
+    {
+        $this->get('/status')->assertOk()
+            ->assertInertia(fn (AssertableInertia $halaman) => $halaman->component('status/cari')->where('tidakDitemukan', false));
+    }
+
+    /** @return array<string, array{string|null}> */
+    public static function keputusan(): array
+    {
+        return ['menunggu' => [null], 'diterima' => ['terima'], 'ditolak' => ['tolak']];
+    }
+
+    #[DataProvider('keputusan')]
+    public function test_status_tidak_menampilkan_nomor_kk_nik_atau_whatsapp(?string $keputusan): void
+    {
+        $kode = $this->kodeDari($this->daftar());
+        if ($keputusan) {
+            $this->actingAs(User::factory()->peran(Peran::Verifikator)->create())
+                ->post("/verifikator/pendaftaran/{$kode}/{$keputusan}", ['alasan' => 'kk_tidak_terbaca'])
+                ->assertSessionHasNoErrors();
+            $this->post('/logout');
+        }
+
+        // Termasuk bentuk tersamar: halaman status tidak membawa nomor itu dalam bentuk apa pun.
+        $this->assertTanpaDataPribadi(
+            $this->get("/status/{$kode}")->assertOk(),
+            '6271010101090001', '6271014505900002', '81234567890', '627101******0001', '627101******0002', '0812****7890',
+        );
+    }
+
+    public function test_pesan_berhasil_sampai_ke_halaman_status_setelah_mengirim(): void
     {
         $kode = $this->kodeDari($this->daftar());
 
-        $this->get("/status/{$kode}")
-            ->assertDontSee('6271010101090001')
-            ->assertDontSee('6271014505900002')
-            ->assertDontSee('81234567890');
+        $this->assertSame(
+            'Pendaftaran terkirim. Simpan kode pendaftaran Anda untuk mengecek status.',
+            $this->halamanStatus($kode)['pesan'],
+        );
     }
 
     /** @return array<string, array{\Closure(): UploadedFile}> */

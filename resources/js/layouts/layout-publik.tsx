@@ -1,5 +1,8 @@
 import { usePage } from '@inertiajs/react';
+import { CircleCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
+
+import { Alert } from '@/components/ui/alert';
 
 type Pengguna = { nama: string; peran: string } | null;
 
@@ -8,7 +11,8 @@ type Pengguna = { nama: string; peran: string } | null;
  * bukan <Link> Inertia.
  */
 export default function LayoutPublik({ children }: { children: ReactNode }) {
-    const { pengguna } = usePage<{ pengguna: Pengguna }>().props;
+    // Halaman 429 dirender sebelum data bersama dipasang, jadi keduanya bisa tidak ada.
+    const { pengguna, pesan } = usePage<{ pengguna?: Pengguna; pesan?: string | null }>().props;
     const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
 
     return (
@@ -37,7 +41,15 @@ export default function LayoutPublik({ children }: { children: ReactNode }) {
                 </div>
             </header>
 
-            <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">{children}</main>
+            <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
+                {pesan && (
+                    <Alert variant="berhasil" role="status" className="mb-5">
+                        <CircleCheck aria-hidden />
+                        <p className="font-semibold">{pesan}</p>
+                    </Alert>
+                )}
+                {children}
+            </main>
 
             {!pengguna && (
                 <footer className="text-muted-foreground mx-auto w-full max-w-3xl px-4 pb-4 text-sm">

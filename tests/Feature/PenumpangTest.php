@@ -44,11 +44,11 @@ class PenumpangTest extends TestCase
             'penumpang' => [self::AYAH, self::IBU, self::ANAK, self::BALITA, self::KOSONG],
         ]));
 
-        $this->get("/status/{$kode}")->assertSeeInOrder([
-            'Budi Santoso', '41 tahun',
-            'Siti Aminah', '36 tahun',
-            'Rani Santoso', '8 tahun',
-            'Dimas Santoso', '1 tahun', 'balita, tidak memakai kursi',
+        $this->assertPenumpangDiStatus($kode, [
+            ['Budi Santoso', 41, false],
+            ['Siti Aminah', 36, false],
+            ['Rani Santoso', 8, false],
+            ['Dimas Santoso', 1, true],
         ]);
     }
 
@@ -58,7 +58,7 @@ class PenumpangTest extends TestCase
             'penumpang' => [self::KOSONG, self::IBU, self::KOSONG, self::KOSONG, self::KOSONG],
         ]));
 
-        $this->get("/status/{$kode}")->assertSee('Siti Aminah')->assertSee('36 tahun');
+        $this->assertPenumpangDiStatus($kode, [['Siti Aminah', 36, false]]);
     }
 
     public function test_lima_penumpang_diterima(): void
@@ -104,7 +104,7 @@ class PenumpangTest extends TestCase
     {
         $kode = $this->kodeDari($this->daftar(['penumpang' => [self::IBU, self::TEPAT_DUA_TAHUN]]));
 
-        $this->get("/status/{$kode}")->assertSeeInOrder(['Ayu Santoso', '2 tahun'])->assertDontSee('balita, tidak memakai kursi');
+        $this->assertPenumpangDiStatus($kode, [['Siti Aminah', 36, false], ['Ayu Santoso', 2, false]]);
         $this->assertKuota('Sampit', 40, 2);
     }
 
@@ -120,7 +120,7 @@ class PenumpangTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->post('/logout');
 
-        $this->get("/status/{$kode}")->assertSeeInOrder(['Ayu Santoso', '1 tahun', 'balita, tidak memakai kursi']);
+        $this->assertPenumpangDiStatus($kode, [['Siti Aminah', 36, false], ['Ayu Santoso', 1, true]]);
         $this->assertKuota('Sampit', 40, 1);
     }
 

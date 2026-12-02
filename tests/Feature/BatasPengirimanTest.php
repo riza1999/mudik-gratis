@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Cookie;
+use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\PendaftaranTerbuka;
 use Tests\TestCase;
 
@@ -23,7 +24,8 @@ class BatasPengirimanTest extends TestCase
             $this->post('/daftar', [])->assertStatus(302);
         }
 
-        $this->daftar()->assertTooManyRequests()->assertSee('Coba lagi');
+        $this->daftar()->assertTooManyRequests()
+            ->assertInertia(fn (AssertableInertia $halaman) => $halaman->component('terlalu-banyak')->has('detik'));
         $this->put('/status/ZZZZ2222', [])->assertTooManyRequests();
         $this->assertKuota('Sampit', 40);
 
@@ -40,7 +42,8 @@ class BatasPengirimanTest extends TestCase
             $this->get('/status/ZZZZ2222')->assertNotFound();
         }
 
-        $this->get('/status/ZZZZ2222')->assertTooManyRequests()->assertSee('Coba lagi');
+        $this->get('/status/ZZZZ2222')->assertTooManyRequests()->assertHeader('Retry-After')
+            ->assertInertia(fn (AssertableInertia $halaman) => $halaman->component('terlalu-banyak')->where('detik', 60));
         $this->followingRedirects()->get('/status?kode=ZZZZ2222')->assertTooManyRequests();
         // Halaman perbaikan juga membuka data lewat kode, jadi tidak boleh jadi jalan memutar.
         $this->get('/status/ZZZZ2222/kirim-ulang')->assertTooManyRequests();
@@ -71,7 +74,8 @@ class BatasPengirimanTest extends TestCase
         for ($i = 0; $i < 12; $i++) {
             $this->withCookie('perangkat', "p{$i}")->post('/daftar', [])->assertStatus(302);
         }
-        $this->withCookie('perangkat', 'baru')->post('/daftar', [])->assertTooManyRequests()->assertSee('Coba lagi');
+        $this->withCookie('perangkat', 'baru')->post('/daftar', [])->assertTooManyRequests()
+            ->assertInertia(fn (AssertableInertia $halaman) => $halaman->component('terlalu-banyak'));
 
         for ($i = 0; $i < 32; $i++) {
             $this->withCookie('perangkat', "p{$i}")->get('/status/ZZZZ2222')->assertNotFound();

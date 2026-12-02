@@ -147,7 +147,7 @@ class KuotaTest extends TestCase
 
         $this->post("/verifikator/pendaftaran/{$b}/tolak", ['alasan' => 'kuota_penuh'])->assertSessionHasNoErrors();
         $this->post('/logout');
-        $this->get("/status/{$b}")->assertSee('Kuota rute penuh.');
+        $this->assertStringContainsString('Kuota rute penuh.', $this->halamanStatus($b)['alasanPenolakan']);
     }
 
     public function test_rute_penuh_tetap_menyebut_yang_menunggu(): void

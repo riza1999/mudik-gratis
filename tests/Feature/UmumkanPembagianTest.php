@@ -268,7 +268,7 @@ class UmumkanPembagianTest extends TestCase
         // Bis tanpa pendaftaran belum diumumkan ke siapa pun, jadi masih bisa diperbaiki.
         $this->put('/admin/bis/'.$this->idBis('S-02'), ['nomor' => 'S-08', 'kapasitas' => 4])->assertSessionHasNoErrors();
 
-        $this->get("/status/{$a}")->assertSee('S-01')->assertDontSee('S-09');
+        $this->assertSame(['nomor' => 'S-01'], $this->halamanStatus($a)['bis']);
     }
 
     public function test_koreksi_usia_tidak_bisa_membuat_bis_yang_diumumkan_kelebihan_muatan(): void
@@ -286,7 +286,7 @@ class UmumkanPembagianTest extends TestCase
         $this->post($this->urlKoreksiBalita($a), ['usia' => 5])->assertSessionHasErrors([
             'usia' => 'Koreksi ini membuat Keluarga A balita memakai kursi, tetapi bis S-01 yang sudah diumumkan sudah penuh.',
         ]);
-        $this->get("/status/{$a}")->assertSee('balita, tidak memakai kursi');
+        $this->assertContains(true, array_column($this->halamanStatus($a)['penumpang'], 'balita'));
 
         $this->post($this->urlKoreksiBalita($b), ['usia' => 5])->assertSessionHasNoErrors();
     }
@@ -310,12 +310,12 @@ class UmumkanPembagianTest extends TestCase
             'tanggal_berangkat' => 'Tanggal keberangkatan tidak bisa diubah: bis yang sudah diumumkan akan kelebihan muatan '
                 .'(S-01 rute Sampit kelebihan 1 kursi). Tambah kapasitas bisnya dulu.',
         ]);
-        $this->get("/status/{$a}")->assertSee('balita, tidak memakai kursi');
+        $this->assertContains(true, array_column($this->halamanStatus($a)['penumpang'], 'balita'));
         $this->get('/admin/log')->assertDontSee('tanggal keberangkatan');
 
         $this->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 4]);
         $this->put('/admin/program', $program)->assertSessionHasNoErrors();
-        $this->get("/status/{$a}")->assertDontSee('balita, tidak memakai kursi');
+        $this->assertNotContains(true, array_column($this->halamanStatus($a)['penumpang'], 'balita'));
     }
 
     /** Id penumpang hanya dipakai untuk menyusun URL; perilaku diperiksa lewat halaman. */
@@ -330,28 +330,35 @@ class UmumkanPembagianTest extends TestCase
     {
         $a = $this->daftarKeluarga('Keluarga A', 2);
         $this->terima($a);
-        $akanDiumumkan = 'Nomor bis akan diumumkan';
+        // Diterima tetapi nomor null: halaman menulis bahwa nomor bis akan diumumkan.
+        $belumDiumumkan = function () use ($a) {
+            $status = $this->halamanStatus($a);
+            $this->assertSame(['nomor' => null], $status['bis']);
+            $this->assertNull($status['qr']);
+            $this->assertFalse($status['diarsipkan']);
+        };
 
-        $this->get("/status/{$a}")->assertSee($akanDiumumkan)->assertDontSee('<svg', false);
+        $belumDiumumkan();
 
         $this->actingAs($this->admin)->post($this->urlRute());
         $this->post('/logout');
-        $this->get("/status/{$a}")->assertSee($akanDiumumkan)->assertDontSee('S-01');
+        $belumDiumumkan();
 
         $this->tutupPendaftaran();
         $this->actingAs($this->admin)->umumkan();
         $this->post('/logout');
-        $this->get("/status/{$a}")
-            ->assertDontSee($akanDiumumkan)
-            ->assertSeeInOrder(['Bis', 'S-01'])
-            ->assertSee(QrKode::svg($a), false);
+        $status = $this->halamanStatus($a);
+        $this->assertSame(['nomor' => 'S-01'], $status['bis']);
+        $this->assertSame(QrKode::svg($a), $status['qr']);
     }
 
     public function test_halaman_status_pendaftar_belum_diterima_tidak_menyebut_bis(): void
     {
         $a = $this->daftarKeluarga('Keluarga A', 2);
 
-        $this->get("/status/{$a}")->assertDontSee('Nomor bis')->assertDontSee('<svg', false);
+        $status = $this->halamanStatus($a);
+        $this->assertNull($status['bis']);
+        $this->assertNull($status['qr']);
     }
 
     public function test_pindah_dan_umumkan_hanya_untuk_admin(): void
