@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bis;
+use App\Models\Program;
 use App\Models\Rute;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /** Admin mengatur bis per rute. Kuota rute mengikuti jumlah kapasitas bisnya. */
@@ -37,16 +40,40 @@ class BisController extends Controller
             ...$this->aturanBis(Rule::unique('bis')->where('rute_id', $bis->rute_id)->ignore($bis)),
         ], $this->pesan());
 
-        $bis->update($data);
+        DB::transaction(function () use ($bis, $data) {
+            $this->pastikanKuotaCukup($bis, (int) $data['kapasitas'], 'kapasitas', 'Kapasitas tidak bisa dikurangi');
+            $bis->update($data);
+        });
 
         return redirect('/admin/bis')->with('pesan', "Bis {$bis->nomor} diubah.");
     }
 
     public function destroy(Bis $bis): RedirectResponse
     {
-        $bis->delete();
+        DB::transaction(function () use ($bis) {
+            $this->pastikanKuotaCukup($bis, 0, 'bis', "Bis {$bis->nomor} tidak bisa dihapus");
+            $bis->delete();
+        });
 
         return redirect('/admin/bis')->with('pesan', "Bis {$bis->nomor} dihapus.");
+    }
+
+    /**
+     * Kuota rute tidak boleh turun di bawah kursi terpakai. Baris rute dikunci (sama seperti
+     * saat pendaftaran disimpan), jadi pengurangan dan pendaftaran tidak bisa saling menyalip.
+     */
+    private function pastikanKuotaCukup(Bis $bis, int $kapasitasBaru, string $kolom, string $awalPesan): void
+    {
+        $rute = Rute::query()->lockForUpdate()->findOrFail($bis->rute_id);
+        $bis->refresh(); // kapasitas terkini, dibaca setelah kunci
+        $kuotaBaru = $rute->kuotaTerkini() - $bis->kapasitas + $kapasitasBaru;
+        $kursiTerpakai = $rute->kursiTerpakaiTerkini(Program::aktif());
+
+        if ($kuotaBaru < $kursiTerpakai) {
+            $kurang = $kursiTerpakai - $kuotaBaru;
+            throw ValidationException::withMessages([$kolom => "{$awalPesan}: rute {$rute->nama} kekurangan {$kurang} kursi "
+                ."untuk pendaftaran yang ada (kursi terpakai {$kursiTerpakai}, kuota akan menjadi {$kuotaBaru})."]);
+        }
     }
 
     /**

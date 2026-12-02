@@ -1,0 +1,76 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Bis;
+use Tests\Concerns\PendaftaranTerbuka;
+use Tests\TestCase;
+
+/** Sampit: S-01 (40 kursi) dan S-02 (5 kursi). 42 kursi terpakai. */
+class KapasitasBisTest extends TestCase
+{
+    use PendaftaranTerbuka;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->siapkanPendaftaranTerbuka();
+        $this->actingAs($this->admin)
+            ->post('/admin/bis', ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-02', 'kapasitas' => 5])
+            ->assertSessionHasNoErrors();
+        $this->post('/logout');
+
+        $dewasa = ['nama' => 'Penumpang Dewasa', 'nik' => '6271011505850001'];
+        for ($kk = 1; $kk <= 14; $kk++) {
+            $this->daftar([
+                'nomor_kk' => sprintf('62710101010900%02d', $kk),
+                'penumpang' => [$dewasa, $dewasa, $dewasa],
+            ])->assertSessionHasNoErrors();
+        }
+        $this->get('/')->assertSeeInOrder(['Sampit', '3 kursi']);
+    }
+
+    private function idBis(string $nomor): int
+    {
+        return Bis::where('nomor', $nomor)->value('id');
+    }
+
+    public function test_kapasitas_boleh_dikurangi_selama_kuota_cukup(): void
+    {
+        $this->actingAs($this->admin)
+            ->put('/admin/bis/'.$this->idBis('S-02'), ['nomor' => 'S-02', 'kapasitas' => 2])
+            ->assertSessionHasNoErrors();
+
+        $this->get('/')->assertSeeInOrder(['Sampit', 'Penuh']);
+    }
+
+    public function test_kapasitas_tidak_bisa_dikurangi_di_bawah_kursi_terpakai(): void
+    {
+        $this->actingAs($this->admin)
+            ->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 35])
+            ->assertSessionHasErrors(['kapasitas' => 'Kapasitas tidak bisa dikurangi: rute Sampit kekurangan 2 kursi untuk pendaftaran yang ada (kursi terpakai 42, kuota akan menjadi 40).']);
+
+        $this->get('/admin/bis')->assertSee('value="40"', false);
+    }
+
+    public function test_bis_tidak_bisa_dihapus_kalau_kuota_jadi_kurang(): void
+    {
+        $this->actingAs($this->admin)
+            ->delete('/admin/bis/'.$this->idBis('S-02'))
+            ->assertSessionHasErrors(['bis' => 'Bis S-02 tidak bisa dihapus: rute Sampit kekurangan 2 kursi untuk pendaftaran yang ada (kursi terpakai 42, kuota akan menjadi 40).']);
+
+        $this->get('/admin/bis')->assertSee('value="S-02"', false);
+    }
+
+    public function test_bis_boleh_dihapus_kalau_kuota_tetap_cukup(): void
+    {
+        $this->actingAs($this->admin)
+            ->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 45])
+            ->assertSessionHasNoErrors();
+
+        $this->delete('/admin/bis/'.$this->idBis('S-02'))->assertSessionHasNoErrors();
+
+        $this->get('/admin/bis')->assertDontSee('value="S-02"', false);
+    }
+}

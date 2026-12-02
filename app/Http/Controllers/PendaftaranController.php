@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\StatusPendaftaran;
 use App\Models\Pendaftaran;
+use App\Models\Penumpang;
 use App\Models\Program;
 use App\Models\Rute;
 use App\Support\FileKk;
@@ -12,6 +13,7 @@ use App\Support\UsiaDariNik;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /** Pendaftar tanpa akun mengisi formulir pendaftaran. */
@@ -78,9 +80,45 @@ class PendaftaranController extends Controller
             ->with('pesan', 'Pendaftaran terkirim. Simpan kode pendaftaran Anda untuk mengecek status.');
     }
 
-    /** @param array<string, mixed> $data */
+    /**
+     * Nomor KK dan kuota dicek lalu pendaftaran disimpan dalam satu transaksi. Baris program
+     * dikunci supaya satu KK tidak lolos dua kali, dan baris rute dikunci supaya dua pengiriman
+     * bersamaan untuk kursi terakhir hanya meloloskan satu, dan supaya pengurangan kapasitas bis
+     * tidak menyalip. Urutan kunci: program, lalu rute.
+     *
+     * Kedua kunci diambil SEBELUM bacaan biasa apa pun: di InnoDB (REPEATABLE READ) bacaan biasa
+     * pertama membekukan snapshot transaksi, jadi bacaan sebelum kunci bisa melihat kuota lama.
+     *
+     * @param  array<string, mixed>  $data
+     */
     private function simpan(Program $program, array $data, string $lokasiFileKk): Pendaftaran
     {
+        $penumpang = array_map(fn (array $p) => [
+            ...$p,
+            'usia' => UsiaDariNik::hitung($p['nik'], $program->tanggal_berangkat),
+        ], $data['penumpang']);
+        $kursiDibutuhkan = count(array_filter($penumpang, fn (array $p) => $p['usia'] >= Penumpang::BATAS_USIA_BALITA));
+
+        Program::query()->lockForUpdate()->findOrFail($program->id);
+        $rute = Rute::query()->lockForUpdate()->findOrFail($data['rute_id']);
+
+        $kkSudahAktif = Pendaftaran::query()
+            ->where('program_id', $program->id)
+            ->where('nomor_kk', $data['nomor_kk'])
+            ->whereIn('status', StatusPendaftaran::memakaiKuota())
+            ->exists();
+        if ($kkSudahAktif) {
+            throw ValidationException::withMessages(['nomor_kk' => 'Nomor KK ini sudah punya pendaftaran yang menunggu atau diterima. Cek statusnya dengan kode pendaftaran Anda.']);
+        }
+
+        $sisa = $rute->sisaKuotaTerkini($program);
+        // Rute penuh tidak bisa dipilih, juga untuk pendaftaran yang hanya berisi balita.
+        if ($sisa <= 0 || $sisa < $kursiDibutuhkan) {
+            throw ValidationException::withMessages(['rute_id' => $sisa <= 0
+                ? "Rute {$rute->nama} sudah penuh."
+                : "Kuota rute {$rute->nama} tidak cukup: sisa {$sisa} kursi, pendaftaran ini butuh {$kursiDibutuhkan} kursi."]);
+        }
+
         $pendaftaran = Pendaftaran::create([
             'program_id' => $program->id,
             'rute_id' => $data['rute_id'],
@@ -91,10 +129,7 @@ class PendaftaranController extends Controller
             'nomor_whatsapp' => $data['nomor_whatsapp'],
             'lokasi_file_kk' => $lokasiFileKk,
         ]);
-        $pendaftaran->penumpang()->createMany(array_map(fn (array $penumpang) => [
-            ...$penumpang,
-            'usia' => UsiaDariNik::hitung($penumpang['nik'], $program->tanggal_berangkat),
-        ], $data['penumpang']));
+        $pendaftaran->penumpang()->createMany($penumpang);
 
         return $pendaftaran;
     }

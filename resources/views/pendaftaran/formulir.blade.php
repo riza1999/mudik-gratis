@@ -35,11 +35,13 @@
 
             <fieldset>
                 <legend>Rute</legend>
+                @error('rute_id') <p class="galat">{{ $message }}</p> @enderror
                 @foreach ($daftarRute as $rute)
-                    <label class="pilihan">
-                        <input type="radio" name="rute_id" value="{{ $rute->id }}" @checked((int) old('rute_id') === $rute->id) required>
+                    @php($penuh = $rute->penuh())
+                    <label class="pilihan {{ $penuh ? 'penuh' : '' }}">
+                        <input type="radio" name="rute_id" value="{{ $rute->id }}"@if ($penuh) disabled @endif @checked(! $penuh && (int) old('rute_id') === $rute->id) required>
                         <span>Palangkaraya → {{ $rute->nama }}</span>
-                        <small>sisa {{ $rute->sisaKuota() }} kursi</small>
+                        <small>{{ $penuh ? 'penuh' : 'sisa '.$rute->sisaKuota().' kursi' }}</small>
                     </label>
                 @endforeach
             </fieldset>

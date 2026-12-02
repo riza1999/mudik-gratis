@@ -35,11 +35,43 @@ class Rute extends Model
         return self::query()
             ->orderBy('urutan')
             ->withSum('bis', 'kapasitas')
-            ->withCount(['penumpang as kursi_terpakai' => fn (Builder $q) => $q
-                ->where('penumpang.usia', '>=', Penumpang::BATAS_USIA_BALITA) // balita tidak memakai kursi
-                ->where('pendaftaran.program_id', $program?->id)
-                ->whereIn('pendaftaran.status', StatusPendaftaran::memakaiKuota())])
+            ->withCount(['penumpang as kursi_terpakai' => fn (Builder $q) => self::saringKursiTerpakai($q, $program)])
             ->get();
+    }
+
+    /**
+     * Sisa kuota dihitung langsung dari database. Panggil di dalam transaksi setelah
+     * baris rute dikunci (lockForUpdate), supaya pengiriman bersamaan tidak melampaui kuota.
+     */
+    public function sisaKuotaTerkini(?Program $program): int
+    {
+        return $this->kuotaTerkini() - $this->kursiTerpakaiTerkini($program);
+    }
+
+    /** Kuota dihitung langsung dari database (lihat sisaKuotaTerkini). */
+    public function kuotaTerkini(): int
+    {
+        return (int) $this->bis()->sum('kapasitas');
+    }
+
+    /** Kursi terpakai dihitung langsung dari database (lihat sisaKuotaTerkini). */
+    public function kursiTerpakaiTerkini(?Program $program): int
+    {
+        return self::saringKursiTerpakai($this->penumpang()->getQuery(), $program)->count();
+    }
+
+    /**
+     * Penumpang bukan balita dari pendaftaran menunggu dan diterima di program ini.
+     *
+     * @param  Builder<Penumpang>  $penumpang
+     * @return Builder<Penumpang>
+     */
+    private static function saringKursiTerpakai(Builder $penumpang, ?Program $program): Builder
+    {
+        return $penumpang
+            ->where('penumpang.usia', '>=', Penumpang::BATAS_USIA_BALITA) // balita tidak memakai kursi
+            ->where('pendaftaran.program_id', $program?->id)
+            ->whereIn('pendaftaran.status', StatusPendaftaran::memakaiKuota());
     }
 
     /** Kuota = jumlah kapasitas semua bis di rute ini. Rute harus dimuat lewat semua(). */
@@ -51,7 +83,12 @@ class Rute extends Model
     /** Sisa kuota = kuota dikurangi kursi terpakai (penumpang bukan balita) pendaftaran menunggu dan diterima. */
     public function sisaKuota(): int
     {
-        return $this->kuota() - (int) $this->kursi_terpakai;
+        return max(0, $this->kuota() - (int) $this->kursi_terpakai);
+    }
+
+    public function penuh(): bool
+    {
+        return $this->sisaKuota() === 0;
     }
 
     /** @return HasMany<Bis, $this> */

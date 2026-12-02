@@ -45,10 +45,10 @@ class BisTest extends TestCase
         return Bis::where('nomor', $nomor)->value('id');
     }
 
-    public function test_tanpa_bis_kuota_setiap_rute_nol(): void
+    public function test_rute_tanpa_bis_tampil_penuh(): void
     {
         $this->get('/')->assertSeeInOrder([
-            'Pangkalan Bun', '0 kursi', 'Sampit', '0 kursi', 'Buntok', '0 kursi', 'Kuala Kurun', '0 kursi',
+            'Pangkalan Bun', 'Penuh', 'Sampit', 'Penuh', 'Buntok', 'Penuh', 'Kuala Kurun', 'Penuh',
         ]);
     }
 
@@ -62,7 +62,7 @@ class BisTest extends TestCase
 
         $this->post('/logout');
         $this->get('/')->assertSeeInOrder([
-            'Pangkalan Bun', '0 kursi', 'Sampit', '70 kursi', 'Buntok', '25 kursi', 'Kuala Kurun', '0 kursi',
+            'Pangkalan Bun', 'Penuh', 'Sampit', '70 kursi', 'Buntok', '25 kursi', 'Kuala Kurun', 'Penuh',
         ]);
     }
 
