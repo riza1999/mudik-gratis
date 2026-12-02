@@ -15,16 +15,24 @@ use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\PendaftaranController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\Verifikator\VerifikasiController;
+use App\Support\Captcha;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HalamanDepanController::class);
 Route::get('/daftar', [PendaftaranController::class, 'create']);
-Route::post('/daftar', [PendaftaranController::class, 'store']);
-Route::get('/status', [StatusController::class, 'cari']);
-Route::get('/status/{kode}', [StatusController::class, 'show']);
-Route::get('/status/{pendaftaran}/kirim-ulang', [PendaftaranController::class, 'edit']);
-Route::put('/status/{pendaftaran}', [PendaftaranController::class, 'update']);
-Route::post('/status/{pendaftaran}/batal', [PendaftaranController::class, 'batal']);
+Route::get('/captcha', fn () => response(Captcha::gambarBaru(), 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'no-store']));
+
+// Dibatasi per alamat IP (lihat AppServiceProvider). Semua halaman yang mencari lewat kode masuk di sini.
+Route::middleware('throttle:status')->group(function () {
+    Route::get('/status', [StatusController::class, 'cari']);
+    Route::get('/status/{kode}', [StatusController::class, 'show']);
+    Route::get('/status/{pendaftaran}/kirim-ulang', [PendaftaranController::class, 'edit']);
+});
+Route::middleware('throttle:pengiriman')->group(function () {
+    Route::post('/daftar', [PendaftaranController::class, 'store']);
+    Route::put('/status/{pendaftaran}', [PendaftaranController::class, 'update']);
+    Route::post('/status/{pendaftaran}/batal', [PendaftaranController::class, 'batal']);
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

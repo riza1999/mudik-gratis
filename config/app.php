@@ -123,4 +123,7 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    // Captcha pada formulir pendaftaran dan kirim ulang.
+    'captcha' => (bool) env('CAPTCHA_AKTIF', true),
+
 ];

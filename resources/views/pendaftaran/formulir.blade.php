@@ -88,6 +88,7 @@
                 <label>Foto atau scan KK (JPG, PNG, atau PDF, maksimal 5 MB)
                     <input name="file_kk" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" @required(! $pendaftaran)>
                 </label>
+                <p class="kecil" id="info-kk" role="status" hidden></p>
                 @if ($pendaftaran)
                     <p class="kecil">Kosongkan kalau file KK yang sudah dikirim tidak perlu diganti.</p>
                 @endif
@@ -107,7 +108,19 @@
                 </label>
             </fieldset>
 
+            @if (\App\Support\Captcha::aktif())
+                <fieldset>
+                    <legend>Captcha</legend>
+                    <img src="/captcha?{{ \Illuminate\Support\Str::random(8) }}" alt="Kode captcha berupa gambar angka" width="240" height="84" class="captcha">
+                    <label>Ketik 5 angka pada gambar
+                        <input name="captcha" inputmode="numeric" maxlength="5" autocomplete="off" required>
+                    </label>
+                    @error('captcha') <p class="galat">{{ $message }}</p> @enderror
+                </fieldset>
+            @endif
+
             <button type="submit">{{ $pendaftaran ? 'Kirim ulang' : 'Kirim pendaftaran' }}</button>
         </form>
+        <script src="{{ asset('js/kompres-kk.js') }}"></script>
     @endif
 @endsection

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Bis;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Tests\Concerns\PendaftaranTerbuka;
 use Tests\TestCase;
 
@@ -22,6 +23,8 @@ class KapasitasBisTest extends TestCase
         $this->post('/logout');
 
         $dewasa = ['nama' => 'Penumpang Dewasa', 'nik' => '6271011505850001'];
+        // 14 keluarga dari satu alamat IP: batas pengiriman bukan urusan tes ini.
+        $this->withoutMiddleware(ThrottleRequests::class);
         for ($kk = 1; $kk <= 14; $kk++) {
             $this->daftar([
                 'nomor_kk' => sprintf('62710101010900%02d', $kk),

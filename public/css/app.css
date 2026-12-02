@@ -94,3 +94,4 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .kehadiran button { background: #fff; color: #0f4c81; border: 1px solid #0f4c81; }
 .kehadiran button.terpilih.hadir { background: #14532d; border-color: #14532d; color: #fff; }
 .kehadiran button.terpilih.tidak_hadir { background: #b42318; border-color: #b42318; color: #fff; }
+.captcha { display: block; max-width: 100%; height: auto; border: 1px solid #ccc; }
