@@ -14,10 +14,10 @@
 - **Halaman status**: halaman publik `/status/{kode}` berisi status, rute, dan penumpang. Tidak menampilkan nomor KK, NIK, atau nomor WhatsApp.
 - **File KK**: foto atau scan KK (JPG, PNG, PDF, maksimal 5 MB) yang diunggah pendaftar. Disimpan terenkripsi di luar folder publik.
 - **Persetujuan PDP**: pernyataan pemrosesan data pribadi (UU 27/2022) yang wajib disetujui sebelum formulir dikirim.
-- **Penumpang**: orang yang berangkat, dicatat dengan nama dan NIK. Usia dihitung dari NIK per tanggal keberangkatan.
+- **Penumpang**: orang yang berangkat, dicatat dengan nama dan NIK. Usia dihitung dari NIK per tanggal keberangkatan, dan dihitung ulang kalau admin mengubah tanggal itu.
 - **Balita**: penumpang di bawah 2 tahun pada tanggal keberangkatan. Tidak memakai kursi, tetapi tetap dihitung dalam batas 5 penumpang.
 - **Sisa kuota** (rute): kuota dikurangi kursi terpakai semua pendaftaran menunggu dan diterima.
-- **Kursi terpakai** (pendaftaran): jumlah penumpang dikurangi balita.
+- **Kursi terpakai** (pendaftaran): jumlah penumpang dikurangi balita. Kursi terpakai sebuah rute adalah jumlahnya dari semua pendaftaran menunggu dan diterima di rute itu.
 - **Status pendaftaran**: `menunggu`, `diterima`, `ditolak`, `dibatalkan`. Menunggu dan diterima mengurangi kuota. Di halaman status, `menunggu` tampil sebagai "Menunggu verifikasi".
 - **Peran**: jenis akun berlogin: `admin`, `verifikator`, atau `petugas check-in`. Setiap peran hanya membuka halamannya sendiri (`/admin`, `/verifikator`, `/checkin`).
 - **Akun**: login milik satu orang dengan satu peran. Admin membuat, menonaktifkan, dan mengganti kata sandi akun verifikator dan petugas check-in. Akun admin pertama dibuat dengan perintah `admin:buat`.

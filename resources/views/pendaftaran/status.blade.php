@@ -19,7 +19,10 @@
         <dd>
             <ol>
                 @foreach ($pendaftaran->penumpang as $penumpang)
-                    <li>{{ $penumpang->nama }}</li>
+                    <li>
+                        {{ $penumpang->nama }} · {{ $penumpang->usia }} tahun
+                        @if ($penumpang->balita()) <small>(balita, tidak memakai kursi)</small> @endif
+                    </li>
                 @endforeach
             </ol>
         </dd>

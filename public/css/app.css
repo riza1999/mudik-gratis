@@ -56,3 +56,5 @@ legend { font-weight: 700; padding: 0 .25rem; }
 .kecil { font-size: .875rem; color: #4b5563; margin: 0; }
 .kode { font-size: 1.75rem; font-weight: 700; letter-spacing: .15em; font-family: ui-monospace, monospace; margin: .25rem 0; }
 a.tombol { display: inline-block; padding: .6rem 1rem; border-radius: 6px; background: #0f4c81; color: #fff; text-decoration: none; font-weight: 600; }
+.baris-penumpang { display: grid; gap: .5rem; padding-top: .75rem; border-top: 1px solid #e5e7eb; }
+.judul-baris { margin: 0; font-weight: 700; }

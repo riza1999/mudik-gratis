@@ -45,13 +45,25 @@
             </fieldset>
 
             <fieldset>
-                <legend>Penumpang</legend>
-                <label>Nama penumpang
-                    <input name="penumpang[0][nama]" value="{{ old('penumpang.0.nama') }}" required>
-                </label>
-                <label>NIK penumpang
-                    <input name="penumpang[0][nik]" value="{{ old('penumpang.0.nik') }}" inputmode="numeric" pattern="\d{16}" maxlength="16" required>
-                </label>
+                @php($maks = \App\Models\Pendaftaran::MAKS_PENUMPANG)
+                <legend>Penumpang (1 sampai {{ $maks }} orang)</legend>
+                <p class="kecil">
+                    Isi nama dan NIK sesuai KK. Kosongkan baris yang tidak dipakai.
+                    Balita (di bawah {{ \App\Models\Penumpang::BATAS_USIA_BALITA }} tahun pada tanggal keberangkatan) tidak memakai kursi, tetapi tetap dihitung dalam batas {{ $maks }} penumpang.
+                </p>
+                @for ($i = 0; $i < $maks; $i++)
+                    <div class="baris-penumpang">
+                        <p class="judul-baris">Penumpang {{ $i + 1 }}</p>
+                        <label>Nama
+                            <input name="penumpang[{{ $i }}][nama]" value="{{ old("penumpang.$i.nama") }}" @required($i === 0) aria-label="Nama penumpang {{ $i + 1 }}">
+                        </label>
+                        @error("penumpang.$i.nama") <p class="galat">{{ $message }}</p> @enderror
+                        <label>NIK
+                            <input name="penumpang[{{ $i }}][nik]" value="{{ old("penumpang.$i.nik") }}" inputmode="numeric" pattern="\d{16}" maxlength="16" @required($i === 0) aria-label="NIK penumpang {{ $i + 1 }}">
+                        </label>
+                        @error("penumpang.$i.nik") <p class="galat">{{ $message }}</p> @enderror
+                    </div>
+                @endfor
             </fieldset>
 
             <fieldset>

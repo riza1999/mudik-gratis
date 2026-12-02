@@ -2,65 +2,28 @@
 
 namespace Tests\Feature;
 
-use App\Enums\Peran;
 use App\Models\Penumpang;
-use App\Models\Rute;
-use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Carbon;
-use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\PendaftaranTerbuka;
 use Tests\TestCase;
 
 class PendaftaranTest extends TestCase
 {
+    use PendaftaranTerbuka;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $admin = User::factory()->peran(Peran::Admin)->create();
-        $this->actingAs($admin)->post('/admin/program', [
-            'nama' => 'Mudik Gratis Lebaran 2027',
-            'buka_pada' => '2027-02-01T08:00',
-            'tutup_pada' => '2027-02-28T16:00',
-            'tanggal_berangkat' => '2027-03-07',
-        ])->assertSessionHasNoErrors();
-        $this->post('/admin/bis', ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-01', 'kapasitas' => 40])
-            ->assertSessionHasNoErrors();
-        $this->post('/logout');
-
-        $this->travelTo(Carbon::parse('2027-02-10 09:00'));
-    }
-
-    private function idRute(string $nama): int
-    {
-        return Rute::where('nama', $nama)->value('id');
-    }
-
-    /**
-     * @param  array<string, mixed>  $ubah
-     * @return TestResponse<\Symfony\Component\HttpFoundation\Response>
-     */
-    private function daftar(array $ubah = []): TestResponse
-    {
-        return $this->post('/daftar', [
-            'nomor_kk' => '6271010101090001',
-            'nama_pendaftar' => 'Siti Aminah',
-            'nomor_whatsapp' => '0812-3456-7890',
-            'rute_id' => $this->idRute('Sampit'),
-            'penumpang' => [['nama' => 'Siti Aminah', 'nik' => '6271014505900002']],
-            'file_kk' => UploadedFile::fake()->create('kk.pdf', 300, 'application/pdf'),
-            'setuju_pdp' => '1',
-            ...$ubah,
-        ]);
+        $this->siapkanPendaftaranTerbuka();
     }
 
     public function test_pendaftar_mengirim_formulir_lalu_melihat_halaman_status_menunggu(): void
     {
-        $respons = $this->daftar()->assertSessionHasNoErrors();
-
-        $kode = $this->kodeDari($respons);
+        $kode = $this->kodeDari($this->daftar());
         $this->get("/status/{$kode}")
             ->assertOk()
             ->assertSee($kode)
@@ -190,8 +153,8 @@ class PendaftaranTest extends TestCase
         ])->assertSessionHasErrors([
             'nomor_kk' => 'Nomor KK harus 16 digit angka.',
             'nomor_whatsapp',
-            'penumpang.0.nama',
-            'penumpang.0.nik' => 'NIK harus 16 digit angka.',
+            'penumpang.0.nama' => 'Nama penumpang 1 wajib diisi.',
+            'penumpang.0.nik' => 'NIK penumpang 1 tidak valid. Periksa 16 digit dan tanggal lahirnya.',
         ]);
     }
 
@@ -228,7 +191,7 @@ class PendaftaranTest extends TestCase
 
     public function test_formulir_menolak_pengiriman_setelah_tutup_manual(): void
     {
-        $this->actingAs(User::where('peran', 'admin')->firstOrFail())->post('/admin/program/tutup');
+        $this->actingAs($this->admin)->post('/admin/program/tutup');
         $this->post('/logout');
 
         $this->daftar()->assertSessionHasErrors('formulir');
@@ -242,14 +205,5 @@ class PendaftaranTest extends TestCase
         file_put_contents($lokasi, $isi);
 
         return new UploadedFile($lokasi, $nama, null, null, true);
-    }
-
-    /** @param TestResponse<\Symfony\Component\HttpFoundation\Response> $respons */
-    private function kodeDari(TestResponse $respons): string
-    {
-        $respons->assertRedirect();
-        $this->assertSame(1, preg_match('#/status/([A-Z0-9]+)$#', (string) $respons->headers->get('Location'), $cocok));
-
-        return $cocok[1];
     }
 }

@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
  *
  * @property string $nama
  * @property int|null $bis_sum_kapasitas
- * @property int|null $penumpang_memakai_kuota
+ * @property int|null $kursi_terpakai
  * @property-read Collection<int, Bis> $bis
  */
 class Rute extends Model
@@ -24,7 +24,7 @@ class Rute extends Model
     public $timestamps = false;
 
     /**
-     * Semua rute berurutan, beserta kuota dan penumpang yang memakai kuota di program aktif.
+     * Semua rute berurutan, beserta kuota dan kursi terpakai di program aktif.
      *
      * @return Collection<int, Rute>
      */
@@ -35,7 +35,8 @@ class Rute extends Model
         return self::query()
             ->orderBy('urutan')
             ->withSum('bis', 'kapasitas')
-            ->withCount(['penumpang as penumpang_memakai_kuota' => fn (Builder $q) => $q
+            ->withCount(['penumpang as kursi_terpakai' => fn (Builder $q) => $q
+                ->where('penumpang.usia', '>=', Penumpang::BATAS_USIA_BALITA) // balita tidak memakai kursi
                 ->where('pendaftaran.program_id', $program?->id)
                 ->whereIn('pendaftaran.status', StatusPendaftaran::memakaiKuota())])
             ->get();
@@ -47,13 +48,10 @@ class Rute extends Model
         return (int) $this->bis_sum_kapasitas;
     }
 
-    /**
-     * Sisa kuota = kuota dikurangi penumpang pendaftaran menunggu dan diterima.
-     * Balita belum dikenali, jadi setiap penumpang dihitung satu kursi (balita: tiket #5).
-     */
+    /** Sisa kuota = kuota dikurangi kursi terpakai (penumpang bukan balita) pendaftaran menunggu dan diterima. */
     public function sisaKuota(): int
     {
-        return $this->kuota() - (int) $this->penumpang_memakai_kuota;
+        return $this->kuota() - (int) $this->kursi_terpakai;
     }
 
     /** @return HasMany<Bis, $this> */

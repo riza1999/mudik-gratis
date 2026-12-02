@@ -30,7 +30,11 @@ class ProgramController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
-        $this->programAktif()->update($this->validasi($request));
+        $program = $this->programAktif();
+        $program->update($this->validasi($request));
+        if ($program->wasChanged('tanggal_berangkat')) {
+            $program->hitungUlangUsiaPenumpang();
+        }
 
         return redirect('/admin/program')->with('pesan', 'Program diubah.');
     }

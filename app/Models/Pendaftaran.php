@@ -22,6 +22,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Pendaftaran extends Model
 {
+    /** Batas penumpang dalam satu pendaftaran, termasuk balita. */
+    public const MAKS_PENUMPANG = 5;
+
     protected $table = 'pendaftaran';
 
     protected $fillable = [

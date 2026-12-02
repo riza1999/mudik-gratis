@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\StatusJadwal;
+use App\Support\UsiaDariNik;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -45,6 +46,22 @@ class Program extends Model
         $program = self::aktif();
 
         return $program?->statusJadwal() === StatusJadwal::Buka ? $program : null;
+    }
+
+    /**
+     * Usia penumpang dihitung per tanggal keberangkatan, jadi dihitung ulang saat tanggal itu berubah.
+     * NIK yang menjadi tidak valid karena tebakan abad bergeser tetap memakai usia lama.
+     */
+    public function hitungUlangUsiaPenumpang(): void
+    {
+        Penumpang::query()
+            ->whereIn('pendaftaran_id', Pendaftaran::query()->where('program_id', $this->id)->select('id'))
+            ->each(function (Penumpang $penumpang) {
+                $usia = UsiaDariNik::hitung($penumpang->nik, $this->tanggal_berangkat);
+                if ($usia !== null && $usia !== $penumpang->usia) {
+                    $penumpang->update(['usia' => $usia]);
+                }
+            });
     }
 
     /** @return array<string, string> */
