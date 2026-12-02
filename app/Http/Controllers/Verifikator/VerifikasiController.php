@@ -55,7 +55,8 @@ class VerifikasiController extends Controller
 
     /**
      * Usia koreksi menggantikan hasil hitung NIK. Baris rute dikunci (seperti saat mendaftar),
-     * dan koreksi yang membuat balita memakai kursi ditolak kalau rute sudah penuh.
+     * dan koreksi yang membuat balita memakai kursi ditolak kalau rute sudah penuh atau bisnya
+     * yang sudah diumumkan sudah penuh.
      */
     public function koreksiUsia(Request $request, Pendaftaran $pendaftaran, Penumpang $penumpang): RedirectResponse
     {
@@ -73,11 +74,19 @@ class VerifikasiController extends Controller
                 throw ValidationException::withMessages(['usia' => 'Usia hanya bisa dikoreksi untuk pendaftaran yang menunggu atau diterima.']);
             }
 
+            $program = $pendaftaran->program;
             $semulaBalita = $penumpang->balita();
             $usiaSemula = $penumpang->usiaBerlaku();
             $penumpang->usia_koreksi = (int) $data['usia'];
-            if ($semulaBalita && ! $penumpang->balita() && $rute->sisaKuotaTerkini($pendaftaran->program) < 1) {
-                throw ValidationException::withMessages(['usia' => "Koreksi ini membuat {$penumpang->nama} memakai kursi, tetapi rute {$rute->nama} sudah penuh."]);
+            if ($semulaBalita && ! $penumpang->balita()) {
+                $awalPesan = "Koreksi ini membuat {$penumpang->nama} memakai kursi, tetapi";
+                if ($rute->sisaKuotaTerkini($program) < 1) {
+                    throw ValidationException::withMessages(['usia' => "{$awalPesan} rute {$rute->nama} sudah penuh."]);
+                }
+                $bis = $pendaftaran->bisDiumumkan();
+                if ($bis && $bis->kursiTerisi($program) >= $bis->kapasitas) {
+                    throw ValidationException::withMessages(['usia' => "{$awalPesan} bis {$bis->nomor} yang sudah diumumkan sudah penuh."]);
+                }
             }
 
             if ($usiaSemula === $penumpang->usiaBerlaku()) {

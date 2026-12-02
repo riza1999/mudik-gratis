@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\StatusPendaftaran;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -19,6 +21,27 @@ class Bis extends Model
     protected $table = 'bis';
 
     protected $fillable = ['rute_id', 'nomor', 'kapasitas'];
+
+    /** Kursi terpakai semua pendaftaran diterima yang ditempatkan di bis ini pada program tersebut. */
+    public function kursiTerisi(?Program $program): int
+    {
+        return $this->diterima($program)->with('penumpang')->get()->sum(fn (Pendaftaran $p) => $p->kursiTerpakai());
+    }
+
+    /** Apakah nomor bis ini sudah diumumkan ke setidaknya satu pendaftar. */
+    public function sudahDiumumkanKePendaftar(?Program $program): bool
+    {
+        return Pembagian::untuk($program, $this->rute_id)?->diumumkan() && $this->diterima($program)->exists();
+    }
+
+    /** @return Builder<Pendaftaran> */
+    private function diterima(?Program $program): Builder
+    {
+        return Pendaftaran::query()
+            ->where('program_id', $program?->id)
+            ->where('bis_id', $this->getKey())
+            ->where('status', StatusPendaftaran::Diterima);
+    }
 
     /** Nama objek di log audit. */
     public function namaDiLog(): string

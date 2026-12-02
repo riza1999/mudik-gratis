@@ -124,7 +124,7 @@ class PembagianController extends Controller
             }
 
             $perlu = $pendaftaran->kursiTerpakai();
-            $sisa = max(0, $bis->kapasitas - $this->kursiTerisi($program, $bis));
+            $sisa = max(0, $bis->kapasitas - $bis->kursiTerisi($program));
             if ($perlu > $sisa) {
                 $this->tolak("Kursi bis {$bis->nomor} tidak cukup: perlu {$perlu}, sisa {$sisa}.");
             }
@@ -198,18 +198,6 @@ class PembagianController extends Controller
         }
 
         return null;
-    }
-
-    /** Kursi terpakai semua pendaftaran diterima di bis ini. */
-    private function kursiTerisi(Program $program, Bis $bis): int
-    {
-        return Pendaftaran::query()
-            ->with('penumpang')
-            ->where('program_id', $program->id)
-            ->where('bis_id', $bis->id)
-            ->where('status', StatusPendaftaran::Diterima)
-            ->get()
-            ->sum(fn (Pendaftaran $p) => $p->kursiTerpakai());
     }
 
     private function tolak(string $pesan): never

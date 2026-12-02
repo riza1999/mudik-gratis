@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Pendaftaran;
 use App\Support\QrKode;
 use Tests\Concerns\PembagianSampit;
 use Tests\TestCase;
@@ -187,6 +188,65 @@ class UmumkanPembagianTest extends TestCase
         $this->get('/admin/bis')->assertSee('S-01')->assertSee('S-02');
 
         $this->delete('/admin/bis/'.$this->idBis('B-01'))->assertSessionHasNoErrors();
+    }
+
+    public function test_kapasitas_bis_yang_diumumkan_tidak_bisa_turun_di_bawah_kursi_terisi(): void
+    {
+        $this->terima($this->daftarKeluarga('Keluarga A', 3));
+        $this->actingAs($this->admin)->post($this->urlRute());   // A → S-01
+        $this->umumkan()->assertSessionHasNoErrors();
+        $url = '/admin/bis/'.$this->idBis('S-01');
+
+        $this->put($url, ['nomor' => 'S-01', 'kapasitas' => 2])->assertSessionHasErrors([
+            'kapasitas' => 'Kapasitas tidak bisa dikurangi: bis S-01 sudah diumumkan dan terisi 3 kursi.',
+        ]);
+        $this->get($this->urlRute())->assertSee('terisi 3 dari 5 kursi');
+
+        $this->put($url, ['nomor' => 'S-01', 'kapasitas' => 3])->assertSessionHasNoErrors();
+        $this->put($url, ['nomor' => 'S-01', 'kapasitas' => 8])->assertSessionHasNoErrors();
+    }
+
+    public function test_nomor_bis_yang_sudah_diumumkan_ke_pendaftar_tidak_bisa_diganti(): void
+    {
+        $a = $this->daftarKeluarga('Keluarga A', 3);
+        $this->terima($a);
+        $this->actingAs($this->admin)->post($this->urlRute());   // A → S-01, S-02 kosong
+        $this->umumkan()->assertSessionHasNoErrors();
+
+        $this->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-09', 'kapasitas' => 5])->assertSessionHasErrors([
+            'nomor' => 'Nomor bis S-01 tidak bisa diganti: sudah diumumkan ke pendaftar.',
+        ]);
+        // Bis tanpa pendaftaran belum diumumkan ke siapa pun, jadi masih bisa diperbaiki.
+        $this->put('/admin/bis/'.$this->idBis('S-02'), ['nomor' => 'S-08', 'kapasitas' => 4])->assertSessionHasNoErrors();
+
+        $this->get("/status/{$a}")->assertSee('S-01')->assertDontSee('S-09');
+    }
+
+    public function test_koreksi_usia_tidak_bisa_membuat_bis_yang_diumumkan_kelebihan_muatan(): void
+    {
+        $a = $this->daftarKeluarga('Keluarga A', 3, balita: 1);
+        $b = $this->daftarKeluarga('Keluarga B', 2, balita: 1);
+        $this->terima($a);
+        $this->terima($b);
+        $this->actingAs($this->admin)->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 3]);
+        $this->post($this->urlRute());   // A → S-01 (penuh), B → S-02 (sisa 2)
+        $this->umumkan()->assertSessionHasNoErrors();
+        $this->actingAs($this->verifikator);
+
+        $this->post($this->urlKoreksiBalita($a), ['usia' => 5])->assertSessionHasErrors([
+            'usia' => 'Koreksi ini membuat Keluarga A balita memakai kursi, tetapi bis S-01 yang sudah diumumkan sudah penuh.',
+        ]);
+        $this->get("/status/{$a}")->assertSee('balita, tidak memakai kursi');
+
+        $this->post($this->urlKoreksiBalita($b), ['usia' => 5])->assertSessionHasNoErrors();
+    }
+
+    /** Id penumpang hanya dipakai untuk menyusun URL; perilaku diperiksa lewat halaman. */
+    private function urlKoreksiBalita(string $kode): string
+    {
+        $penumpang = Pendaftaran::where('kode', $kode)->firstOrFail()->penumpang()->where('nama', 'like', '% balita')->firstOrFail();
+
+        return "/verifikator/pendaftaran/{$kode}/penumpang/{$penumpang->id}/usia";
     }
 
     public function test_halaman_status_menampilkan_nomor_bis_dan_qr_setelah_diumumkan(): void

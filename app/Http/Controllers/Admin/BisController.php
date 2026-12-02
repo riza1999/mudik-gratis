@@ -48,6 +48,7 @@ class BisController extends Controller
 
         DB::transaction(function () use ($bis, $data) {
             $this->pastikanKuotaCukup($bis, (int) $data['kapasitas'], 'kapasitas', 'Kapasitas tidak bisa dikurangi');
+            $this->pastikanPengumumanTetapBerlaku($bis, $data['nomor'], (int) $data['kapasitas']);
             $bis->update($data);
             $perubahan = Audit::perubahan($bis, ['nomor' => 'nomor', 'kapasitas' => 'kapasitas']);
             if ($perubahan) {
@@ -90,6 +91,26 @@ class BisController extends Controller
             $kurang = $kursiTerpakai - $kuotaBaru;
             throw ValidationException::withMessages([$kolom => "{$awalPesan}: rute {$rute->nama} kekurangan {$kurang} kursi "
                 ."untuk pendaftaran yang ada (kursi terpakai {$kursiTerpakai}, kuota akan menjadi {$kuotaBaru})."]);
+        }
+    }
+
+    /**
+     * Nomor bis yang sudah diumumkan ke pendaftar tidak boleh diganti, dan kapasitasnya tidak boleh
+     * turun di bawah kursi terisi. Panggil setelah pastikanKuotaCukup (rute sudah dikunci).
+     */
+    private function pastikanPengumumanTetapBerlaku(Bis $bis, string $nomorBaru, int $kapasitasBaru): void
+    {
+        $program = Program::aktif();
+        if (! $bis->sudahDiumumkanKePendaftar($program)) {
+            return;
+        }
+
+        if ($nomorBaru !== $bis->nomor) {
+            throw ValidationException::withMessages(['nomor' => "Nomor bis {$bis->nomor} tidak bisa diganti: sudah diumumkan ke pendaftar."]);
+        }
+        $terisi = $bis->kursiTerisi($program);
+        if ($kapasitasBaru < $bis->kapasitas && $kapasitasBaru < $terisi) {
+            throw ValidationException::withMessages(['kapasitas' => "Kapasitas tidak bisa dikurangi: bis {$bis->nomor} sudah diumumkan dan terisi {$terisi} kursi."]);
         }
     }
 
