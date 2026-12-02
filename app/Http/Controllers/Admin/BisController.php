@@ -6,6 +6,7 @@ use App\Support\Audit;
 use App\Enums\AksiAudit;
 use App\Http\Controllers\Controller;
 use App\Models\Bis;
+use App\Models\Pembagian;
 use App\Models\Program;
 use App\Models\Rute;
 use Illuminate\Http\RedirectResponse;
@@ -61,6 +62,12 @@ class BisController extends Controller
     {
         DB::transaction(function () use ($bis) {
             $this->pastikanKuotaCukup($bis, 0, 'bis', "Bis {$bis->nomor} tidak bisa dihapus");
+            // Diperiksa setelah rute dikunci oleh pastikanKuotaCukup, supaya pengumuman tidak menyalip.
+            if (Pembagian::untuk(Program::aktif(), $bis->rute_id)?->diumumkan()) {
+                throw ValidationException::withMessages([
+                    'bis' => "Bis {$bis->nomor} tidak bisa dihapus: pembagian rute {$bis->rute->nama} sudah diumumkan.",
+                ]);
+            }
             $bis->delete();
             Audit::catat(AksiAudit::HapusBis, $bis->namaDiLog(), "kapasitas {$bis->kapasitas}");
         });

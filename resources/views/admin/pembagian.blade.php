@@ -7,7 +7,7 @@
     @error('pembagian') <p class="status status-tutup" role="alert">{{ $message }}</p> @enderror
 
     @if ($pembagian?->diumumkan())
-        <p class="status status-buka">Diumumkan {{ $pembagian->diumumkan_pada->translatedFormat('j F Y H.i') }} WIB. Nomor bis tampil di halaman status pendaftar; pembagian ini tidak bisa diubah lagi.</p>
+        <p class="status status-buka">Diumumkan {{ $pembagian->diumumkan_pada->translatedFormat('j F Y H.i') }} WIB. Nomor bis tampil di halaman status pendaftar; penempatan yang sudah diumumkan tidak bisa diubah lagi.</p>
     @else
         @if ($pesanBlokir && ! $errors->has('pembagian'))
             <p class="status status-tutup">{{ $pesanBlokir }}</p>
@@ -31,7 +31,7 @@
             <section class="kartu">
                 <h2>Bis {{ $bis->nomor }} <small>terisi {{ $terisi }} dari {{ $bis->kapasitas }} kursi, sisa {{ max(0, $bis->kapasitas - $terisi) }}</small></h2>
                 @if ($terisi > $bis->kapasitas)
-                    <p class="status status-tutup">Kelebihan {{ $terisi - $bis->kapasitas }} kursi. Pindahkan pendaftaran atau buat ulang pembagian.</p>
+                    <p class="status status-tutup">Kelebihan {{ $terisi - $bis->kapasitas }} kursi.@unless ($pembagian->diumumkan()) Pindahkan pendaftaran atau buat ulang pembagian.@endunless</p>
                 @endif
                 @include('admin.pembagian-isi', ['daftar' => $isi])
             </section>
@@ -39,8 +39,12 @@
 
         @if ($tidakMuat->isNotEmpty())
             <section class="kartu tidak-muat">
-                <h2>Tidak muat atau belum ditempatkan <small>{{ $tidakMuat->count() }} pendaftaran</small></h2>
-                <p class="kecil">Pendaftaran ini tidak muat di bis mana pun tanpa dipecah, atau diterima setelah draf dibuat. Pindahkan ke bis yang sisa kursinya cukup, atau tambah bis atau kapasitas lalu buat ulang pembagian.</p>
+                <h2>{{ $pembagian->diumumkan() ? 'Belum ditempatkan' : 'Tidak muat atau belum ditempatkan' }} <small>{{ $tidakMuat->count() }} pendaftaran</small></h2>
+                @if ($pembagian->diumumkan())
+                    <p class="kecil">Pendaftaran ini diterima setelah pembagian diumumkan. Tempatkan ke bis yang sisa kursinya cukup; tambah bis kalau perlu. Setelah ditempatkan tidak bisa dipindah.</p>
+                @else
+                    <p class="kecil">Pendaftaran ini tidak muat di bis mana pun tanpa dipecah, atau diterima setelah draf dibuat. Pindahkan ke bis yang sisa kursinya cukup, atau tambah bis atau kapasitas lalu buat ulang pembagian.</p>
+                @endif
                 @include('admin.pembagian-isi', ['daftar' => $tidakMuat])
             </section>
         @endif

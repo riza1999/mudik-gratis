@@ -33,8 +33,8 @@
   - Urutan: kursi terpakai terbesar dulu; ukuran sama menurut **waktu daftar** (waktu pertama mendaftar, tidak bergeser karena kirim ulang). Bis diisi menurut nomor alami (S-2 sebelum S-10); pendaftaran masuk ke bis pertama yang sisa kursinya cukup. Satu pendaftaran tidak pernah dipecah.
   - **Tidak muat**: pendaftaran diterima yang tidak mendapat bis karena sisa kursi terpecah. Pendaftaran yang diterima setelah draf dibuat juga belum punya bis sampai draf dibuat ulang.
   - Draf bisa basi kalau bis atau kursi terpakai berubah setelahnya; bis yang kelebihan muatan diberi peringatan. Pendaftaran yang dibatalkan dikeluarkan dari bisnya.
-- **Pindah bis**: admin memindahkan satu pendaftaran diterima ke bis lain di rute yang sama, atau menempatkan yang belum punya bis, selama draf belum diumumkan. Ditolak kalau sisa kursi bis tujuan tidak cukup.
-- **Umumkan**: per rute. Mengunci pembagian (tidak bisa dibuat ulang atau dipindah) dan menampilkan nomor bis serta QR di halaman status. Ditolak selama ada pendaftaran diterima tanpa bis atau bis yang kelebihan muatan.
+- **Pindah bis**: admin memindahkan satu pendaftaran diterima ke bis lain di rute yang sama, atau menempatkan yang belum punya bis. Ditolak kalau sisa kursi bis tujuan tidak cukup. Setelah diumumkan, penempatan yang sudah ada tidak bisa dipindah; hanya pendaftaran yang belum punya bis (diterima setelah pengumuman) yang masih bisa ditempatkan, satu kali.
+- **Umumkan**: per rute. Mengunci pembagian (tidak bisa dibuat ulang, penempatan yang ada tidak bisa dipindah, dan bis di rute itu tidak bisa dihapus) dan menampilkan nomor bis serta QR di halaman status. Ditolak selama ada pendaftaran diterima tanpa bis atau bis yang kelebihan muatan.
 - **QR**: gambar di halaman status berisi kode pendaftaran, untuk dipindai petugas check-in.
 - **Petugas check-in**: menandai penumpang `hadir` atau `tidak hadir` pada hari keberangkatan.
 - **Dasbor**: ringkasan per rute untuk admin di program aktif: pendaftar (jumlah pendaftaran, satu per KK), menunggu, diterima, ditolak, dibatalkan, kursi terpakai, kuota, dan kuota tersisa. Di tabel admin, status `menunggu` ditulis singkat "Menunggu".

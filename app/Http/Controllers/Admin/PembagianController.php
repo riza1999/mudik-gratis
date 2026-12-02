@@ -94,7 +94,10 @@ class PembagianController extends Controller
         return redirect("/admin/pembagian/{$rute->id}")->with('pesan', 'Draf pembagian dibuat.');
     }
 
-    /** Memindahkan satu pendaftaran diterima ke bis lain di rute yang sama, atau menempatkan yang tidak muat. */
+    /**
+     * Memindahkan satu pendaftaran diterima ke bis lain di rute yang sama, atau menempatkan yang belum
+     * punya bis. Setelah diumumkan hanya penempatan yang belum punya bis yang masih boleh.
+     */
     public function pindah(Request $request, Pendaftaran $pendaftaran): RedirectResponse
     {
         $program = Program::aktif() ?? abort(404);
@@ -104,11 +107,15 @@ class PembagianController extends Controller
 
         DB::transaction(function () use ($program, $rute, $pendaftaran, $idBis) {
             Rute::query()->lockForUpdate()->findOrFail($rute->id);
-            $this->pastikanBisaDiubah($program, $rute);
+            $pembagian = $this->pastikanAdaPembagian($program, $rute);
 
             $pendaftaran->refresh()->load(['penumpang', 'bis']);
             if ($pendaftaran->status !== StatusPendaftaran::Diterima) {
                 $this->tolak('Hanya pendaftaran diterima yang bisa ditempatkan ke bis.');
+            }
+            // Nomor bis yang sudah diumumkan ke pendaftar tidak boleh berubah.
+            if ($pembagian->diumumkan() && $pendaftaran->bis_id !== null) {
+                $this->tolak($this->pesanTerkunci($rute));
             }
             $bis = Bis::query()->where('rute_id', $rute->id)->find($idBis)
                 ?? $this->tolak("Bis tujuan harus di rute {$rute->nama}.");
@@ -153,12 +160,17 @@ class PembagianController extends Controller
     /** Draf harus ada dan belum diumumkan. */
     private function pastikanBisaDiubah(Program $program, Rute $rute): Pembagian
     {
-        $pembagian = Pembagian::untuk($program, $rute->id) ?? $this->tolak("Buat pembagian rute {$rute->nama} dulu.");
+        $pembagian = $this->pastikanAdaPembagian($program, $rute);
         if ($pembagian->diumumkan()) {
             $this->tolak($this->pesanTerkunci($rute));
         }
 
         return $pembagian;
+    }
+
+    private function pastikanAdaPembagian(Program $program, Rute $rute): Pembagian
+    {
+        return Pembagian::untuk($program, $rute->id) ?? $this->tolak("Buat pembagian rute {$rute->nama} dulu.");
     }
 
     private function pesanTerkunci(Rute $rute): string

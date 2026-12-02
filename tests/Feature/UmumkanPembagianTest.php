@@ -150,6 +150,45 @@ class UmumkanPembagianTest extends TestCase
         $this->get($this->urlRute('Buntok'))->assertSee('Buat ulang pembagian')->assertDontSee('Diumumkan');
     }
 
+    public function test_pendaftaran_yang_diterima_setelah_diumumkan_bisa_ditempatkan_sekali(): void
+    {
+        $this->terima($this->daftarKeluarga('Keluarga A', 3));
+        $this->actingAs($this->admin)->post($this->urlRute());   // A → S-01 (sisa 2)
+        $this->umumkan()->assertSessionHasNoErrors();
+        $this->post('/logout');
+        $baru = $this->daftarKeluarga('Keluarga Baru', 3);
+        $this->terima($baru);
+
+        $this->actingAs($this->admin)->get($this->urlRute())->assertSeeInOrder(['Belum ditempatkan', 'Keluarga Baru', 'Tempatkan']);
+        $this->pindah($baru, 'S-01')->assertSessionHasErrors(['pembagian' => 'Kursi bis S-01 tidak cukup: perlu 3, sisa 2.']);
+        $this->pindah($baru, 'S-02')->assertSessionHasNoErrors();
+
+        $this->get($this->urlRute())->assertDontSee('Belum ditempatkan')->assertDontSee('Tempatkan');
+        $this->get('/admin/log')->assertSeeInOrder(['Pindah bis', "Pendaftaran {$baru}", 'belum ditempatkan → S-02']);
+        $this->pindah($baru, 'S-01')
+            ->assertSessionHasErrors(['pembagian' => 'Pembagian rute Sampit sudah diumumkan dan tidak bisa diubah.']);
+        $this->post('/logout');
+        $this->get("/status/{$baru}")->assertSeeInOrder(['Bis', 'S-02'])->assertSee('<svg', false);
+    }
+
+    public function test_bis_di_rute_yang_sudah_diumumkan_tidak_bisa_dihapus(): void
+    {
+        $this->actingAs($this->admin)->post('/admin/bis', ['rute_id' => $this->idRute('Buntok'), 'nomor' => 'B-01', 'kapasitas' => 10]);
+        $this->post('/logout');
+        $this->terima($this->daftarKeluarga('Keluarga A', 2));
+        $this->actingAs($this->admin)->post($this->urlRute());   // A → S-01, S-02 kosong
+        $this->umumkan()->assertSessionHasNoErrors();
+
+        foreach (['S-01', 'S-02'] as $nomor) {
+            $this->delete('/admin/bis/'.$this->idBis($nomor))->assertSessionHasErrors([
+                'bis' => "Bis {$nomor} tidak bisa dihapus: pembagian rute Sampit sudah diumumkan.",
+            ]);
+        }
+        $this->get('/admin/bis')->assertSee('S-01')->assertSee('S-02');
+
+        $this->delete('/admin/bis/'.$this->idBis('B-01'))->assertSessionHasNoErrors();
+    }
+
     public function test_halaman_status_menampilkan_nomor_bis_dan_qr_setelah_diumumkan(): void
     {
         $a = $this->daftarKeluarga('Keluarga A', 2);

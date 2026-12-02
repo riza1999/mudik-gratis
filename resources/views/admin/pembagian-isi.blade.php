@@ -6,8 +6,9 @@
             <li>
                 <a href="/admin/pendaftaran/{{ $pendaftaran->kode }}">{{ $pendaftaran->kode }}</a> · {{ $pendaftaran->nama_pendaftar }}
                 <small>{{ $pendaftaran->kursiTerpakai() }} kursi · {{ $pendaftaran->penumpang->count() }} penumpang</small>
-                @unless ($pembagian->diumumkan())
-                    <form method="post" action="/admin/pendaftaran/{{ $pendaftaran->kode }}/bis" class="pindah">
+                @if (! $pembagian->diumumkan() || $pendaftaran->bis_id === null)
+                    <form method="post" action="/admin/pendaftaran/{{ $pendaftaran->kode }}/bis" class="pindah"
+                          @if ($pembagian->diumumkan()) onsubmit="return confirm('Tempatkan pendaftaran ini? Setelah ditempatkan tidak bisa dipindah.')" @endif>
                         @csrf
                         @method('put')
                         <label class="kecil">Ke bis
@@ -17,9 +18,9 @@
                                 @endforeach
                             </select>
                         </label>
-                        <button type="submit">Pindahkan</button>
+                        <button type="submit">{{ $pembagian->diumumkan() ? 'Tempatkan' : 'Pindahkan' }}</button>
                     </form>
-                @endunless
+                @endif
             </li>
         @endforeach
     </ol>
