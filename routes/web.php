@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Admin\AkunController;
 use App\Http\Controllers\Admin\BisController;
+use App\Http\Controllers\Admin\DasborController;
 use App\Http\Controllers\Admin\LogAuditController;
+use App\Http\Controllers\Admin\PendaftaranController as PendaftaranAdminController;
 use App\Http\Controllers\Admin\ProgramController;
 use App\Http\Controllers\FileKkController;
 use App\Http\Controllers\HalamanDepanController;
@@ -29,7 +31,7 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->group(function () {
-    Route::view('/', 'admin.beranda');
+    Route::get('/', DasborController::class);
     Route::get('/program', [ProgramController::class, 'edit']);
     Route::post('/program', [ProgramController::class, 'store']);
     Route::put('/program', [ProgramController::class, 'update']);
@@ -40,6 +42,8 @@ Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->gro
     Route::put('/bis/{bis}', [BisController::class, 'update']);
     Route::delete('/bis/{bis}', [BisController::class, 'destroy']);
     Route::get('/log', [LogAuditController::class, 'index']);
+    Route::get('/pendaftaran', [PendaftaranAdminController::class, 'index']);
+    Route::get('/pendaftaran/{pendaftaran}', [PendaftaranAdminController::class, 'show']);
     Route::get('/akun', [AkunController::class, 'index']);
     Route::post('/akun', [AkunController::class, 'store']);
     Route::patch('/akun/{akun}/aktif', [AkunController::class, 'ubahAktif']);

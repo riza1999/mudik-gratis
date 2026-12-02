@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon $created_at
  * @property \Illuminate\Support\Carbon $diajukan_pada waktu terakhir diajukan (pertama kali atau kirim ulang)
  * @property-read Rute $rute
+ * @property-read int|null $penumpang_count
  * @property-read Collection<int, Penumpang> $penumpang
  */
 class Pendaftaran extends Model
@@ -65,10 +66,34 @@ class Pendaftaran extends Model
         return (string) $this->getRawOriginal('diajukan_pada');
     }
 
+    /**
+     * Tautan wa.me untuk admin: hanya membuka percakapan, tanpa pesan terisi otomatis.
+     * Nomor sudah disimpan dalam bentuk 62... saat pendaftaran.
+     */
+    public function tautanWhatsapp(): string
+    {
+        return 'https://wa.me/'.preg_replace('/\D/', '', $this->nomor_whatsapp);
+    }
+
     /** Nomor WhatsApp dalam bentuk yang biasa diketik pendaftar (08...). */
     public function nomorWhatsappLokal(): string
     {
         return '0'.substr($this->nomor_whatsapp, 2);
+    }
+
+    /**
+     * Jumlah pendaftaran per rute dan status di satu program, untuk dasbor admin.
+     * Skala kurang dari seribu pendaftaran, jadi cukup dihitung di PHP.
+     *
+     * @return \Illuminate\Support\Collection<array-key, \Illuminate\Support\Collection<array-key, int>> rute_id => (status => jumlah)
+     */
+    public static function jumlahPerRuteDanStatus(?Program $program): \Illuminate\Support\Collection
+    {
+        return self::query()
+            ->where('program_id', $program?->id)
+            ->get(['rute_id', 'status'])
+            ->groupBy('rute_id')
+            ->map(fn ($perRute) => $perRute->countBy(fn (self $p) => $p->status->value));
     }
 
     /** Nama objek di log audit: kode, bukan nama pendaftar. */

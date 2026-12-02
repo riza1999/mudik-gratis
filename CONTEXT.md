@@ -32,5 +32,7 @@
 - **Pembagian**: penempatan pendaftaran yang diterima ke bis. Dibuat admin, bisa diulang dan diubah manual sebelum **diumumkan**.
 - **Umumkan**: mengunci pembagian dan menampilkan nomor bis di halaman status.
 - **Petugas check-in**: menandai penumpang `hadir` atau `tidak hadir` pada hari keberangkatan.
+- **Dasbor**: ringkasan per rute untuk admin di program aktif: pendaftar (jumlah pendaftaran, satu per KK), menunggu, diterima, ditolak, dibatalkan, kursi terpakai, kuota, dan kuota tersisa. Di tabel admin, status `menunggu` ditulis singkat "Menunggu".
+- **Tautan WhatsApp**: tombol `wa.me/62...` di detail pendaftaran admin. Hanya membuka percakapan; tidak ada pesan yang terisi atau terkirim otomatis.
 - **Log audit**: catatan setiap aksi admin dan verifikator (pengguna, waktu, aksi, objek, ringkasan perubahan), termasuk login semua peran dan pembukaan file KK. Tidak memuat data pribadi. Hanya bisa dibaca admin dan tidak bisa diubah atau dihapus dari aplikasi. Lihat ADR 0003.
 - **Manifest**: daftar penumpang per bis (nama, usia, NIK disamarkan sebagian), bisa diekspor ke Excel/PDF.

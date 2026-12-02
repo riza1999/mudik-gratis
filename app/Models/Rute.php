@@ -90,6 +90,12 @@ class Rute extends Model
         return max(0, $this->kuota() - (int) $this->kursi_terpakai);
     }
 
+    /** Kursi terpakai rute ini; rute harus dimuat lewat semua(). */
+    public function kursiTerpakai(): int
+    {
+        return (int) $this->kursi_terpakai;
+    }
+
     public function penuh(): bool
     {
         return $this->sisaKuota() === 0;

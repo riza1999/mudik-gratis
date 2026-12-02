@@ -76,3 +76,10 @@ textarea { font: inherit; padding: .6rem; border: 1px solid #c4c9d2; border-radi
 .koreksi input { width: 5.5rem; min-width: 0; }
 .batal { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #e5e7eb; display: grid; gap: .5rem; justify-items: start; }
 .saring { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .75rem; align-items: end; margin-bottom: 1rem; }
+.menu-admin { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: 1.5rem; }
+.dasbor td, .dasbor th { text-align: right; } .dasbor th[scope="row"], .dasbor thead th:first-child { text-align: left; }
+@media (max-width: 640px) {
+    .dasbor td, .dasbor th { text-align: left; }
+    .dasbor tr { display: grid; grid-template-columns: 1fr 1fr; }
+    .dasbor th[scope="row"] { grid-column: 1 / -1; padding: .5rem .75rem 0; font-size: 1.05rem; }
+}

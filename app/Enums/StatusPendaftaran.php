@@ -19,6 +19,15 @@ enum StatusPendaftaran: string
         };
     }
 
+    /** Label pendek untuk tabel dan saringan admin. */
+    public function labelSingkat(): string
+    {
+        return match ($this) {
+            self::Menunggu => 'Menunggu',
+            default => $this->label(),
+        };
+    }
+
     /**
      * Status yang masih bisa dibatalkan pendaftar.
      *
