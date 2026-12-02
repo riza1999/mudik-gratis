@@ -13,7 +13,9 @@ class FileKkController extends Controller
 {
     public function __invoke(Pendaftaran $pendaftaran): Response
     {
-        $isi = FileKk::baca($pendaftaran->lokasi_file_kk);
+        $lokasi = $pendaftaran->lokasi_file_kk;
+        abort_unless($lokasi !== null && FileKk::ada($lokasi), 404);
+        $isi = FileKk::baca($lokasi);
         Audit::catat(AksiAudit::BukaFileKk, $pendaftaran->namaDiLog());
         $jenis = (new \finfo(FILEINFO_MIME_TYPE))->buffer($isi) ?: 'application/octet-stream';
         $ekstensi = ['image/jpeg' => '.jpg', 'image/png' => '.png', 'application/pdf' => '.pdf'][$jenis] ?? '';

@@ -42,4 +42,13 @@
         @error('tanggal_berangkat') <p class="galat">{{ $message }}</p> @enderror
         <button type="submit">{{ $program ? 'Simpan perubahan' : 'Buat program' }}</button>
     </form>
+
+    @if ($program && $status !== \App\Enums\StatusJadwal::Buka)
+        <h2>Arsipkan program</h2>
+        <p class="kecil">Setelah diarsipkan, program hanya bisa dibaca dan semua file KK dihapus. Tidak bisa dibatalkan.</p>
+        <form method="post" action="/admin/program/arsip" onsubmit="return confirm('Arsipkan program ini? Semua file KK dihapus permanen dan program tidak bisa diubah lagi.')">
+            @csrf
+            <button type="submit" class="bahaya">Arsipkan program</button>
+        </form>
+    @endif
 @endsection

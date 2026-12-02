@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AkunController;
+use App\Http\Controllers\Admin\ArsipController;
 use App\Http\Controllers\Admin\BisController;
 use App\Http\Controllers\Admin\DasborController;
 use App\Http\Controllers\Admin\LogAuditController;
@@ -51,6 +52,9 @@ Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->gro
     Route::put('/program', [ProgramController::class, 'update']);
     Route::post('/program/tutup', [ProgramController::class, 'tutup']);
     Route::post('/program/buka-kembali', [ProgramController::class, 'bukaKembali']);
+    Route::post('/program/arsip', [ProgramController::class, 'arsipkan']);
+    Route::get('/arsip', [ArsipController::class, 'index']);
+    Route::get('/arsip/{program}', [ArsipController::class, 'show']);
     Route::get('/bis', [BisController::class, 'index']);
     Route::post('/bis', [BisController::class, 'store']);
     Route::put('/bis/{bis}', [BisController::class, 'update']);

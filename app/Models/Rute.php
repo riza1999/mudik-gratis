@@ -24,19 +24,26 @@ class Rute extends Model
     public $timestamps = false;
 
     /**
-     * Semua rute berurutan, beserta kuota dan kursi terpakai di program aktif.
+     * Semua rute berurutan, beserta kuota dan kursi terpakai di program aktif, atau di program arsip
+     * (kuotanya diambil dari salinan saat diarsipkan).
      *
      * @return Collection<int, Rute>
      */
-    public static function semua(): Collection
+    public static function semua(?Program $arsip = null): Collection
     {
-        $program = Program::aktif();
+        $program = $arsip ?? Program::aktif();
 
-        return self::query()
+        $daftar = self::query()
             ->orderBy('urutan')
             ->withSum('bis', 'kapasitas')
             ->withCount(['penumpang as kursi_terpakai' => fn (Builder $q) => self::saringKursiTerpakai($q, $program)])
             ->get();
+
+        if ($arsip) {
+            $daftar->each(fn (self $rute) => $rute->bis_sum_kapasitas = $arsip->kuota_arsip[$rute->id] ?? 0);
+        }
+
+        return $daftar;
     }
 
     /**

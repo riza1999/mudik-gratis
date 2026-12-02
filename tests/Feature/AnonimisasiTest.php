@@ -1,0 +1,96 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Program;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\PembagianSampit;
+use Tests\TestCase;
+
+/** Data pribadi dihapus 90 hari setelah keberangkatan (7 Maret 2027 + 90 hari = 5 Juni 2027). */
+class AnonimisasiTest extends TestCase
+{
+    use PembagianSampit;
+
+    private string $kode;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->siapkanPembagianSampit();
+        $this->kode = $this->daftarKeluarga('Keluarga A', 2);
+        $this->terima($this->kode);
+    }
+
+    private function jalankan(string $waktu): void
+    {
+        $this->travelTo($waktu);
+        $this->artisan('program:anonimkan')->assertSuccessful();
+    }
+
+    private function assertDianonimkan(): void
+    {
+        $this->actingAs($this->admin)->get("/admin/pendaftaran/{$this->kode}")->assertOk()
+            ->assertSee('(dihapus)')
+            ->assertDontSee('Keluarga A')
+            ->assertDontSee('6271011505850001')   // NIK
+            ->assertDontSee('6271010101090001')   // nomor KK
+            ->assertDontSee('81234567890')        // WhatsApp
+            ->assertDontSee('wa.me');
+        $this->get("/status/{$this->kode}")->assertOk()->assertDontSee('Keluarga A')->assertSee('41 tahun');
+        $this->assertSame([], Storage::disk('kk')->allFiles());
+    }
+
+    public function test_sebelum_90_hari_data_pribadi_tetap_ada(): void
+    {
+        $this->jalankan('2027-06-04 23:59');
+
+        $this->actingAs($this->admin)->get("/admin/pendaftaran/{$this->kode}")
+            ->assertSee('Keluarga A')->assertSee('6271011505850001');
+        $this->assertCount(1, Storage::disk('kk')->allFiles());
+    }
+
+    public function test_hari_ke_90_program_yang_belum_diarsipkan_diarsipkan_dan_dianonimkan(): void
+    {
+        $url = '/admin/arsip/'.Program::query()->value('id');
+
+        $this->jalankan('2027-06-05 00:30');
+
+        $this->assertDianonimkan();
+        $this->get($url)->assertOk()
+            ->assertSeeInOrder(['Sampit', '1', '0', '1', '0', '0', '2', '9', '7'])
+            ->assertDontSee('Keluarga A');
+        $this->get('/')->assertSee('Belum ada program mudik gratis');
+    }
+
+    public function test_program_yang_sudah_diarsipkan_ikut_dianonimkan(): void
+    {
+        $this->actingAs($this->admin)->post('/admin/program/tutup');
+        $this->post('/admin/program/arsip')->assertSessionHasNoErrors();
+        $this->post('/logout');
+
+        $this->jalankan('2027-06-05 00:30');
+
+        $this->assertDianonimkan();
+    }
+
+    public function test_anonimisasi_tercatat_sekali_di_log_audit(): void
+    {
+        $this->jalankan('2027-06-05 00:30');
+        $this->jalankan('2027-06-06 00:30');
+
+        $isi = (string) $this->actingAs($this->admin)->get('/admin/log?aksi=anonimkan_data')
+            ->assertSee('1 pendaftaran dianonimkan')->getContent();
+        $this->assertSame(1, substr_count($isi, '1 pendaftaran dianonimkan'));
+    }
+
+    public function test_anonimisasi_dijadwalkan_setiap_hari(): void
+    {
+        $jadwal = collect(app(Schedule::class)->events())
+            ->first(fn ($tugas) => str_contains((string) $tugas->command, 'program:anonimkan'));
+
+        $this->assertSame('30 0 * * *', $jadwal?->expression);
+    }
+}

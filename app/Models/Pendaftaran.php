@@ -19,7 +19,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $nomor_kk
  * @property string $nama_pendaftar
  * @property string $nomor_whatsapp
- * @property string $lokasi_file_kk
+ * @property string|null $lokasi_file_kk kosong setelah file dihapus
+ * @property string|null $nomor_bis_arsip
+ * @property-read Program $program
  * @property string|null $alasan_penolakan
  * @property \Illuminate\Support\Carbon $created_at
  * @property \Illuminate\Support\Carbon $diajukan_pada waktu terakhir diajukan (pertama kali atau kirim ulang)
@@ -133,6 +135,16 @@ class Pendaftaran extends Model
         }
 
         return Pembagian::untuk($this->program, $this->rute_id)?->diumumkan() ? $this->bis : null;
+    }
+
+    /** Nomor bis di halaman status; program arsip memakai salinannya, karena bis bisa diubah atau dihapus. */
+    public function nomorBisDiumumkan(): ?string
+    {
+        if ($this->program->diarsipkan()) {
+            return $this->status === StatusPendaftaran::Diterima ? $this->nomor_bis_arsip : null;
+        }
+
+        return $this->bisDiumumkan()?->nomor;
     }
 
     /** @return BelongsTo<Bis, $this> */

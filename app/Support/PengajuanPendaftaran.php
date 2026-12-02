@@ -113,7 +113,9 @@ final class PengajuanPendaftaran
      */
     private static function simpan(Program $program, array $data, ?string $lokasiFileKk, ?Pendaftaran $semula): array
     {
-        Program::query()->lockForUpdate()->findOrFail($program->id);
+        if (Program::query()->lockForUpdate()->findOrFail($program->id)->diarsipkan()) {
+            throw ValidationException::withMessages(['formulir' => 'Pendaftaran sedang tidak dibuka.']);
+        }
         $rute = Rute::query()->lockForUpdate()->findOrFail($data['rute_id']);
 
         if ($semula) {

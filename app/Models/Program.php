@@ -16,6 +16,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon $tanggal_berangkat
  * @property bool $ditutup_manual
  * @property Carbon|null $diarsipkan_pada
+ * @property array<int, int>|null $kuota_arsip rute_id => kuota saat diarsipkan
+ * @property Carbon|null $dianonimkan_pada
  */
 class Program extends Model
 {
@@ -32,6 +34,21 @@ class Program extends Model
     public static function aktif(): ?self
     {
         return self::query()->whereNull('diarsipkan_pada')->first();
+    }
+
+    /** Program arsip hanya-baca dan tanpa file KK. */
+    public function diarsipkan(): bool
+    {
+        return $this->diarsipkan_pada !== null;
+    }
+
+    /**
+     * Dipanggil sebagai langkah pertama transaksi yang mengubah data program: mengunci baris program
+     * (urutan kunci: program, lalu rute) dan menolak kalau pengarsipan sudah mendahului.
+     */
+    public static function kunciBelumDiarsipkan(int $id): void
+    {
+        abort_if(self::query()->lockForUpdate()->findOrFail($id)->diarsipkan(), 404);
     }
 
     /** Buka hanya di antara jadwal buka (termasuk) dan tutup (tidak termasuk), kecuali ditutup manual. */
@@ -79,6 +96,8 @@ class Program extends Model
             'tanggal_berangkat' => 'date',
             'ditutup_manual' => 'boolean',
             'diarsipkan_pada' => 'datetime',
+            'kuota_arsip' => 'array',
+            'dianonimkan_pada' => 'datetime',
         ];
     }
 }

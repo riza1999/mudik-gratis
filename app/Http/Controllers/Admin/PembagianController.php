@@ -60,6 +60,7 @@ class PembagianController extends Controller
         $program = Program::aktif() ?? abort(404);
 
         DB::transaction(function () use ($program, $rute) {
+            Program::kunciBelumDiarsipkan($program->id);
             // Kunci rute seperti saat mendaftar: pendaftaran dan perubahan bis tidak bisa menyalip.
             Rute::query()->lockForUpdate()->findOrFail($rute->id);
 
@@ -106,6 +107,7 @@ class PembagianController extends Controller
         $rute = $pendaftaran->rute;
 
         DB::transaction(function () use ($program, $rute, $pendaftaran, $idBis) {
+            Program::kunciBelumDiarsipkan($program->id);
             Rute::query()->lockForUpdate()->findOrFail($rute->id);
             $pembagian = $this->pastikanAdaPembagian($program, $rute);
 
@@ -143,6 +145,7 @@ class PembagianController extends Controller
         $program = Program::aktif() ?? abort(404);
 
         DB::transaction(function () use ($program, $rute) {
+            Program::kunciBelumDiarsipkan($program->id);
             Rute::query()->lockForUpdate()->findOrFail($rute->id);
             $pembagian = $this->pastikanBisaDiubah($program, $rute);
 

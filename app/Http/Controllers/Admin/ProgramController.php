@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Bis;
 use App\Models\Program;
 use App\Models\Rute;
+use App\Support\ArsipProgram;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -49,6 +50,7 @@ class ProgramController extends Controller
         $program = $this->programAktif();
         $data = $this->validasi($request);
         DB::transaction(function () use ($program, $data) {
+            Program::kunciBelumDiarsipkan($program->id);
             // Kunci semua rute: pembagian, pemindahan, dan perubahan bis tidak bisa menyalip hitung ulang usia.
             Rute::query()->orderBy('id')->lockForUpdate()->get();
             $daftarBis = Bis::query()->with('rute')->get()->filter(fn (Bis $bis) => $bis->sudahDiumumkanKePendaftar($program));
@@ -82,6 +84,7 @@ class ProgramController extends Controller
         }
 
         DB::transaction(function () use ($program) {
+            Program::kunciBelumDiarsipkan($program->id);
             $program->ditutup_manual = true;
             $program->save();
             Audit::catat(AksiAudit::TutupManual, $program->namaDiLog());
@@ -99,6 +102,7 @@ class ProgramController extends Controller
         }
 
         DB::transaction(function () use ($program) {
+            Program::kunciBelumDiarsipkan($program->id);
             $program->ditutup_manual = false;
             $program->save();
             Audit::catat(AksiAudit::BatalkanTutupManual, $program->namaDiLog());
@@ -129,6 +133,19 @@ class ProgramController extends Controller
             throw ValidationException::withMessages(['tanggal_berangkat' => 'Tanggal keberangkatan tidak bisa diubah: '
                 .'bis yang sudah diumumkan akan kelebihan muatan ('.implode('; ', $kelebihan).'). Tambah kapasitas bisnya dulu.']);
         }
+    }
+
+    /** Hanya-baca dan tidak bisa dibatalkan; file KK ikut dihapus. */
+    public function arsipkan(): RedirectResponse
+    {
+        $program = $this->programAktif();
+        if ($program->statusJadwal() === StatusJadwal::Buka) {
+            return back()->withErrors(['program' => 'Pendaftaran masih buka. Tutup dulu sebelum mengarsipkan program.']);
+        }
+
+        ArsipProgram::arsipkan($program);
+
+        return redirect("/admin/arsip/{$program->id}")->with('pesan', 'Program diarsipkan dan file KK dihapus.');
     }
 
     private function programAktif(): Program

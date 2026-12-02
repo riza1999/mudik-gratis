@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Satu-satunya cara mencatat aksi admin dan verifikator ke log audit.
+ * Satu-satunya cara mencatat aksi (pengguna atau tugas terjadwal) ke log audit.
  * Setiap aksi baru wajib memanggil Audit::catat().
  */
 final class Audit

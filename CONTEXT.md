@@ -3,6 +3,8 @@
 ## Istilah
 
 - **Program**: satu periode mudik gratis (nama, jadwal buka/tutup pendaftaran, satu tanggal keberangkatan). Hanya satu program aktif. Program lama diarsipkan hanya-baca tanpa file KK.
+- **Arsip**: admin mengarsipkan program aktif setelah pendaftarannya tidak buka; tidak bisa dibatalkan. Semua file KK program itu dihapus, kuota per rute dan nomor bis yang sudah diumumkan disalin, dan verifikasi serta check-in berhenti. Halaman status tetap bisa dibuka (tanpa QR). Setelah itu admin bisa membuat program baru.
+- **Anonimisasi**: tugas harian, 90 hari setelah tanggal keberangkatan. Nama, NIK, nomor KK, nomor WhatsApp, alasan penolakan (seluruhnya), dan file KK dihapus; usia, status, rute, dan kode pendaftaran tetap, sehingga ringkasan per rute tetap ada. Program yang belum diarsipkan ikut diarsipkan.
 - **Jadwal pendaftaran**: rentang jadwal buka (termasuk) sampai jadwal tutup (tidak termasuk) di program aktif. Statusnya `belum dibuka`, `buka`, atau `ditutup`; formulir hanya bisa dikirim saat `buka`. Berbeda dari status pendaftaran.
 - **Tutup manual**: admin menutup pendaftaran sebelum jadwal tutup. Bisa dibatalkan; setelah itu status kembali mengikuti jadwal.
 - **Rute**: tujuan dari Palangkaraya. Ada empat rute tetap: Pangkalan Bun, Sampit, Buntok, Kuala Kurun.
@@ -44,5 +46,5 @@
 - **Pindai QR**: petugas memindai QR (atau mengetik kode pendaftaran) di halaman bis. Keluarga di bis itu langsung dibuka; kalau terdaftar di bis lain, tampil peringatan dengan nomor bis yang benar. Kamera butuh HTTPS (atau localhost).
 - **Dasbor**: ringkasan per rute untuk admin di program aktif: pendaftar (jumlah pendaftaran, satu per KK), menunggu, diterima, ditolak, dibatalkan, kursi terpakai, kuota, dan kuota tersisa. Di tabel admin, status `menunggu` ditulis singkat "Menunggu".
 - **Tautan WhatsApp**: tombol `wa.me/62...` di detail pendaftaran admin. Hanya membuka percakapan; tidak ada pesan yang terisi atau terkirim otomatis.
-- **Log audit**: catatan setiap aksi admin, verifikator, dan petugas check-in (pengguna, waktu, aksi, objek, ringkasan perubahan), termasuk login semua peran dan pembukaan file KK. Tidak memuat data pribadi. Hanya bisa dibaca admin dan tidak bisa diubah atau dihapus dari aplikasi. Lihat ADR 0003.
+- **Log audit**: catatan setiap aksi admin, verifikator, dan petugas check-in (pengguna, waktu, aksi, objek, ringkasan perubahan), termasuk login semua peran dan pembukaan file KK. Pengarsipan dan anonimisasi oleh tugas terjadwal dicatat tanpa pengguna. Tidak memuat data pribadi. Hanya bisa dibaca admin dan tidak bisa diubah atau dihapus dari aplikasi. Lihat ADR 0003.
 - **Manifest**: daftar penumpang per bis (kode pendaftaran, nama, usia, keterangan balita, NIK disamarkan sebagian), hanya untuk rute yang pembagiannya sudah diumumkan. Admin melihat dan mengunduh per rute atau per bis dalam Excel/PDF; petugas check-in hanya mengunduh PDF per bis. PDF punya kolom hadir dan tanda tangan sebagai cadangan check-in. Pendaftaran yang belum punya bis tidak tercantum. Setiap unduhan tercatat di log audit.

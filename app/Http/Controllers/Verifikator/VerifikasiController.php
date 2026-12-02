@@ -47,6 +47,8 @@ class VerifikasiController extends Controller
 
     public function show(Pendaftaran $pendaftaran): View
     {
+        $this->pastikanBelumDiarsipkan($pendaftaran);
+
         return view('verifikator.pendaftaran', [
             'pendaftaran' => $pendaftaran->load(['rute', 'penumpang']),
             'pilihanAlasan' => AlasanPenolakan::cases(),
@@ -61,11 +63,13 @@ class VerifikasiController extends Controller
     public function koreksiUsia(Request $request, Pendaftaran $pendaftaran, Penumpang $penumpang): RedirectResponse
     {
         abort_unless($penumpang->pendaftaran_id === $pendaftaran->id, 404);
+        $this->pastikanBelumDiarsipkan($pendaftaran);
         $data = $request->validate(['usia' => ['required', 'integer', 'min:0', 'max:120']], [
             'usia.*' => 'Usia koreksi harus angka 0 sampai 120.',
         ]);
 
         DB::transaction(function () use ($pendaftaran, $penumpang, $data) {
+            Program::kunciBelumDiarsipkan($pendaftaran->program_id);
             $rute = Rute::query()->lockForUpdate()->findOrFail($pendaftaran->rute_id);
             // Dibaca ulang setelah kunci: status atau usia bisa berubah oleh verifikator lain.
             $pendaftaran->refresh();
@@ -103,11 +107,15 @@ class VerifikasiController extends Controller
 
     public function terima(Request $request, Pendaftaran $pendaftaran): RedirectResponse
     {
+        $this->pastikanBelumDiarsipkan($pendaftaran);
+
         return $this->putuskan($request, $pendaftaran, StatusPendaftaran::Diterima, null, null);
     }
 
     public function tolak(Request $request, Pendaftaran $pendaftaran): RedirectResponse
     {
+        $this->pastikanBelumDiarsipkan($pendaftaran);
+
         $data = $request->validate([
             'alasan' => ['required', Rule::enum(AlasanPenolakan::class)],
             'catatan' => ['nullable', 'string', 'max:500', 'required_if:alasan,'.AlasanPenolakan::Lainnya->value],
@@ -120,6 +128,12 @@ class VerifikasiController extends Controller
         $alasan = AlasanPenolakan::from($data['alasan']);
 
         return $this->putuskan($request, $pendaftaran, StatusPendaftaran::Ditolak, $alasan->teks($data['catatan'] ?? null), $alasan->teksLog($data['catatan'] ?? null));
+    }
+
+    /** Program arsip hanya-baca, dan verifikator hanya bekerja di program aktif. */
+    private function pastikanBelumDiarsipkan(Pendaftaran $pendaftaran): void
+    {
+        abort_if($pendaftaran->program->diarsipkan(), 404);
     }
 
     /**
@@ -158,6 +172,7 @@ class VerifikasiController extends Controller
     {
         $versi = $request->input('versi');
         $berubah = DB::transaction(function () use ($pendaftaran, $status, $alasanPenolakan, $ringkasanLog, $versi) {
+            Program::kunciBelumDiarsipkan($pendaftaran->program_id);
             $berubah = Pendaftaran::query()
                 ->whereKey($pendaftaran->getKey())
                 ->where('status', StatusPendaftaran::Menunggu)

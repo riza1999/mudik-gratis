@@ -29,6 +29,6 @@ class StatusController extends Controller
             return response()->view('pendaftaran.cari', ['tidakDitemukan' => true], 404);
         }
 
-        return view('pendaftaran.status', ['pendaftaran' => $pendaftaran, 'bis' => $pendaftaran->bisDiumumkan()]);
+        return view('pendaftaran.status', ['pendaftaran' => $pendaftaran, 'nomorBis' => $pendaftaran->nomorBisDiumumkan()]);
     }
 }

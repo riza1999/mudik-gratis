@@ -88,7 +88,10 @@ class CheckinController extends Controller
         $bis = $this->bisCheckin($pendaftaran);
         $data = $request->validate(['kehadiran' => ['required', Rule::enum(Kehadiran::class)]]);
 
-        DB::transaction(fn () => $this->catatKehadiran($pendaftaran, $penumpang, Kehadiran::from($data['kehadiran'])));
+        DB::transaction(function () use ($pendaftaran, $penumpang, $data) {
+            Program::kunciBelumDiarsipkan($pendaftaran->program_id);
+            $this->catatKehadiran($pendaftaran, $penumpang, Kehadiran::from($data['kehadiran']));
+        });
 
         return $this->kembali($request, $bis, $pendaftaran);
     }
@@ -98,6 +101,7 @@ class CheckinController extends Controller
         abort_unless($this->bisCheckin($pendaftaran)->is($bis), 404);
 
         DB::transaction(function () use ($pendaftaran) {
+            Program::kunciBelumDiarsipkan($pendaftaran->program_id);
             foreach ($pendaftaran->penumpang as $penumpang) {
                 $this->catatKehadiran($pendaftaran, $penumpang, Kehadiran::Hadir);
             }

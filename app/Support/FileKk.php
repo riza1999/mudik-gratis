@@ -21,6 +21,11 @@ final class FileKk
         return $lokasi;
     }
 
+    public static function ada(string $lokasi): bool
+    {
+        return Storage::disk('kk')->exists($lokasi);
+    }
+
     public static function baca(string $lokasi): string
     {
         return Crypt::decryptString((string) Storage::disk('kk')->get($lokasi));
