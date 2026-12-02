@@ -19,7 +19,7 @@
                     <table class="tabel-kartu">
                         <thead><tr><th>Nomor dan kapasitas</th><th>Hapus</th></tr></thead>
                         <tbody>
-                        @foreach ($rute->bis as $bis)
+                        @foreach ($rute->bis->sortBy('nomor', SORT_NATURAL) as $bis)
                             <tr>
                                 <td class="aksi" data-label="Bis">
                                     <form method="post" action="/admin/bis/{{ $bis->id }}">

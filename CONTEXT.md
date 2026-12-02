@@ -29,7 +29,10 @@
 - **Pembatalan**: pendaftar membatalkan pendaftaran menunggu, ditolak, atau diterima dari halaman status, selama pendaftaran buka. Kursinya kembali ke kuota. Pendaftaran yang dibatalkan tidak bisa dikirim ulang, tetapi nomor KK-nya boleh mendaftar lagi.
 - **Alasan penolakan**: satu alasan standar (mis. file KK tidak terbaca) ditambah keterangan bebas dari verifikator; wajib ada keterangan kalau memilih "Lainnya". Tampil apa adanya di halaman status.
 - **Usia koreksi**: usia yang ditetapkan verifikator kalau hasil hitung NIK salah. Kalau ada, menggantikan usia hasil hitung untuk balita, kursi terpakai, dan tampilan, dan tidak ikut dihitung ulang saat tanggal keberangkatan berubah. Koreksi yang membuat balita memakai kursi ditolak kalau rute penuh.
-- **Pembagian**: penempatan pendaftaran yang diterima ke bis. Dibuat admin, bisa diulang dan diubah manual sebelum **diumumkan**.
+- **Pembagian**: penempatan pendaftaran yang diterima ke bis, satu per rute per program. Dibuat admin sebagai **draf**, bisa **dibuat ulang** (menggantikan penempatan sebelumnya) dan diubah manual sebelum **diumumkan**. Tidak bisa dibuat selama masih ada pendaftaran menunggu di rute itu.
+  - Urutan: kursi terpakai terbesar dulu; ukuran sama menurut **waktu daftar** (waktu pertama mendaftar, tidak bergeser karena kirim ulang). Bis diisi menurut nomor alami (S-2 sebelum S-10); pendaftaran masuk ke bis pertama yang sisa kursinya cukup. Satu pendaftaran tidak pernah dipecah.
+  - **Tidak muat**: pendaftaran diterima yang tidak mendapat bis karena sisa kursi terpecah. Pendaftaran yang diterima setelah draf dibuat juga belum punya bis sampai draf dibuat ulang.
+  - Draf bisa basi kalau bis atau kursi terpakai berubah setelahnya; bis yang kelebihan muatan diberi peringatan. Pendaftaran yang dibatalkan dikeluarkan dari bisnya.
 - **Umumkan**: mengunci pembagian dan menampilkan nomor bis di halaman status.
 - **Petugas check-in**: menandai penumpang `hadir` atau `tidak hadir` pada hari keberangkatan.
 - **Dasbor**: ringkasan per rute untuk admin di program aktif: pendaftar (jumlah pendaftaran, satu per KK), menunggu, diterima, ditolak, dibatalkan, kursi terpakai, kuota, dan kuota tersisa. Di tabel admin, status `menunggu` ditulis singkat "Menunggu".

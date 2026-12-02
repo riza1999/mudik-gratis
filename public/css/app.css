@@ -83,3 +83,5 @@ textarea { font: inherit; padding: .6rem; border: 1px solid #c4c9d2; border-radi
     .dasbor tr { display: grid; grid-template-columns: 1fr 1fr; }
     .dasbor th[scope="row"] { grid-column: 1 / -1; padding: .5rem .75rem 0; font-size: 1.05rem; }
 }
+.tidak-muat { border-color: #f3c4bf; background: #fff8f7; }
+button:disabled { opacity: .5; cursor: not-allowed; }

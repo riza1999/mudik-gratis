@@ -24,6 +24,7 @@ enum AksiAudit: string
     case Tolak = 'tolak';
     case KoreksiUsia = 'koreksi_usia';
     case BukaFileKk = 'buka_file_kk';
+    case BuatPembagian = 'buat_pembagian';
 
     public function label(): string
     {
@@ -44,6 +45,7 @@ enum AksiAudit: string
             self::Tolak => 'Tolak pendaftaran',
             self::KoreksiUsia => 'Koreksi usia',
             self::BukaFileKk => 'Buka file KK',
+            self::BuatPembagian => 'Buat pembagian',
         };
     }
 }

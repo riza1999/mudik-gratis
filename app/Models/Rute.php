@@ -101,6 +101,16 @@ class Rute extends Model
         return $this->sisaKuota() === 0;
     }
 
+    /**
+     * Bis rute ini dalam urutan nomor alami (S-2 sebelum S-10); urutan pengisian pembagian.
+     *
+     * @return Collection<int, Bis>
+     */
+    public function bisBerurutan(): Collection
+    {
+        return $this->bis()->get()->sortBy('nomor', SORT_NATURAL)->values();
+    }
+
     /** @return HasMany<Bis, $this> */
     public function bis(): HasMany
     {

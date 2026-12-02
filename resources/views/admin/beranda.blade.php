@@ -6,6 +6,7 @@
         <a href="/admin/program">Program dan jadwal</a>
         <a href="/admin/bis">Bis dan kuota</a>
         <a href="/admin/pendaftaran">Pendaftaran</a>
+        <a href="/admin/pembagian">Pembagian bis</a>
         <a href="/admin/log">Log audit</a>
         <a href="/admin/akun">Akun verifikator dan petugas check-in</a>
     </nav>

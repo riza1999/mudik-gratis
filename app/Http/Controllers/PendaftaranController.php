@@ -84,7 +84,7 @@ class PendaftaranController extends Controller
         $berubah = Pendaftaran::query()
             ->whereKey($pendaftaran->getKey())
             ->whereIn('status', StatusPendaftaran::bisaDibatalkan())
-            ->update(['status' => StatusPendaftaran::Dibatalkan, 'updated_at' => now()]);
+            ->update(['status' => StatusPendaftaran::Dibatalkan, 'bis_id' => null, 'updated_at' => now()]);
         if ($berubah === 0) {
             return back()->withErrors(['pendaftaran' => 'Pendaftaran ini sudah dibatalkan.']);
         }

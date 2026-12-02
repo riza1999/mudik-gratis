@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property int $program_id
  * @property int $rute_id
+ * @property int|null $bis_id
  * @property string $kode
  * @property StatusPendaftaran $status
  * @property string $nomor_kk
@@ -100,6 +101,12 @@ class Pendaftaran extends Model
     public function namaDiLog(): string
     {
         return "Pendaftaran {$this->kode}";
+    }
+
+    /** Kursi terpakai: penumpang dikurangi balita (menurut usia berlaku). */
+    public function kursiTerpakai(): int
+    {
+        return $this->penumpang->reject(fn (Penumpang $p) => $p->balita())->count();
     }
 
     /** Pendaftaran menunggu dan diterima memakai kuota rute. */
