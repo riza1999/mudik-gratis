@@ -20,6 +20,16 @@ enum StatusPendaftaran: string
     }
 
     /**
+     * Status yang masih bisa dibatalkan pendaftar.
+     *
+     * @return list<self>
+     */
+    public static function bisaDibatalkan(): array
+    {
+        return [self::Menunggu, self::Ditolak, self::Diterima];
+    }
+
+    /**
      * Status yang memakai kuota rute.
      *
      * @return list<self>

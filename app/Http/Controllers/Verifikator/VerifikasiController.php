@@ -32,7 +32,7 @@ class VerifikasiController extends Controller
             ->with('penumpang')
             ->where('program_id', Program::aktif()?->id)
             ->where('status', StatusPendaftaran::Menunggu)
-            ->orderBy('created_at')
+            ->orderBy('diajukan_pada')
             ->orderBy('id')
             ->get()
             ->groupBy('rute_id');
@@ -84,9 +84,9 @@ class VerifikasiController extends Controller
             ->with('pesan', "Usia {$penumpang->nama} dikoreksi menjadi {$data['usia']} tahun.");
     }
 
-    public function terima(Pendaftaran $pendaftaran): RedirectResponse
+    public function terima(Request $request, Pendaftaran $pendaftaran): RedirectResponse
     {
-        return $this->putuskan($pendaftaran, StatusPendaftaran::Diterima, null);
+        return $this->putuskan($request, $pendaftaran, StatusPendaftaran::Diterima, null);
     }
 
     public function tolak(Request $request, Pendaftaran $pendaftaran): RedirectResponse
@@ -102,7 +102,7 @@ class VerifikasiController extends Controller
 
         $teks = AlasanPenolakan::from($data['alasan'])->teks($data['catatan'] ?? null);
 
-        return $this->putuskan($pendaftaran, StatusPendaftaran::Ditolak, $teks);
+        return $this->putuskan($request, $pendaftaran, StatusPendaftaran::Ditolak, $teks);
     }
 
     /**
@@ -134,18 +134,24 @@ class VerifikasiController extends Controller
     /**
      * Status hanya diubah kalau masih menunggu, dalam satu UPDATE bersyarat, supaya dua
      * verifikator tidak bisa memutuskan pendaftaran yang sama dengan hasil bertentangan.
+     * Formulir keputusan membawa versi data yang dilihat verifikator; kalau pendaftaran sudah
+     * dikirim ulang sejak halaman dibuka, keputusan ditolak.
      */
-    private function putuskan(Pendaftaran $pendaftaran, StatusPendaftaran $status, ?string $alasanPenolakan): RedirectResponse
+    private function putuskan(Request $request, Pendaftaran $pendaftaran, StatusPendaftaran $status, ?string $alasanPenolakan): RedirectResponse
     {
+        $versi = $request->input('versi');
         $berubah = Pendaftaran::query()
             ->whereKey($pendaftaran->getKey())
             ->where('status', StatusPendaftaran::Menunggu)
+            ->when(is_string($versi), fn ($q) => $q->where('diajukan_pada', $versi))
             ->update(['status' => $status, 'alasan_penolakan' => $alasanPenolakan, 'updated_at' => now()]);
 
         if ($berubah === 0) {
             $pendaftaran->refresh();
 
-            return back()->withErrors(['pendaftaran' => "Status pendaftaran ini sudah berubah menjadi {$pendaftaran->status->label()}. Muat ulang halaman sebelum memutuskan."]);
+            return back()->withErrors(['pendaftaran' => $pendaftaran->status === StatusPendaftaran::Menunggu
+                ? 'Pendaftaran ini sudah dikirim ulang dengan data baru. Muat ulang halaman sebelum memutuskan.'
+                : "Status pendaftaran ini sudah berubah menjadi {$pendaftaran->status->label()}. Muat ulang halaman sebelum memutuskan."]);
         }
 
         return redirect('/verifikator')->with('pesan', "Pendaftaran {$pendaftaran->kode} {$status->label()}.");

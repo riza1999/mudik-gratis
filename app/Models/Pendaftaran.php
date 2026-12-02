@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $lokasi_file_kk
  * @property string|null $alasan_penolakan
  * @property \Illuminate\Support\Carbon $created_at
+ * @property \Illuminate\Support\Carbon $diajukan_pada waktu terakhir diajukan (pertama kali atau kirim ulang)
  * @property-read Rute $rute
  * @property-read Collection<int, Penumpang> $penumpang
  */
@@ -33,13 +34,41 @@ class Pendaftaran extends Model
 
     protected $fillable = [
         'program_id', 'rute_id', 'kode', 'status', 'nomor_kk', 'nama_pendaftar',
-        'nomor_whatsapp', 'lokasi_file_kk',
+        'nomor_whatsapp', 'lokasi_file_kk', 'alasan_penolakan', 'diajukan_pada',
     ];
 
-    /** Kode pendaftaran dipakai di URL halaman petugas, bukan id. */
-    public function getRouteKeyName(): string
+    public const HANYA_DITOLAK_BISA_DIKIRIM_ULANG = 'Hanya pendaftaran yang ditolak yang bisa diperbaiki dan dikirim ulang.';
+
+    /** Kirim ulang: hanya pendaftaran ditolak, selama pendaftaran programnya buka. */
+    public function bisaDikirimUlang(): bool
     {
-        return 'kode';
+        return $this->status === StatusPendaftaran::Ditolak && $this->programnyaBuka();
+    }
+
+    /** Pembatalan: menunggu, ditolak, atau diterima, selama pendaftaran programnya buka. */
+    public function bisaDibatalkan(): bool
+    {
+        return in_array($this->status, StatusPendaftaran::bisaDibatalkan(), true) && $this->programnyaBuka();
+    }
+
+    public function programnyaBuka(): bool
+    {
+        return Program::yangMenerimaPendaftaran()?->id === $this->program_id;
+    }
+
+    /**
+     * Penanda versi data untuk formulir keputusan verifikator: berubah setiap kali pendaftaran
+     * diajukan (pertama kali atau kirim ulang).
+     */
+    public function versi(): string
+    {
+        return (string) $this->getRawOriginal('diajukan_pada');
+    }
+
+    /** Nomor WhatsApp dalam bentuk yang biasa diketik pendaftar (08...). */
+    public function nomorWhatsappLokal(): string
+    {
+        return '0'.substr($this->nomor_whatsapp, 2);
     }
 
     /** Pendaftaran menunggu dan diterima memakai kuota rute. */
@@ -69,6 +98,6 @@ class Pendaftaran extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['status' => StatusPendaftaran::class];
+        return ['status' => StatusPendaftaran::class, 'diajukan_pada' => 'datetime'];
     }
 }

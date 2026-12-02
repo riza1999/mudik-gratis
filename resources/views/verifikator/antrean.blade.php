@@ -15,7 +15,7 @@
                     @foreach ($antrean as $pendaftaran)
                         <li>
                             <a href="/verifikator/pendaftaran/{{ $pendaftaran->kode }}">{{ $pendaftaran->nama_pendaftar }}</a>
-                            <small>{{ $pendaftaran->kode }} · {{ $pendaftaran->penumpang->count() }} penumpang · masuk {{ $pendaftaran->created_at->translatedFormat('j M H.i') }}</small>
+                            <small>{{ $pendaftaran->kode }} · {{ $pendaftaran->penumpang->count() }} penumpang · diajukan {{ $pendaftaran->diajukan_pada->translatedFormat('j M H.i') }}</small>
                         </li>
                     @endforeach
                 </ol>

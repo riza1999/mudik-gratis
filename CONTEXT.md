@@ -24,7 +24,9 @@
 - **Akun**: login milik satu orang dengan satu peran. Admin membuat, menonaktifkan, dan mengganti kata sandi akun verifikator dan petugas check-in. Akun admin pertama dibuat dengan perintah `admin:buat`.
 - **Admin**: mengatur program, bis, akun, dan pembagian.
 - **Verifikator**: memeriksa KK dan memutuskan terima atau tolak (alasan wajib), dan boleh mengoreksi usia penumpang.
-- **Antrean**: pendaftaran berstatus menunggu di program aktif, per rute, dari yang paling lama masuk.
+- **Antrean**: pendaftaran berstatus menunggu di program aktif, per rute, dari yang paling lama **diajukan** (pertama kali atau kirim ulang terakhir; kirim ulang masuk ke belakang).
+- **Kirim ulang**: pendaftar memperbaiki pendaftaran yang ditolak (data, penumpang, rute, file KK) dari halaman status, selama pendaftaran buka. Status kembali menunggu, kuota dan aturan satu KK dicek lagi, dan usia koreksi lama hilang karena penumpang diganti. Nomor KK, NIK, dan WhatsApp harus diketik ulang; yang lama hanya ditampilkan tersamar.
+- **Pembatalan**: pendaftar membatalkan pendaftaran menunggu, ditolak, atau diterima dari halaman status, selama pendaftaran buka. Kursinya kembali ke kuota. Pendaftaran yang dibatalkan tidak bisa dikirim ulang, tetapi nomor KK-nya boleh mendaftar lagi.
 - **Alasan penolakan**: satu alasan standar (mis. file KK tidak terbaca) ditambah keterangan bebas dari verifikator; wajib ada keterangan kalau memilih "Lainnya". Tampil apa adanya di halaman status.
 - **Usia koreksi**: usia yang ditetapkan verifikator kalau hasil hitung NIK salah. Kalau ada, menggantikan usia hasil hitung untuk balita, kursi terpakai, dan tampilan, dan tidak ikut dihitung ulang saat tanggal keberangkatan berubah. Koreksi yang membuat balita memakai kursi ditolak kalau rute penuh.
 - **Pembagian**: penempatan pendaftaran yang diterima ke bis. Dibuat admin, bisa diulang dan diubah manual sebelum **diumumkan**.

@@ -55,11 +55,13 @@
                 <h2>Keputusan</h2>
                 <form method="post" action="/verifikator/pendaftaran/{{ $pendaftaran->kode }}/terima">
                     @csrf
+                    <input type="hidden" name="versi" value="{{ $pendaftaran->versi() }}">
                     <button type="submit">Terima</button>
                 </form>
 
                 <form method="post" action="/verifikator/pendaftaran/{{ $pendaftaran->kode }}/tolak" class="formulir">
                     @csrf
+                    <input type="hidden" name="versi" value="{{ $pendaftaran->versi() }}">
                     <label>Alasan penolakan
                         <select name="alasan" required>
                             <option value="">Pilih alasan</option>

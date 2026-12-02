@@ -31,4 +31,19 @@
             </ol>
         </dd>
     </dl>
+
+    @error('pendaftaran') <p class="status status-tutup" role="alert">{{ $message }}</p> @enderror
+
+    @if ($pendaftaran->bisaDikirimUlang())
+        <p><a class="tombol" href="/status/{{ $pendaftaran->kode }}/kirim-ulang">Perbaiki dan kirim ulang</a></p>
+    @endif
+
+    @if ($pendaftaran->bisaDibatalkan())
+        <form method="post" action="/status/{{ $pendaftaran->kode }}/batal" class="batal"
+              onsubmit="return confirm('Batalkan pendaftaran ini? Kursi Anda dikembalikan ke kuota dan pendaftaran ini tidak bisa dikirim ulang.')">
+            @csrf
+            <button type="submit" class="bahaya">Batalkan pendaftaran</button>
+            <p class="kecil">Pendaftaran yang dibatalkan tidak bisa dikirim ulang. Nomor KK yang sama boleh mendaftar lagi selama pendaftaran buka.</p>
+        </form>
+    @endif
 @endsection

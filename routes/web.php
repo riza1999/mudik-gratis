@@ -16,6 +16,9 @@ Route::get('/daftar', [PendaftaranController::class, 'create']);
 Route::post('/daftar', [PendaftaranController::class, 'store']);
 Route::get('/status', [StatusController::class, 'cari']);
 Route::get('/status/{kode}', [StatusController::class, 'show']);
+Route::get('/status/{pendaftaran}/kirim-ulang', [PendaftaranController::class, 'edit']);
+Route::put('/status/{pendaftaran}', [PendaftaranController::class, 'update']);
+Route::post('/status/{pendaftaran}/batal', [PendaftaranController::class, 'batal']);
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
