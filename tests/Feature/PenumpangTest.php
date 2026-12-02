@@ -97,7 +97,7 @@ class PenumpangTest extends TestCase
     {
         $this->daftar(['penumpang' => [self::AYAH, self::IBU, self::BALITA]])->assertSessionHasNoErrors();
 
-        $this->get('/')->assertSeeInOrder(['Sampit', '38 kursi', 'Buntok']);
+        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi kosong, 2 orang menunggu verifikasi', 'Buntok']);
     }
 
     public function test_penumpang_tepat_2_tahun_bukan_balita_dan_memakai_kursi(): void
@@ -105,7 +105,7 @@ class PenumpangTest extends TestCase
         $kode = $this->kodeDari($this->daftar(['penumpang' => [self::IBU, self::TEPAT_DUA_TAHUN]]));
 
         $this->get("/status/{$kode}")->assertSeeInOrder(['Ayu Santoso', '2 tahun'])->assertDontSee('balita, tidak memakai kursi');
-        $this->get('/')->assertSeeInOrder(['Sampit', '38 kursi', 'Buntok']);
+        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi kosong, 2 orang menunggu verifikasi', 'Buntok']);
     }
 
     public function test_usia_dihitung_ulang_saat_admin_mengubah_tanggal_keberangkatan(): void
@@ -121,7 +121,7 @@ class PenumpangTest extends TestCase
         $this->post('/logout');
 
         $this->get("/status/{$kode}")->assertSeeInOrder(['Ayu Santoso', '1 tahun', 'balita, tidak memakai kursi']);
-        $this->get('/')->assertSeeInOrder(['Sampit', '39 kursi', 'Buntok']);
+        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi kosong, 1 orang menunggu verifikasi', 'Buntok']);
     }
 
     public function test_isian_penumpang_yang_dirusak_ditolak_tanpa_galat_server(): void

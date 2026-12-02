@@ -80,7 +80,7 @@ class KirimUlangTest extends TestCase
             ->assertSee('Kirim ulang');
     }
 
-    public function test_kode_huruf_kecil_bisa_dipakai_untuk_kirim_ulang_dan_batal(): void
+    public function test_kode_huruf_kecil_bisa_dipakai_untuk_kirim_ulang(): void
     {
         $kode = $this->daftarLaluDitolak();
 
@@ -117,7 +117,7 @@ class KirimUlangTest extends TestCase
             ->assertDontSee('Nama di KK berbeda.')
             ->assertSee('Palangkaraya → Buntok')
             ->assertSeeInOrder(['Siti Aminah', '36 tahun', 'Rani Santoso', '8 tahun']);
-        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi', 'Buntok', '28 kursi']);
+        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi kosong', 'Buntok', '30 kursi kosong, 2 orang menunggu verifikasi']);
     }
 
     public function test_kirim_ulang_masuk_antrean_verifikator_lagi_di_belakang(): void

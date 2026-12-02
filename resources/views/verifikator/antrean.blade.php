@@ -7,7 +7,7 @@
     @foreach ($daftarRute as $rute)
         @php($antrean = $menungguPerRute->get($rute->id, collect()))
         <section class="kartu">
-            <h3>Palangkaraya → {{ $rute->nama }} <small>({{ $antrean->count() }} menunggu)</small></h3>
+            <h3>Palangkaraya → {{ $rute->nama }} <small>({{ $antrean->count() }} menunggu, sisa kuota {{ $rute->sisaKuota() }} kursi)</small></h3>
             @if ($antrean->isEmpty())
                 <p class="kecil">Tidak ada pendaftaran yang menunggu.</p>
             @else

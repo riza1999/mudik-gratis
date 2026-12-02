@@ -26,10 +26,10 @@ class KapasitasBisTest extends TestCase
         // 14 keluarga dari satu alamat IP: batas pengiriman bukan urusan tes ini.
         $this->withoutMiddleware(ThrottleRequests::class);
         for ($kk = 1; $kk <= 14; $kk++) {
-            $this->daftar([
+            $this->diterimaVerifikator($this->kodeDari($this->daftar([
                 'nomor_kk' => sprintf('62710101010900%02d', $kk),
                 'penumpang' => [$dewasa, $dewasa, $dewasa],
-            ])->assertSessionHasNoErrors();
+            ])));
         }
         $this->get('/')->assertSeeInOrder(['Sampit', '3 kursi']);
     }

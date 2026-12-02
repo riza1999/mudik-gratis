@@ -117,7 +117,7 @@ final class PengajuanPendaftaran
         $rute = Rute::query()->lockForUpdate()->findOrFail($data['rute_id']);
 
         if ($semula) {
-            // Baris pendaftaran ikut dikunci supaya pembatalan atau keputusan verifikator
+            // Baris pendaftaran ikut dikunci supaya keputusan verifikator
             // yang berjalan bersamaan tidak tertimpa oleh kirim ulang ini.
             $semula = Pendaftaran::query()->lockForUpdate()->findOrFail($semula->id);
             if ($semula->status !== StatusPendaftaran::Ditolak) {
@@ -129,7 +129,7 @@ final class PengajuanPendaftaran
         $kkSudahAktif = Pendaftaran::query()
             ->where('program_id', $program->id)
             ->where('nomor_kk', $data['nomor_kk'])
-            ->whereIn('status', StatusPendaftaran::memakaiKuota())
+            ->whereIn('status', StatusPendaftaran::aktif())
             ->exists();
         if ($kkSudahAktif) {
             throw ValidationException::withMessages(['nomor_kk' => 'Nomor KK ini sudah punya pendaftaran yang menunggu atau diterima. Cek statusnya dengan kode pendaftaran Anda.']);

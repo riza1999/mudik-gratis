@@ -32,7 +32,6 @@ Route::middleware('throttle:status')->group(function () {
 Route::middleware('throttle:pengiriman')->group(function () {
     Route::post('/daftar', [PendaftaranController::class, 'store']);
     Route::put('/status/{pendaftaran}', [PendaftaranController::class, 'update']);
-    Route::post('/status/{pendaftaran}/batal', [PendaftaranController::class, 'batal']);
 });
 
 Route::middleware('guest')->group(function () {

@@ -35,6 +35,7 @@ class ManifestTest extends TestCase
         }
         $this->actingAs($this->admin)->post($this->urlRute())->assertSessionHasNoErrors();
         if ($umumkan) {
+            $this->tutupPendaftaran();
             $this->post($this->urlRute().'/umumkan')->assertSessionHasNoErrors();
         }
     }
@@ -93,6 +94,7 @@ class ManifestTest extends TestCase
     {
         $this->terima($this->daftarKeluarga('=1+1', 1));
         $this->actingAs($this->admin)->post($this->urlRute());
+        $this->tutupPendaftaran();
         $this->post($this->urlRute().'/umumkan')->assertSessionHasNoErrors();
 
         $baris = $this->bacaExcel($this->get($this->urlManifest().'/xlsx'));

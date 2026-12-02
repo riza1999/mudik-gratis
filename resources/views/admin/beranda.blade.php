@@ -13,7 +13,7 @@
     </nav>
 
     <h2>Dasbor per rute</h2>
-    <p class="kecil">Pendaftar dan kolom status menghitung pendaftaran (satu per KK). Kursi terpakai menghitung penumpang bukan balita dari pendaftaran menunggu dan diterima.</p>
+    <p class="kecil">Pendaftar dan kolom status menghitung pendaftaran (satu per KK). Kursi terpakai menghitung penumpang bukan balita dari pendaftaran diterima.</p>
     @if ($program)
         <p class="kecil">{{ $program->nama }} · jadwal pendaftaran {{ $program->statusJadwal()->label() }}{{ $program->ditutup_manual ? ' (tutup manual)' : '' }}</p>
     @else

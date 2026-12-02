@@ -50,12 +50,6 @@ class Pendaftaran extends Model
         return $this->status === StatusPendaftaran::Ditolak && $this->programnyaBuka();
     }
 
-    /** Pembatalan: menunggu, ditolak, atau diterima, selama pendaftaran programnya buka. */
-    public function bisaDibatalkan(): bool
-    {
-        return in_array($this->status, StatusPendaftaran::bisaDibatalkan(), true) && $this->programnyaBuka();
-    }
-
     public function programnyaBuka(): bool
     {
         return Program::yangMenerimaPendaftaran()?->id === $this->program_id;
@@ -112,10 +106,10 @@ class Pendaftaran extends Model
         return $this->penumpang->reject(fn (Penumpang $p) => $p->balita())->count();
     }
 
-    /** Pendaftaran menunggu dan diterima memakai kuota rute. */
-    public function memakaiKuota(): bool
+    /** Menunggu atau diterima (lihat StatusPendaftaran::aktif). */
+    public function aktif(): bool
     {
-        return in_array($this->status, StatusPendaftaran::memakaiKuota(), true);
+        return in_array($this->status, StatusPendaftaran::aktif(), true);
     }
 
     /** @return BelongsTo<Program, $this> */

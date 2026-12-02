@@ -39,6 +39,7 @@ class KoreksiUsiaTest extends TestCase
     public function test_koreksi_usia_balita_menjadi_bukan_balita_memakai_kursi(): void
     {
         $kode = $this->kodeDari($this->daftar(['penumpang' => [self::DEWASA, self::BALITA]]));
+        $this->diterimaVerifikator($kode);
         $this->get('/')->assertSeeInOrder(['Sampit', '39 kursi']);
 
         $this->actingAs($this->verifikator)->post($this->urlKoreksi($kode, 'Dimas Santoso'), ['usia' => 5])
@@ -78,7 +79,9 @@ class KoreksiUsiaTest extends TestCase
             ->put('/admin/bis/'.Bis::where('nomor', 'S-01')->value('id'), ['nomor' => 'S-01', 'kapasitas' => 2]);
         $this->post('/logout');
         $kode = $this->kodeDari($this->daftar(['penumpang' => [self::DEWASA, self::BALITA]]));
-        $this->daftar(['nomor_kk' => '6271010101090002', 'penumpang' => [self::DEWASA]])->assertSessionHasNoErrors();
+        $lain = $this->kodeDari($this->daftar(['nomor_kk' => '6271010101090002', 'penumpang' => [self::DEWASA]]));
+        $this->diterimaVerifikator($kode);
+        $this->diterimaVerifikator($lain);
 
         $this->actingAs($this->verifikator)->post($this->urlKoreksi($kode, 'Dimas Santoso'), ['usia' => 5])
             ->assertSessionHasErrors(['usia' => 'Koreksi ini membuat Dimas Santoso memakai kursi, tetapi rute Sampit sudah penuh.']);

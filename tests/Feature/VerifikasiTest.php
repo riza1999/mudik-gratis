@@ -117,15 +117,15 @@ class VerifikasiTest extends TestCase
             ->assertSee('Foto KK terpotong di bagian bawah.');
     }
 
-    public function test_pendaftaran_ditolak_mengembalikan_kursi_ke_kuota(): void
+    public function test_pendaftaran_ditolak_keluar_dari_hitungan_menunggu(): void
     {
         $kode = $this->kodeDari($this->daftar());
-        $this->get('/')->assertSeeInOrder(['Sampit', '39 kursi']);
+        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi kosong, 1 orang menunggu verifikasi']);
 
         $this->actingAs($this->verifikator)->post("/verifikator/pendaftaran/{$kode}/tolak", ['alasan' => 'data_tidak_sesuai_kk']);
         $this->post('/logout');
 
-        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi']);
+        $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi kosong'])->assertDontSee('menunggu verifikasi');
     }
 
     public function test_penolakan_tanpa_alasan_ditolak(): void

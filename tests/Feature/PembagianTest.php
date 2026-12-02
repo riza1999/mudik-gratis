@@ -130,18 +130,4 @@ class PembagianTest extends TestCase
         $this->actingAs($this->admin)->get($this->urlRute())
             ->assertSeeInOrder(['Tidak muat atau belum ditempatkan', 'Keluarga Baru']);
     }
-
-    public function test_pendaftaran_yang_dibatalkan_keluar_dari_bis(): void
-    {
-        $kode = $this->daftarKeluarga('Keluarga A', 2);
-        $this->terima($kode);
-        $this->actingAs($this->admin)->post($this->urlRute());
-        $this->post('/logout');
-
-        $this->post("/status/{$kode}/batal")->assertSessionHasNoErrors();
-
-        $this->actingAs($this->admin)->get($this->urlRute())
-            ->assertSeeInOrder(['Bis S-01', 'terisi 0 dari 5 kursi'])
-            ->assertDontSee('Keluarga A');
-    }
 }

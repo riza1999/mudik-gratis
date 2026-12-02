@@ -56,12 +56,14 @@ class PendaftaranAdminTest extends TestCase
         $this->post('/logout');
         $kodeA = $this->kodeDari($this->daftar(['nomor_kk' => '6271010101090001', 'nama_pendaftar' => 'Pendaftar Sampit']));
         $this->daftar(['nomor_kk' => '6271010101090002', 'nama_pendaftar' => 'Pendaftar Buntok', 'rute_id' => $this->idRute('Buntok')]);
-        $this->post("/status/{$kodeA}/batal");
+        $this->actingAs(User::factory()->peran(Peran::Verifikator)->create())
+            ->post("/verifikator/pendaftaran/{$kodeA}/tolak", ['alasan' => 'kk_tidak_terbaca'])
+            ->assertSessionHasNoErrors();
 
         $this->actingAs($this->admin);
-        $this->get('/admin')->assertSee('/admin/pendaftaran?rute='.$this->idRute('Sampit').'&amp;status=dibatalkan', false);
+        $this->get('/admin')->assertSee('/admin/pendaftaran?rute='.$this->idRute('Sampit').'&amp;status=ditolak', false);
 
-        $this->get('/admin/pendaftaran?rute='.$this->idRute('Sampit').'&status=dibatalkan')
+        $this->get('/admin/pendaftaran?rute='.$this->idRute('Sampit').'&status=ditolak')
             ->assertSee('Pendaftar Sampit')
             ->assertSee("/admin/pendaftaran/{$kodeA}", false)
             ->assertDontSee('Pendaftar Buntok');

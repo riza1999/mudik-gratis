@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
  * @property string $nama
  * @property int|null $bis_sum_kapasitas
  * @property int|null $kursi_terpakai
+ * @property int|null $orang_menunggu
  * @property-read Collection<int, Bis> $bis
  */
 class Rute extends Model
@@ -24,7 +25,7 @@ class Rute extends Model
     public $timestamps = false;
 
     /**
-     * Semua rute berurutan, beserta kuota dan kursi terpakai di program aktif, atau di program arsip
+     * Semua rute berurutan, beserta kuota, kursi terpakai, dan orang menunggu di program aktif, atau di program arsip
      * (kuotanya diambil dari salinan saat diarsipkan).
      *
      * @return Collection<int, Rute>
@@ -36,7 +37,10 @@ class Rute extends Model
         $daftar = self::query()
             ->orderBy('urutan')
             ->withSum('bis', 'kapasitas')
-            ->withCount(['penumpang as kursi_terpakai' => fn (Builder $q) => self::saringKursiTerpakai($q, $program)])
+            ->withCount([
+                'penumpang as kursi_terpakai' => fn (Builder $q) => self::saringBerkursi($q, $program, StatusPendaftaran::Diterima),
+                'penumpang as orang_menunggu' => fn (Builder $q) => self::saringBerkursi($q, $program, StatusPendaftaran::Menunggu),
+            ])
             ->get();
 
         if ($arsip) {
@@ -64,16 +68,16 @@ class Rute extends Model
     /** Kursi terpakai dihitung langsung dari database (lihat sisaKuotaTerkini). */
     public function kursiTerpakaiTerkini(?Program $program): int
     {
-        return self::saringKursiTerpakai($this->penumpang()->getQuery(), $program)->count();
+        return self::saringBerkursi($this->penumpang()->getQuery(), $program, StatusPendaftaran::Diterima)->count();
     }
 
     /**
-     * Penumpang bukan balita dari pendaftaran menunggu dan diterima di program ini.
+     * Penumpang bukan balita dari pendaftaran berstatus $status di program ini.
      *
      * @param  Builder<Penumpang>  $penumpang
      * @return Builder<Penumpang>
      */
-    private static function saringKursiTerpakai(Builder $penumpang, ?Program $program): Builder
+    private static function saringBerkursi(Builder $penumpang, ?Program $program, StatusPendaftaran $status): Builder
     {
         return $penumpang
             ->where(fn (Builder $q) => $q // balita (menurut usia berlaku) tidak memakai kursi
@@ -82,7 +86,7 @@ class Rute extends Model
                     ->whereNull('penumpang.usia_koreksi')
                     ->where('penumpang.usia', '>=', Penumpang::BATAS_USIA_BALITA)))
             ->where('pendaftaran.program_id', $program?->id)
-            ->whereIn('pendaftaran.status', StatusPendaftaran::memakaiKuota());
+            ->where('pendaftaran.status', $status);
     }
 
     /** Kuota = jumlah kapasitas semua bis di rute ini. Rute harus dimuat lewat semua(). */
@@ -91,7 +95,7 @@ class Rute extends Model
         return (int) $this->bis_sum_kapasitas;
     }
 
-    /** Sisa kuota = kuota dikurangi kursi terpakai (penumpang bukan balita) pendaftaran menunggu dan diterima. */
+    /** Sisa kuota = kuota dikurangi kursi terpakai (penumpang bukan balita) pendaftaran diterima. */
     public function sisaKuota(): int
     {
         return max(0, $this->kuota() - (int) $this->kursi_terpakai);
@@ -106,6 +110,14 @@ class Rute extends Model
     public function penuh(): bool
     {
         return $this->sisaKuota() === 0;
+    }
+
+    /** Teks untuk halaman depan dan formulir. Rute harus dimuat lewat semua(). */
+    public function teksKuota(): string
+    {
+        $teks = $this->penuh() ? 'Penuh' : "{$this->sisaKuota()} kursi kosong";
+
+        return $this->orang_menunggu ? "{$teks}, {$this->orang_menunggu} orang menunggu verifikasi" : $teks;
     }
 
     /**

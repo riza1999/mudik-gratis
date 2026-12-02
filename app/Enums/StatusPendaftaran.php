@@ -7,7 +7,6 @@ enum StatusPendaftaran: string
     case Menunggu = 'menunggu';
     case Diterima = 'diterima';
     case Ditolak = 'ditolak';
-    case Dibatalkan = 'dibatalkan';
 
     public function label(): string
     {
@@ -15,7 +14,6 @@ enum StatusPendaftaran: string
             self::Menunggu => 'Menunggu verifikasi',
             self::Diterima => 'Diterima',
             self::Ditolak => 'Ditolak',
-            self::Dibatalkan => 'Dibatalkan',
         };
     }
 
@@ -29,21 +27,12 @@ enum StatusPendaftaran: string
     }
 
     /**
-     * Status yang masih bisa dibatalkan pendaftar.
+     * Pendaftaran aktif: satu nomor KK hanya boleh punya satu, dan usianya masih bisa dikoreksi.
+     * Hanya yang diterima yang memakai kuota.
      *
      * @return list<self>
      */
-    public static function bisaDibatalkan(): array
-    {
-        return [self::Menunggu, self::Ditolak, self::Diterima];
-    }
-
-    /**
-     * Status yang memakai kuota rute.
-     *
-     * @return list<self>
-     */
-    public static function memakaiKuota(): array
+    public static function aktif(): array
     {
         return [self::Menunggu, self::Diterima];
     }

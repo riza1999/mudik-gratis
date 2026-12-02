@@ -40,12 +40,8 @@
 
         @if ($tidakMuat->isNotEmpty())
             <section class="kartu tidak-muat">
-                <h2>{{ $pembagian->diumumkan() ? 'Belum ditempatkan' : 'Tidak muat atau belum ditempatkan' }} <small>{{ $tidakMuat->count() }} pendaftaran</small></h2>
-                @if ($pembagian->diumumkan())
-                    <p class="kecil">Pendaftaran ini diterima setelah pembagian diumumkan. Tempatkan ke bis yang sisa kursinya cukup; tambah bis kalau perlu. Setelah ditempatkan tidak bisa dipindah.</p>
-                @else
-                    <p class="kecil">Pendaftaran ini tidak muat di bis mana pun tanpa dipecah, atau diterima setelah draf dibuat. Pindahkan ke bis yang sisa kursinya cukup, atau tambah bis atau kapasitas lalu buat ulang pembagian.</p>
-                @endif
+                <h2>Tidak muat atau belum ditempatkan <small>{{ $tidakMuat->count() }} pendaftaran</small></h2>
+                <p class="kecil">Pendaftaran ini tidak muat di bis mana pun tanpa dipecah, atau diterima setelah draf dibuat. Pindahkan ke bis yang sisa kursinya cukup, atau tambah bis atau kapasitas lalu buat ulang pembagian.</p>
                 @include('admin.pembagian-isi', ['daftar' => $tidakMuat])
             </section>
         @endif

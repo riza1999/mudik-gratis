@@ -22,14 +22,14 @@ class ArsipProgramTest extends TestCase
         $this->siapkanPembagianSampit();
     }
 
-    /** Keluarga A diterima di S-01 (pembagian diumumkan), lalu pendaftaran ditutup. */
+    /** Keluarga A diterima di S-01, pendaftaran ditutup, lalu pembagian diumumkan. */
     private function keluargaDiumumkan(): string
     {
         $kode = $this->daftarKeluarga('Keluarga A', 2, 1);
         $this->terima($kode);
         $this->actingAs($this->admin)->post($this->urlRute())->assertSessionHasNoErrors();
+        $this->tutupPendaftaran();
         $this->post($this->urlRute().'/umumkan')->assertSessionHasNoErrors();
-        $this->post('/admin/program/tutup')->assertSessionHasNoErrors();
 
         return $kode;
     }

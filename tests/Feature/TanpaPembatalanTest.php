@@ -1,0 +1,48 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Peran;
+use App\Models\User;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\PendaftaranTerbuka;
+use Tests\TestCase;
+
+/** Pendaftaran yang sudah dikirim tidak bisa dibatalkan. */
+class TanpaPembatalanTest extends TestCase
+{
+    use PendaftaranTerbuka;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->siapkanPendaftaranTerbuka();
+    }
+
+    /** @return array<string, array{string|null}> */
+    public static function setiapStatus(): array
+    {
+        return ['menunggu' => [null], 'ditolak' => ['tolak'], 'diterima' => ['terima']];
+    }
+
+    #[DataProvider('setiapStatus')]
+    public function test_pendaftar_tidak_bisa_membatalkan_pendaftaran(?string $keputusan): void
+    {
+        $kode = $this->kodeDari($this->daftar());
+        if ($keputusan) {
+            $this->actingAs(User::factory()->peran(Peran::Verifikator)->create())
+                ->post("/verifikator/pendaftaran/{$kode}/{$keputusan}", ['alasan' => 'kk_tidak_terbaca'])
+                ->assertSessionHasNoErrors();
+            $this->post('/logout');
+        }
+
+        $this->get("/status/{$kode}")->assertDontSee('Batalkan');
+        $this->post("/status/{$kode}/batal")->assertNotFound();
+    }
+
+    public function test_formulir_memperingatkan_bahwa_pendaftaran_tidak_bisa_dibatalkan(): void
+    {
+        $this->get('/daftar')->assertSee('Pendaftaran yang sudah dikirim tidak bisa dibatalkan.');
+    }
+}

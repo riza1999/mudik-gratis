@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Pendaftaran;
 use App\Support\QrKode;
+use Illuminate\Support\Carbon;
 use Tests\Concerns\PembagianSampit;
 use Tests\TestCase;
 
@@ -107,6 +108,7 @@ class UmumkanPembagianTest extends TestCase
         $this->actingAs($this->admin)->post($this->urlRute());   // C tidak muat
 
         $pesan = 'Pembagian belum bisa diumumkan: 1 pendaftaran diterima belum punya bis.';
+        $this->tutupPendaftaran();
         $this->get($this->urlRute())->assertSee($pesan);
         $this->umumkan()->assertSessionHasErrors(['pembagian' => $pesan]);
 
@@ -120,7 +122,57 @@ class UmumkanPembagianTest extends TestCase
         $this->actingAs($this->admin)->post($this->urlRute());   // A dan C → S-01 (5 kursi)
         $this->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 3]);
 
+        $this->tutupPendaftaran();
         $this->umumkan()->assertSessionHasErrors(['pembagian' => 'Pembagian belum bisa diumumkan: bis S-01 kelebihan 2 kursi.']);
+    }
+
+    public function test_umumkan_ditolak_selama_pendaftaran_belum_ditutup(): void
+    {
+        $this->terima($this->daftarKeluarga('Keluarga A', 2));
+        $this->actingAs($this->admin)->post($this->urlRute());   // draf boleh saat pendaftaran buka
+
+        $pesan = 'Pembagian belum bisa diumumkan: pendaftaran belum ditutup.';
+        $this->get($this->urlRute())->assertSee($pesan);
+        $this->umumkan()->assertSessionHasErrors(['pembagian' => $pesan]);
+        $this->get($this->urlRute())->assertDontSee('Diumumkan');
+    }
+
+    public function test_umumkan_bisa_setelah_lewat_jadwal_tutup(): void
+    {
+        $this->terima($this->daftarKeluarga('Keluarga A', 2));
+        $this->actingAs($this->admin)->post($this->urlRute());
+        $this->travelTo(Carbon::parse('2027-02-28 16:00'));
+
+        $this->actingAs($this->admin)->umumkan()->assertSessionHasNoErrors();
+    }
+
+    public function test_pendaftaran_tidak_bisa_dibuka_lagi_setelah_ada_rute_diumumkan(): void
+    {
+        $this->terima($this->daftarKeluarga('Keluarga A', 2));
+        $this->tutupPendaftaran();
+        $this->actingAs($this->admin)->post($this->urlRute());
+        $this->umumkan()->assertSessionHasNoErrors();
+        $pesan = 'Pendaftaran tidak bisa dibuka lagi: sudah ada pembagian yang diumumkan.';
+
+        $this->get('/admin/program')->assertDontSee('/admin/program/buka-kembali', false);
+        $this->post('/admin/program/buka-kembali')->assertSessionHasErrors(['program' => $pesan]);
+        $program = [
+            'nama' => 'Mudik Gratis Lebaran 2027',
+            'buka_pada' => '2027-02-15T08:00',   // jadi "belum dibuka"
+            'tutup_pada' => '2027-02-28T16:00',
+            'tanggal_berangkat' => '2027-03-07',
+        ];
+        // Tutup manual masih aktif, jadi status tetap ditutup dan perubahan jadwal diterima.
+        $this->put('/admin/program', $program)->assertSessionHasNoErrors();
+
+        // Setelah jadwal tutup lewat, membatalkan tutup manual tidak membuka apa pun.
+        $this->travelTo(Carbon::parse('2027-03-01 09:00'));
+        $this->actingAs($this->admin)->post('/admin/program/buka-kembali')->assertSessionHasNoErrors();
+        $this->put('/admin/program', [...$program, 'tutup_pada' => '2027-03-05T16:00'])
+            ->assertSessionHasErrors(['tutup_pada' => $pesan]);
+        $this->put('/admin/program', [...$program, 'buka_pada' => '2027-03-02T08:00', 'tutup_pada' => '2027-03-05T16:00'])
+            ->assertSessionHasErrors(['buka_pada' => $pesan]);
+        $this->get('/admin/log')->assertDontSee('2027-03-05');
     }
 
     public function test_umumkan_perlu_draf_pembagian(): void
@@ -136,6 +188,7 @@ class UmumkanPembagianTest extends TestCase
         $this->terima($a);
         $this->actingAs($this->admin)->post($this->urlRute());
 
+        $this->tutupPendaftaran();
         $this->umumkan()->assertRedirect($this->urlRute())->assertSessionHasNoErrors();
 
         $terkunci = 'Pembagian rute Sampit sudah diumumkan dan tidak bisa diubah.';
@@ -151,25 +204,18 @@ class UmumkanPembagianTest extends TestCase
         $this->get($this->urlRute('Buntok'))->assertSee('Buat ulang pembagian')->assertDontSee('Diumumkan');
     }
 
-    public function test_pendaftaran_yang_diterima_setelah_diumumkan_bisa_ditempatkan_sekali(): void
+    public function test_umumkan_ditolak_selama_ada_pendaftaran_menunggu_di_rute_itu(): void
     {
-        $this->terima($this->daftarKeluarga('Keluarga A', 3));
-        $this->actingAs($this->admin)->post($this->urlRute());   // A → S-01 (sisa 2)
-        $this->umumkan()->assertSessionHasNoErrors();
+        $this->terima($this->daftarKeluarga('Keluarga A', 2));
+        $this->actingAs($this->admin)->post($this->urlRute());
         $this->post('/logout');
-        $baru = $this->daftarKeluarga('Keluarga Baru', 3);
-        $this->terima($baru);
+        $this->daftarKeluarga('Keluarga Baru', 1);   // masuk setelah draf dibuat
+        $this->tutupPendaftaran();
 
-        $this->actingAs($this->admin)->get($this->urlRute())->assertSeeInOrder(['Belum ditempatkan', 'Keluarga Baru', 'Tempatkan']);
-        $this->pindah($baru, 'S-01')->assertSessionHasErrors(['pembagian' => 'Kursi bis S-01 tidak cukup: perlu 3, sisa 2.']);
-        $this->pindah($baru, 'S-02')->assertSessionHasNoErrors();
-
-        $this->get($this->urlRute())->assertDontSee('Belum ditempatkan')->assertDontSee('Tempatkan');
-        $this->get('/admin/log')->assertSeeInOrder(['Pindah bis', "Pendaftaran {$baru}", 'belum ditempatkan → S-02']);
-        $this->pindah($baru, 'S-01')
-            ->assertSessionHasErrors(['pembagian' => 'Pembagian rute Sampit sudah diumumkan dan tidak bisa diubah.']);
-        $this->post('/logout');
-        $this->get("/status/{$baru}")->assertSeeInOrder(['Bis', 'S-02'])->assertSee('<svg', false);
+        $pesan = 'Pembagian belum bisa diumumkan: masih ada 1 pendaftaran menunggu di rute Sampit.';
+        $this->get($this->urlRute())->assertSee($pesan);
+        $this->umumkan()->assertSessionHasErrors(['pembagian' => $pesan]);
+        $this->get($this->urlRute())->assertDontSee('Diumumkan');
     }
 
     public function test_bis_di_rute_yang_sudah_diumumkan_tidak_bisa_dihapus(): void
@@ -178,6 +224,7 @@ class UmumkanPembagianTest extends TestCase
         $this->post('/logout');
         $this->terima($this->daftarKeluarga('Keluarga A', 2));
         $this->actingAs($this->admin)->post($this->urlRute());   // A → S-01, S-02 kosong
+        $this->tutupPendaftaran();
         $this->umumkan()->assertSessionHasNoErrors();
 
         foreach (['S-01', 'S-02'] as $nomor) {
@@ -194,6 +241,7 @@ class UmumkanPembagianTest extends TestCase
     {
         $this->terima($this->daftarKeluarga('Keluarga A', 3));
         $this->actingAs($this->admin)->post($this->urlRute());   // A → S-01
+        $this->tutupPendaftaran();
         $this->umumkan()->assertSessionHasNoErrors();
         $url = '/admin/bis/'.$this->idBis('S-01');
 
@@ -211,6 +259,7 @@ class UmumkanPembagianTest extends TestCase
         $a = $this->daftarKeluarga('Keluarga A', 3);
         $this->terima($a);
         $this->actingAs($this->admin)->post($this->urlRute());   // A → S-01, S-02 kosong
+        $this->tutupPendaftaran();
         $this->umumkan()->assertSessionHasNoErrors();
 
         $this->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-09', 'kapasitas' => 5])->assertSessionHasErrors([
@@ -230,6 +279,7 @@ class UmumkanPembagianTest extends TestCase
         $this->terima($b);
         $this->actingAs($this->admin)->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 3]);
         $this->post($this->urlRute());   // A → S-01 (penuh), B → S-02 (sisa 2)
+        $this->tutupPendaftaran();
         $this->umumkan()->assertSessionHasNoErrors();
         $this->actingAs($this->verifikator);
 
@@ -247,6 +297,7 @@ class UmumkanPembagianTest extends TestCase
         $this->terima($a);
         $this->actingAs($this->admin)->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 3]);
         $this->post($this->urlRute());
+        $this->tutupPendaftaran();
         $this->umumkan()->assertSessionHasNoErrors();
         $program = [
             'nama' => 'Mudik Gratis Lebaran 2027',
@@ -287,6 +338,7 @@ class UmumkanPembagianTest extends TestCase
         $this->post('/logout');
         $this->get("/status/{$a}")->assertSee($akanDiumumkan)->assertDontSee('S-01');
 
+        $this->tutupPendaftaran();
         $this->actingAs($this->admin)->umumkan();
         $this->post('/logout');
         $this->get("/status/{$a}")

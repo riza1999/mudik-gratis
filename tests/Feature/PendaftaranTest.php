@@ -158,14 +158,15 @@ class PendaftaranTest extends TestCase
         ]);
     }
 
-    public function test_sisa_kuota_rute_berkurang_sebanyak_penumpang_yang_menunggu(): void
+    public function test_penumpang_yang_mendaftar_tampil_menunggu_verifikasi(): void
     {
         $this->get('/')->assertSeeInOrder(['Sampit', '40 kursi', 'Buntok']);
 
         $this->daftar();
 
-        $this->get('/')->assertSeeInOrder(['Sampit', '39 kursi', 'Buntok']);
-        $this->get('/daftar')->assertSeeInOrder(['Sampit', 'sisa 39 kursi']);
+        $teks = '40 kursi kosong, 1 orang menunggu verifikasi';
+        $this->get('/')->assertSeeInOrder(['Sampit', $teks, 'Buntok']);
+        $this->get('/daftar')->assertSeeInOrder(['Sampit', $teks]);
     }
 
     /** @return array<string, array{string}> */

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AksiAudit;
+use App\Enums\StatusJadwal;
 use App\Enums\StatusPendaftaran;
 use App\Http\Controllers\Controller;
 use App\Models\Bis;
@@ -50,7 +51,7 @@ class PembagianController extends Controller
             'pembagian' => $pembagian,
             'pesanBlokir' => $this->pesanBlokir($program, $rute),
             'pesanBlokirUmumkan' => $pembagian && ! $pembagian->diumumkan()
-                ? $this->pesanBlokirUmumkan($daftarBis, $diterima) : null,
+                ? $this->pesanBlokirUmumkan($program, $rute, $daftarBis, $diterima) : null,
         ]);
     }
 
@@ -97,7 +98,7 @@ class PembagianController extends Controller
 
     /**
      * Memindahkan satu pendaftaran diterima ke bis lain di rute yang sama, atau menempatkan yang belum
-     * punya bis. Setelah diumumkan hanya penempatan yang belum punya bis yang masih boleh.
+     * punya bis. Ditolak setelah diumumkan.
      */
     public function pindah(Request $request, Pendaftaran $pendaftaran): RedirectResponse
     {
@@ -109,15 +110,11 @@ class PembagianController extends Controller
         DB::transaction(function () use ($program, $rute, $pendaftaran, $idBis) {
             Program::kunciBelumDiarsipkan($program->id);
             Rute::query()->lockForUpdate()->findOrFail($rute->id);
-            $pembagian = $this->pastikanAdaPembagian($program, $rute);
+            $this->pastikanBisaDiubah($program, $rute);
 
             $pendaftaran->refresh()->load(['penumpang', 'bis']);
             if ($pendaftaran->status !== StatusPendaftaran::Diterima) {
                 $this->tolak('Hanya pendaftaran diterima yang bisa ditempatkan ke bis.');
-            }
-            // Nomor bis yang sudah diumumkan ke pendaftar tidak boleh berubah.
-            if ($pembagian->diumumkan() && $pendaftaran->bis_id !== null) {
-                $this->tolak($this->pesanTerkunci($rute));
             }
             $bis = Bis::query()->where('rute_id', $rute->id)->find($idBis)
                 ?? $this->tolak("Bis tujuan harus di rute {$rute->nama}.");
@@ -149,7 +146,10 @@ class PembagianController extends Controller
             Rute::query()->lockForUpdate()->findOrFail($rute->id);
             $pembagian = $this->pastikanBisaDiubah($program, $rute);
 
-            if ($pesan = $this->pesanBlokirUmumkan($rute->bisBerurutan(), $this->diterima($program, $rute)->get())) {
+            if ($pesan = $this->pesanBlokirUmumkan(
+                // Dibaca ulang setelah dikunci: pembukaan kembali tidak bisa menyalip.
+                Program::findOrFail($program->id), $rute, $rute->bisBerurutan(), $this->diterima($program, $rute)->get(),
+            )) {
                 $this->tolak($pesan);
             }
 
@@ -182,13 +182,22 @@ class PembagianController extends Controller
     }
 
     /**
-     * Umumkan ditolak selama ada pendaftaran diterima tanpa bis atau bis yang kelebihan muatan.
+     * Umumkan ditolak selama pendaftaran belum ditutup, ada pendaftaran menunggu di rute ini, ada
+     * pendaftaran diterima tanpa bis, atau ada bis yang kelebihan muatan.
      *
      * @param  Collection<int, Bis>  $daftarBis
      * @param  Collection<int, Pendaftaran>  $diterima  dengan penumpang dimuat
      */
-    private function pesanBlokirUmumkan(Collection $daftarBis, Collection $diterima): ?string
+    private function pesanBlokirUmumkan(Program $program, Rute $rute, Collection $daftarBis, Collection $diterima): ?string
     {
+        if ($program->statusJadwal() !== StatusJadwal::Ditutup) {
+            return 'Pembagian belum bisa diumumkan: pendaftaran belum ditutup.';
+        }
+
+        if ($menunggu = $this->jumlahMenunggu($program, $rute)) {
+            return "Pembagian belum bisa diumumkan: masih ada {$menunggu} pendaftaran menunggu di rute {$rute->nama}.";
+        }
+
         $tanpaBis = $diterima->whereNull('bis_id')->count();
         if ($tanpaBis > 0) {
             return "Pembagian belum bisa diumumkan: {$tanpaBis} pendaftaran diterima belum punya bis.";
@@ -210,15 +219,20 @@ class PembagianController extends Controller
 
     private function pesanBlokir(?Program $program, Rute $rute): ?string
     {
-        $menunggu = Pendaftaran::query()
-            ->where('program_id', $program?->id)
-            ->where('rute_id', $rute->id)
-            ->where('status', StatusPendaftaran::Menunggu)
-            ->count();
+        $menunggu = $this->jumlahMenunggu($program, $rute);
 
         return $menunggu > 0
             ? "Pembagian belum bisa dibuat: masih ada {$menunggu} pendaftaran menunggu verifikasi di rute {$rute->nama}."
             : null;
+    }
+
+    private function jumlahMenunggu(?Program $program, Rute $rute): int
+    {
+        return Pendaftaran::query()
+            ->where('program_id', $program?->id)
+            ->where('rute_id', $rute->id)
+            ->where('status', StatusPendaftaran::Menunggu)
+            ->count();
     }
 
     /** @return Builder<Pendaftaran> */

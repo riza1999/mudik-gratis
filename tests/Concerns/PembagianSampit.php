@@ -61,4 +61,10 @@ trait PembagianSampit
         $this->actingAs($this->verifikator)->post("/verifikator/pendaftaran/{$kode}/terima")->assertSessionHasNoErrors();
         $this->post('/logout');
     }
+
+    /** Pengumuman hanya bisa setelah pendaftaran ditutup. Sesudahnya tetap login sebagai admin. */
+    protected function tutupPendaftaran(): void
+    {
+        $this->actingAs($this->admin)->post('/admin/program/tutup')->assertSessionHasNoErrors();
+    }
 }

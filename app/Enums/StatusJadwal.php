@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Keadaan jadwal pendaftaran program: apakah formulir pendaftaran bisa dikirim saat ini.
- * Berbeda dari status pendaftaran (menunggu, diterima, ditolak, dibatalkan).
+ * Berbeda dari status pendaftaran (menunggu, diterima, ditolak).
  */
 enum StatusJadwal
 {

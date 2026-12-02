@@ -70,26 +70,4 @@ class PendaftaranController extends Controller
         return redirect("/status/{$pendaftaran->kode}")
             ->with('pesan', 'Perbaikan terkirim. Pendaftaran Anda menunggu verifikasi lagi.');
     }
-
-    /**
-     * Pendaftar membatalkan pendaftaran menunggu, ditolak, atau diterima; kursinya kembali ke kuota.
-     * UPDATE bersyarat, supaya tidak bertabrakan dengan keputusan verifikator yang berjalan bersamaan.
-     */
-    public function batal(Pendaftaran $pendaftaran): RedirectResponse
-    {
-        if (! $pendaftaran->programnyaBuka()) {
-            return back()->withErrors(['pendaftaran' => 'Pendaftaran sedang tidak dibuka, jadi tidak bisa dibatalkan.']);
-        }
-
-        $berubah = Pendaftaran::query()
-            ->whereKey($pendaftaran->getKey())
-            ->whereIn('status', StatusPendaftaran::bisaDibatalkan())
-            ->update(['status' => StatusPendaftaran::Dibatalkan, 'bis_id' => null, 'updated_at' => now()]);
-        if ($berubah === 0) {
-            return back()->withErrors(['pendaftaran' => 'Pendaftaran ini sudah dibatalkan.']);
-        }
-
-        return redirect("/status/{$pendaftaran->kode}")
-            ->with('pesan', 'Pendaftaran dibatalkan. Kursi Anda dikembalikan ke kuota.');
-    }
 }

@@ -10,7 +10,7 @@
                 <dt>Status</dt>
                 <dd>{{ $pendaftaran->status->label() }}</dd>
                 <dt>Rute</dt>
-                <dd>Palangkaraya → {{ $pendaftaran->rute->nama }}</dd>
+                <dd>Palangkaraya → {{ $pendaftaran->rute->nama }} (sisa kuota {{ $sisaKuota }} kursi)</dd>
                 <dt>Nomor KK</dt>
                 <dd>{{ $pendaftaran->nomor_kk }}</dd>
                 <dt>Nomor WhatsApp</dt>
@@ -31,7 +31,7 @@
                         NIK {{ $penumpang->nik }} · {{ $penumpang->usiaBerlaku() }} tahun
                         @if ($penumpang->balita()) (balita) @endif
                         @if ($penumpang->usia_koreksi !== null) <small>dikoreksi, hasil hitung NIK {{ $penumpang->usia }} tahun</small> @endif
-                        @if ($pendaftaran->memakaiKuota())
+                        @if ($pendaftaran->aktif())
                             <form method="post" action="/verifikator/pendaftaran/{{ $pendaftaran->kode }}/penumpang/{{ $penumpang->id }}/usia" class="aksi koreksi">
                                 @csrf
                                 <input name="usia" type="number" min="0" max="120" value="{{ $penumpang->usiaBerlaku() }}" required aria-label="Usia koreksi {{ $penumpang->nama }}">

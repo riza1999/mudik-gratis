@@ -8,7 +8,9 @@
         @php($status = $program->statusJadwal())
         <p>Jadwal pendaftaran: <strong>{{ $status->label() }}{{ $program->ditutup_manual ? ' (tutup manual)' : '' }}</strong></p>
         @error('program') <p class="galat">{{ $message }}</p> @enderror
-        @if ($program->ditutup_manual)
+        @if ($program->ditutup_manual && ! $bisaBukaKembali)
+            <p class="kecil">Pendaftaran tidak bisa dibuka lagi: sudah ada pembagian yang diumumkan.</p>
+        @elseif ($program->ditutup_manual)
             <form method="post" action="/admin/program/buka-kembali">
                 @csrf
                 <button type="submit">Batalkan tutup manual</button>

@@ -9,6 +9,7 @@ enum AlasanPenolakan: string
     case DataTidakSesuaiKk = 'data_tidak_sesuai_kk';
     case NomorKkTidakSesuai = 'nomor_kk_tidak_sesuai';
     case DomisiliTidakSesuai = 'domisili_tidak_sesuai';
+    case KuotaPenuh = 'kuota_penuh';
     case Lainnya = 'lainnya';
 
     public function label(): string
@@ -18,6 +19,7 @@ enum AlasanPenolakan: string
             self::DataTidakSesuaiKk => 'Nama atau NIK penumpang tidak sesuai KK',
             self::NomorKkTidakSesuai => 'Nomor KK tidak sesuai file KK',
             self::DomisiliTidakSesuai => 'Domisili pada KK tidak memenuhi ketentuan program',
+            self::KuotaPenuh => 'Kuota rute penuh',
             self::Lainnya => 'Lainnya',
         };
     }

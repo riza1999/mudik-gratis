@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Peran;
 use App\Models\Bis;
+use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,7 +51,7 @@ class KuotaTest extends TestCase
 
     public function test_pendaftaran_yang_butuh_lebih_dari_sisa_kuota_ditolak(): void
     {
-        $this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2])->assertSessionHasNoErrors();
+        $this->diterimaVerifikator($this->kodeDari($this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2])));
 
         $this->daftarKk('6271010101090002', [self::DEWASA_1, self::DEWASA_2])
             ->assertSessionHasErrors(['rute_id' => 'Kuota rute Sampit tidak cukup: sisa 1 kursi, pendaftaran ini butuh 2 kursi.']);
@@ -64,29 +66,29 @@ class KuotaTest extends TestCase
         $this->daftarKk('6271010101090002', [self::DEWASA_3, self::BALITA])->assertSessionHasNoErrors();
     }
 
-    public function test_kursi_terakhir_hanya_untuk_satu_pengiriman(): void
+    public function test_pendaftaran_ditolak_setelah_kursi_terakhir_diterima(): void
     {
-        $this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2])->assertSessionHasNoErrors();
+        $this->diterimaVerifikator($this->kodeDari($this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2])));
 
-        $this->daftarKk('6271010101090002', [self::DEWASA_3])->assertSessionHasNoErrors();
+        $this->diterimaVerifikator($this->kodeDari($this->daftarKk('6271010101090002', [self::DEWASA_3])));
         $this->daftarKk('6271010101090003', [self::DEWASA_3])
             ->assertSessionHasErrors(['rute_id' => 'Rute Sampit sudah penuh.']);
     }
 
     public function test_rute_penuh_ditandai_dan_tidak_bisa_dipilih_lalu_terbuka_lagi_saat_kursi_kembali(): void
     {
-        $this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2, self::DEWASA_3])->assertSessionHasNoErrors();
+        $this->diterimaVerifikator($this->kodeDari($this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2, self::DEWASA_3])));
 
         $this->get('/')->assertSeeInOrder(['Sampit', 'Penuh', 'Buntok']);
         $this->get('/daftar')
-            ->assertSeeInOrder(['Sampit', 'penuh'])
+            ->assertSeeInOrder(['Sampit', 'Penuh'])
             ->assertSee('value="'.$this->idRute('Sampit').'" disabled', false);
 
         $this->ubahKapasitas('S-01', 5)->assertSessionHasNoErrors();
         $this->post('/logout');
 
         $this->get('/')->assertSeeInOrder(['Sampit', '2 kursi', 'Buntok']);
-        $this->get('/daftar')->assertSeeInOrder(['Sampit', 'sisa 2 kursi'])
+        $this->get('/daftar')->assertSeeInOrder(['Sampit', '2 kursi kosong'])
             ->assertDontSee('value="'.$this->idRute('Sampit').'" disabled', false);
         $this->daftarKk('6271010101090002', [self::DEWASA_1])->assertSessionHasNoErrors();
     }
@@ -108,9 +110,78 @@ class KuotaTest extends TestCase
 
     public function test_pendaftaran_hanya_balita_tetap_ditolak_di_rute_penuh(): void
     {
-        $this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2, self::DEWASA_3])->assertSessionHasNoErrors();
+        $this->diterimaVerifikator($this->kodeDari($this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2, self::DEWASA_3])));
 
         $this->daftarKk('6271010101090002', [self::BALITA])
             ->assertSessionHasErrors(['rute_id' => 'Rute Sampit sudah penuh.']);
+    }
+
+    public function test_pendaftaran_menunggu_tidak_memakai_kuota(): void
+    {
+        $this->get('/')->assertSee('3 kursi kosong')->assertDontSee('menunggu verifikasi');
+
+        $this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2, self::BALITA])->assertSessionHasNoErrors();
+        // Yang menunggu boleh melebihi sisa kuota.
+        $this->daftarKk('6271010101090002', [self::DEWASA_1, self::DEWASA_2])->assertSessionHasNoErrors();
+
+        $teks = '3 kursi kosong, 4 orang menunggu verifikasi';   // balita tidak dihitung
+        $this->get('/')->assertSeeInOrder(['Sampit', $teks, 'Buntok']);
+        $this->get('/daftar')->assertSeeInOrder(['Sampit', $teks]);
+    }
+
+    public function test_terima_memakai_kuota_dan_ditolak_kalau_kursi_tidak_cukup(): void
+    {
+        $a = $this->kodeDari($this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2]));
+        $b = $this->kodeDari($this->daftarKk('6271010101090002', [self::DEWASA_1, self::DEWASA_2]));
+        $this->diterimaVerifikator($a);
+        $this->get('/')->assertSeeInOrder(['Sampit', '1 kursi kosong, 2 orang menunggu verifikasi']);
+
+        $this->actingAs(User::factory()->peran(Peran::Verifikator)->create());
+        $this->get('/verifikator')->assertSeeInOrder(['Sampit', 'sisa kuota 1 kursi']);
+        $this->get("/verifikator/pendaftaran/{$b}")->assertSee('sisa kuota 1 kursi');
+        $this->post("/verifikator/pendaftaran/{$b}/terima")->assertSessionHasErrors([
+            'pendaftaran' => 'Tidak bisa diterima: sisa kuota rute Sampit 1 kursi, pendaftaran ini butuh 2 kursi.',
+        ]);
+        $this->get("/verifikator/pendaftaran/{$b}")->assertSee('Menunggu verifikasi');
+
+        $this->post("/verifikator/pendaftaran/{$b}/tolak", ['alasan' => 'kuota_penuh'])->assertSessionHasNoErrors();
+        $this->post('/logout');
+        $this->get("/status/{$b}")->assertSee('Kuota rute penuh.');
+    }
+
+    public function test_rute_penuh_tetap_menyebut_yang_menunggu(): void
+    {
+        $a = $this->kodeDari($this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2, self::DEWASA_3]));
+        $this->daftarKk('6271010101090002', [self::DEWASA_1])->assertSessionHasNoErrors();
+        $this->diterimaVerifikator($a);
+
+        $this->get('/')->assertSeeInOrder(['Sampit', 'Penuh, 1 orang menunggu verifikasi', 'Buntok']);
+    }
+
+    public function test_balita_saja_tidak_bisa_diterima_di_rute_tanpa_bis(): void
+    {
+        $kode = $this->kodeDari($this->daftarKk('6271010101090001', [self::BALITA]));
+        $this->actingAs($this->admin)->delete('/admin/bis/'.Bis::where('nomor', 'S-01')->value('id'))->assertSessionHasNoErrors();
+
+        $this->actingAs(User::factory()->peran(Peran::Verifikator)->create())
+            ->post("/verifikator/pendaftaran/{$kode}/terima")
+            ->assertSessionHasErrors(['pendaftaran' => 'Tidak bisa diterima: rute Sampit belum punya bis.']);
+    }
+
+    public function test_tanggal_berangkat_tidak_bisa_diubah_kalau_kursi_diterima_melampaui_kuota(): void
+    {
+        $this->ubahKapasitas('S-01', 1)->assertSessionHasNoErrors();
+        $this->post('/logout');
+        $this->diterimaVerifikator($this->kodeDari($this->daftarKk('6271010101090001', [self::DEWASA_1, self::BALITA])));
+
+        $this->actingAs($this->admin)->put('/admin/program', [
+            'nama' => 'Mudik Gratis Lebaran 2027',
+            'buka_pada' => '2027-02-01T08:00',
+            'tutup_pada' => '2027-02-28T16:00',
+            'tanggal_berangkat' => '2027-06-15',   // balita sudah 2 tahun
+        ])->assertSessionHasErrors([
+            'tanggal_berangkat' => 'Tanggal keberangkatan tidak bisa diubah: kursi pendaftaran diterima akan melampaui kuota '
+                .'(rute Sampit kelebihan 1 kursi). Tambah kapasitas bisnya dulu.',
+        ]);
     }
 }

@@ -28,7 +28,7 @@ Istilah mengikuti `CONTEXT.md`.
 2. Sebagai pendaftar, saya ingin melihat nama program, jadwal pendaftaran, dan tanggal keberangkatan di halaman depan, supaya saya tahu kapan harus mendaftar dan kapan berangkat.
 3. Sebagai pendaftar, saya ingin melihat pesan bahwa pendaftaran belum dibuka atau sudah ditutup, supaya saya tidak mengisi formulir sia-sia.
 4. Sebagai pendaftar, saya ingin memilih salah satu dari empat rute, supaya saya diantar ke kota tujuan.
-5. Sebagai pendaftar, saya ingin melihat sisa kuota setiap rute, supaya saya tahu peluang saya.
+5. Sebagai pendaftar, saya ingin melihat sisa kuota dan jumlah orang menunggu verifikasi di setiap rute, supaya saya tahu peluang saya.
 6. Sebagai pendaftar, saya ingin rute yang penuh ditandai penuh dan tidak bisa dipilih, supaya saya tidak mendaftar ke rute yang tidak punya kursi.
 7. Sebagai pendaftar, saya ingin rute yang tadinya penuh bisa dipilih lagi ketika ada kursi yang kembali, supaya saya masih punya kesempatan.
 8. Sebagai pendaftar, saya ingin mengisi nomor KK, nama saya, dan nomor WhatsApp, supaya petugas bisa mengenali dan menghubungi saya.
@@ -47,10 +47,10 @@ Istilah mengikuti `CONTEXT.md`.
 **Pendaftar: setelah mendaftar**
 
 20. Sebagai pendaftar, saya ingin membuka halaman status dengan kode pendaftaran, supaya saya tahu perkembangan pendaftaran saya.
-21. Sebagai pendaftar, saya ingin melihat status menunggu, diterima, ditolak, atau dibatalkan, supaya saya tahu apa yang harus dilakukan.
+21. Sebagai pendaftar, saya ingin melihat status menunggu, diterima, atau ditolak, supaya saya tahu apa yang harus dilakukan.
 22. Sebagai pendaftar yang ditolak, saya ingin melihat alasan penolakan, supaya saya tahu apa yang perlu diperbaiki.
 23. Sebagai pendaftar yang ditolak, saya ingin memperbaiki data atau mengganti file KK lalu mengirim ulang selama pendaftaran buka, supaya saya tidak perlu mendaftar dari awal.
-24. Sebagai pendaftar, saya ingin membatalkan pendaftaran selama pendaftaran buka, supaya kursi saya bisa dipakai orang lain.
+24. Sebagai pendaftar, saya ingin diperingatkan bahwa pendaftaran yang sudah dikirim tidak bisa dibatalkan, supaya saya memeriksa data sebelum mengirim.
 25. Sebagai pendaftar yang diterima, saya ingin melihat bahwa nomor bis akan diumumkan nanti, supaya saya tidak bingung kenapa nomor bis belum ada.
 26. Sebagai pendaftar, setelah pembagian diumumkan, saya ingin melihat nomor bis di halaman status, supaya saya tahu harus naik bis yang mana.
 27. Sebagai pendaftar, saya ingin melihat QR berisi kode pendaftaran di halaman status, supaya petugas bisa menemukan data saya dengan cepat saat check-in.
@@ -95,7 +95,7 @@ Istilah mengikuti `CONTEXT.md`.
 54. Sebagai admin, saya ingin diberi tahu pendaftaran mana yang tidak muat di bis mana pun, supaya saya bisa memindahkan keluarga lain atau menambah bis.
 55. Sebagai admin, saya ingin mengulang pembagian, supaya bisa mulai lagi setelah mengubah bis.
 56. Sebagai admin, saya ingin memindahkan keluarga antar-bis secara manual dan ditolak kalau bis tujuan tidak cukup, supaya bisa menyesuaikan pembagian tanpa melebihi kapasitas.
-57. Sebagai admin, saya ingin mengumumkan pembagian, supaya nomor bis tampil di halaman status pendaftar.
+57. Sebagai admin, saya ingin mengumumkan pembagian setelah pendaftaran ditutup, supaya nomor bis tampil di halaman status pendaftar.
 58. Sebagai admin, saya ingin melihat manifest per bis (nama, usia, keterangan balita), supaya bisa memeriksa isi tiap bis.
 59. Sebagai admin, saya ingin mengekspor manifest ke Excel dan PDF per rute dan per bis, supaya bisa dibagikan dan dicetak.
 
@@ -123,9 +123,9 @@ Istilah mengikuti `CONTEXT.md`.
 **Modul**
 - **Program**: satu program aktif berisi nama, jadwal buka, jadwal tutup, tanggal keberangkatan, penanda tutup manual, dan status arsip. Status "pendaftaran buka" ditentukan dari jam sekarang, jadwal, dan penanda tutup manual.
 - **Rute dan bis**: empat rute tetap sebagai data awal. Bis berisi rute, nomor bis, dan kapasitas. Kuota rute = jumlah kapasitas bis.
-- **Kuota**: menyediakan "kursi tersisa per rute" = kuota dikurangi kursi terpakai semua pendaftaran menunggu dan diterima. Pengecekan dan penyimpanan dilakukan dalam satu transaksi dengan penguncian baris rute supaya pengiriman bersamaan tidak melampaui kuota. Dipakai oleh formulir, kirim ulang, dan pengurangan kapasitas bis.
+- **Kuota**: menyediakan "kursi tersisa per rute" = kuota dikurangi kursi terpakai semua pendaftaran diterima; pendaftaran menunggu tidak memesan kursi. Orang menunggu verifikasi (tanpa balita) ditampilkan terpisah. Terima ditolak kalau kursi tidak cukup (alasan standar "Kuota rute penuh" tersedia). Pengecekan dan penyimpanan dilakukan dalam satu transaksi dengan penguncian baris rute supaya pengiriman bersamaan tidak melampaui kuota. Dipakai oleh formulir, kirim ulang, penerimaan, dan pengurangan kapasitas bis.
 - **Pendaftaran**: menyimpan nomor KK, nama pendaftar, nomor WhatsApp, rute, file KK, status, alasan penolakan, kode pendaftaran, dan bis (setelah pembagian). Penumpang menyimpan nama, NIK, usia hasil hitung, dan usia koreksi.
-  - Transisi status: (baru) → menunggu → diterima | ditolak; ditolak → menunggu (kirim ulang, selama buka); menunggu | ditolak | diterima → dibatalkan (oleh pendaftar, selama buka).
+  - Transisi status: (baru) → menunggu → diterima | ditolak; ditolak → menunggu (kirim ulang, selama buka). Tidak ada pembatalan.
   - Satu nomor KK hanya boleh punya satu pendaftaran menunggu atau diterima per program. NIK tidak dicek dobel antar-pendaftaran.
   - Kode pendaftaran acak, pendek, tidak berurutan, dan tidak bisa ditebak, karena menjadi satu-satunya akses ke halaman status.
 - **Usia dari NIK** (modul logika murni). Antarmuka: `(NIK, tanggal keberangkatan) → usia dalam tahun | tidak valid`.
@@ -137,7 +137,7 @@ Istilah mengikuti `CONTEXT.md`.
   - Pendaftaran diurutkan dari kursi terpakai terbesar; ukuran yang sama diurutkan menurut waktu daftar supaya hasilnya deterministik.
   - Bis diisi satu per satu sampai penuh; pendaftaran yang tidak muat di bis sekarang dicoba di bis berikutnya. Satu pendaftaran tidak pernah dipecah.
   - Pendaftaran yang tidak muat di bis mana pun dikembalikan sebagai daftar terpisah untuk ditangani admin.
-- **Pembagian (alur admin)**: draf pembagian per rute dibuat dari modul di atas, bisa dibuat ulang, dan diubah dengan memindahkan satu pendaftaran ke bis lain (ditolak kalau kursi tidak cukup). Tombol umumkan mengunci pembagian; setelah itu halaman status menampilkan nomor bis. Membuat pembagian ditolak selama ada pendaftaran menunggu di rute itu.
+- **Pembagian (alur admin)**: draf pembagian per rute dibuat dari modul di atas, bisa dibuat ulang, dan diubah dengan memindahkan satu pendaftaran ke bis lain (ditolak kalau kursi tidak cukup). Mengumumkan hanya bisa setelah pendaftaran ditutup (jadwal atau manual) dan tidak ada pendaftaran menunggu di rute itu, dan sesudahnya pendaftaran program itu tidak bisa dibuka lagi. Tombol umumkan mengunci pembagian; setelah itu halaman status menampilkan nomor bis. Membuat pembagian ditolak selama ada pendaftaran menunggu di rute itu.
 - **Check-in**: status kehadiran per penumpang: belum, hadir, tidak hadir. Penandaan per penumpang atau "hadir semua" per pendaftaran. Hanya bisa setelah pembagian diumumkan. Tidak ada penumpang dadakan; kursi yang tidak hadir dibiarkan kosong.
 - **Ekspor**: manifest per rute dan per bis dalam Excel dan PDF.
 - **Dasbor**: hitungan per rute untuk pendaftar, menunggu, diterima, ditolak, dan kuota tersisa.
@@ -160,7 +160,7 @@ Istilah mengikuti `CONTEXT.md`.
 - **Tes yang baik** menguji perilaku yang terlihat dari luar (respons HTTP, isi halaman, file ekspor, status yang tersimpan), bukan detail implementasi seperti nama tabel atau fungsi internal. Tes harus tetap lulus kalau internal modul dirombak tanpa mengubah perilaku.
 - **Seam utama: antarmuka HTTP aplikasi.** Tes mengirim request seperti browser, dengan database uji, penyimpanan file palsu, dan jam palsu (untuk jadwal buka/tutup, tanggal keberangkatan, dan retensi 90 hari). Skenario dari ujung ke ujung yang harus lulus:
   daftar → verifikator menerima → admin menutup pendaftaran → buat pembagian → umumkan → petugas check-in.
-  Juga dicakup: rute penuh dan terbuka lagi, KK dobel, tolak lalu kirim ulang, pembatalan, pendaftaran di luar jadwal, tutup manual, pengurangan kapasitas yang diblokir, pembagian yang diblokir saat masih ada yang menunggu, pemindahan manual yang melebihi kapasitas, hak akses per peran (mis. petugas tidak bisa mengunduh KK, pendaftar tidak bisa membuka halaman admin), isi log audit, dan anonimisasi setelah 90 hari.
+  Juga dicakup: rute penuh dan terbuka lagi, KK dobel, tolak lalu kirim ulang, pengumuman sebelum pendaftaran ditutup, pendaftaran di luar jadwal, tutup manual, pengurangan kapasitas yang diblokir, pembagian yang diblokir saat masih ada yang menunggu, pemindahan manual yang melebihi kapasitas, hak akses per peran (mis. petugas tidak bisa mengunduh KK, pendaftar tidak bisa membuka halaman admin), isi log audit, dan anonimisasi setelah 90 hari.
 - **Seam kedua: dua modul logika murni**, diuji langsung karena banyak kasus tepi:
   - Usia dari NIK: laki-laki dan perempuan, batas abad, ulang tahun tepat pada tanggal keberangkatan, balita tepat 2 tahun, 29 Februari, tanggal tidak valid, NIK bukan 16 digit atau berisi huruf.
   - Pembagian bis: semua muat pas, keluarga terbesar lebih dulu, keluarga tidak dipecah, sisa kursi terpecah sehingga ada yang tidak muat, balita tidak memakai kursi, hasil deterministik untuk masukan yang sama.
@@ -181,6 +181,6 @@ Istilah mengikuti `CONTEXT.md`.
 
 ## Catatan Lain
 
-- Tiga aturan berikut diambil sebagai asumsi saat menulis spec, belum dikonfirmasi lewat grilling: aturan penebakan abad di NIK, penanganan pendaftaran yang tidak muat di bis mana pun, dan kirim ulang setelah ditolak yang memakai kuota lagi (ditolak kalau rute penuh).
+- Tiga aturan berikut diambil sebagai asumsi saat menulis spec, belum dikonfirmasi lewat grilling: aturan penebakan abad di NIK, penanganan pendaftaran yang tidak muat di bis mana pun, dan kirim ulang setelah ditolak yang dicek lagi ke kuota (ditolak kalau rute penuh).
 - Karena semua rute berangkat serentak, tanggal keberangkatan disimpan di tingkat program, bukan rute.
 - Pembagian dan check-in diberlakukan per rute, sehingga satu rute bisa diumumkan lebih dulu dari rute lain.

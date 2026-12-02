@@ -8,6 +8,7 @@ use App\Enums\AksiAudit;
 use App\Enums\StatusJadwal;
 use App\Http\Controllers\Controller;
 use App\Models\Bis;
+use App\Models\Pembagian;
 use App\Models\Program;
 use App\Models\Rute;
 use App\Support\ArsipProgram;
@@ -22,7 +23,13 @@ class ProgramController extends Controller
 {
     public function edit(): View
     {
-        return view('admin.program', ['program' => Program::aktif()]);
+        $program = Program::aktif();
+
+        return view('admin.program', [
+            'program' => $program,
+            // Disembunyikan kalau membatalkan tutup manual akan membuka pendaftaran setelah pengumuman.
+            'bisaBukaKembali' => $program && (now()->gte($program->tutup_pada) || ! $this->adaPengumuman($program)),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -52,14 +59,19 @@ class ProgramController extends Controller
         DB::transaction(function () use ($program, $data) {
             Program::kunciBelumDiarsipkan($program->id);
             // Kunci semua rute: pembagian, pemindahan, dan perubahan bis tidak bisa menyalip hitung ulang usia.
-            Rute::query()->orderBy('id')->lockForUpdate()->get();
+            $daftarRute = Rute::query()->orderBy('id')->lockForUpdate()->get();
+            // Dibaca ulang setelah kunci: tutup manual bisa berubah sejak model dimuat.
+            $program->refresh();
+            $kursiSemula = $daftarRute->mapWithKeys(fn (Rute $rute) => [$rute->id => $rute->kursiTerpakaiTerkini($program)]);
             $daftarBis = Bis::query()->with('rute')->get()->filter(fn (Bis $bis) => $bis->sudahDiumumkanKePendaftar($program));
             $terisiSemula = $daftarBis->mapWithKeys(fn (Bis $bis) => [$bis->id => $bis->kursiTerisi($program)]);
 
             $program->update($data);
+            $this->pastikanTidakDibukaLagi($program, $program->statusJadwal() === StatusJadwal::BelumDibuka ? 'buka_pada' : 'tutup_pada');
             if ($program->wasChanged('tanggal_berangkat')) {
                 $program->hitungUlangUsiaPenumpang();
                 $this->pastikanBisDiumumkanTidakKelebihan($program, $daftarBis, $terisiSemula);
+                $this->pastikanKuotaTidakTerlampaui($program, $daftarRute, $kursiSemula);
             }
             $perubahan = Audit::perubahan($program, [
                 'nama' => 'nama',
@@ -103,12 +115,54 @@ class ProgramController extends Controller
 
         DB::transaction(function () use ($program) {
             Program::kunciBelumDiarsipkan($program->id);
+            $program->refresh();
             $program->ditutup_manual = false;
+            $this->pastikanTidakDibukaLagi($program, 'program');
             $program->save();
             Audit::catat(AksiAudit::BatalkanTutupManual, $program->namaDiLog());
         });
 
         return redirect('/admin/program')->with('pesan', 'Tutup manual dibatalkan. Pendaftaran kembali mengikuti jadwal.');
+    }
+
+    /**
+     * Setelah ada pembagian yang diumumkan, status jadwal harus tetap ditutup. Panggil di dalam
+     * transaksi, setelah program dikunci dan diubah; penolakan membatalkan seluruh perubahan.
+     */
+    private function pastikanTidakDibukaLagi(Program $program, string $isian): void
+    {
+        if ($program->statusJadwal() !== StatusJadwal::Ditutup && $this->adaPengumuman($program)) {
+            throw ValidationException::withMessages([$isian => 'Pendaftaran tidak bisa dibuka lagi: sudah ada pembagian yang diumumkan.']);
+        }
+    }
+
+    private function adaPengumuman(Program $program): bool
+    {
+        return Pembagian::query()->where('program_id', $program->id)->whereNotNull('diumumkan_pada')->exists();
+    }
+
+    /**
+     * Sama seperti bis yang diumumkan, untuk kuota rute: balita yang jadi memakai kursi tidak boleh
+     * membuat kursi pendaftaran diterima melampaui kuota. Panggil di dalam transaksi.
+     *
+     * @param  Collection<int, Rute>  $daftarRute
+     * @param  Collection<int, int>  $kursiSemula  id rute => kursi terpakai sebelum dihitung ulang
+     */
+    private function pastikanKuotaTidakTerlampaui(Program $program, Collection $daftarRute, Collection $kursiSemula): void
+    {
+        $kelebihan = [];
+        foreach ($daftarRute as $rute) {
+            $terpakai = $rute->kursiTerpakaiTerkini($program);
+            $lebih = $terpakai - $rute->kuotaTerkini();
+            if ($lebih > 0 && $terpakai > $kursiSemula[$rute->id]) {
+                $kelebihan[] = "rute {$rute->nama} kelebihan {$lebih} kursi";
+            }
+        }
+
+        if ($kelebihan !== []) {
+            throw ValidationException::withMessages(['tanggal_berangkat' => 'Tanggal keberangkatan tidak bisa diubah: '
+                .'kursi pendaftaran diterima akan melampaui kuota ('.implode('; ', $kelebihan).'). Tambah kapasitas bisnya dulu.']);
+        }
     }
 
     /**

@@ -30,7 +30,7 @@
         <h2>Sisa kuota per rute</h2>
         <ul class="daftar-rute">
             @foreach ($daftarRute as $rute)
-                <li><span>Palangkaraya → {{ $rute->nama }}</span> <strong>{{ $rute->penuh() ? 'Penuh' : $rute->sisaKuota().' kursi' }}</strong></li>
+                <li><span>Palangkaraya → {{ $rute->nama }}</span> <strong>{{ $rute->teksKuota() }}</strong></li>
             @endforeach
         </ul>
     @endif

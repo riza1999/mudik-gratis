@@ -27,13 +27,18 @@ class CheckinTest extends TestCase
     }
 
     /** A (3 dewasa, 1 balita) dan C (2 dewasa) → S-01; B (3 dewasa) → S-02. */
-    private function umumkanTigaKeluarga(): void
+    private function umumkanTigaKeluarga(?\Closure $sebelumDitutup = null): void
     {
         foreach (['A' => [3, 1], 'B' => [3, 0], 'C' => [2, 0]] as $nama => [$dewasa, $balita]) {
             $this->kode[$nama] = $this->daftarKeluarga("Keluarga {$nama}", $dewasa, $balita);
             $this->terima($this->kode[$nama]);
         }
         $this->actingAs($this->admin)->post($this->urlRute())->assertSessionHasNoErrors();
+        if ($sebelumDitutup) {
+            $sebelumDitutup();
+            $this->actingAs($this->admin);
+        }
+        $this->tutupPendaftaran();
         $this->post($this->urlRute().'/umumkan')->assertSessionHasNoErrors();
         $this->actingAs($this->petugas);
     }
@@ -149,14 +154,18 @@ class CheckinTest extends TestCase
 
     public function test_pindai_kode_yang_tidak_dikenal_atau_tanpa_bis(): void
     {
-        $this->umumkanTigaKeluarga();
-        $menunggu = $this->daftarKeluarga('Keluarga D', 1);
-        $this->actingAs($this->petugas);
+        $tanpaBis = '';
+        $this->umumkanTigaKeluarga(function () use (&$tanpaBis) {
+            $tanpaBis = $this->daftarKeluarga('Keluarga D', 1);
+            $this->actingAs($this->verifikator)
+                ->post("/verifikator/pendaftaran/{$tanpaBis}/tolak", ['alasan' => 'kk_tidak_terbaca'])
+                ->assertSessionHasNoErrors();
+        });
 
         foreach ([
             'ZZZZZZZZ' => 'Kode ZZZZZZZZ tidak ditemukan.',
             '---' => 'Kode --- tidak ditemukan.',
-            $menunggu => "Pendaftaran {$menunggu} tidak punya bis yang sudah diumumkan.",
+            $tanpaBis => "Pendaftaran {$tanpaBis} tidak punya bis yang sudah diumumkan.",
         ] as $kode => $pesan) {
             $this->followingRedirects()->get($this->urlBis().'/pindai?kode='.$kode)->assertSee($pesan);
         }

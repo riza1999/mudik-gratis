@@ -55,7 +55,7 @@
                     <label class="pilihan {{ $penuh ? 'penuh' : '' }}">
                         <input type="radio" name="rute_id" value="{{ $rute->id }}"@if ($penuh) disabled @endif @checked(! $penuh && (int) $nilai('rute_id') === $rute->id) required>
                         <span>Palangkaraya → {{ $rute->nama }}</span>
-                        <small>{{ $penuh ? 'penuh' : 'sisa '.$rute->sisaKuota().' kursi' }}</small>
+                        <small>{{ $rute->teksKuota() }}</small>
                     </label>
                 @endforeach
             </fieldset>
@@ -124,6 +124,8 @@
                 </fieldset>
                 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
             @endif
+
+            <p class="kecil">Pendaftaran yang sudah dikirim tidak bisa dibatalkan. Periksa lagi data Anda sebelum mengirim.</p>
 
             <button type="submit">{{ $pendaftaran ? 'Kirim ulang' : 'Kirim pendaftaran' }}</button>
         </form>

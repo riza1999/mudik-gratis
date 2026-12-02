@@ -40,7 +40,7 @@ class VerifikasiController extends Controller
             ->groupBy('rute_id');
 
         return view('verifikator.antrean', [
-            'daftarRute' => Rute::query()->orderBy('urutan')->get(),
+            'daftarRute' => Rute::semua(),
             'menungguPerRute' => $menunggu,
         ]);
     }
@@ -52,13 +52,14 @@ class VerifikasiController extends Controller
         return view('verifikator.pendaftaran', [
             'pendaftaran' => $pendaftaran->load(['rute', 'penumpang']),
             'pilihanAlasan' => AlasanPenolakan::cases(),
+            'sisaKuota' => max(0, $pendaftaran->rute->sisaKuotaTerkini($pendaftaran->program)),
         ]);
     }
 
     /**
      * Usia koreksi menggantikan hasil hitung NIK. Baris rute dikunci (seperti saat mendaftar),
-     * dan koreksi yang membuat balita memakai kursi ditolak kalau rute sudah penuh atau bisnya
-     * yang sudah diumumkan sudah penuh.
+     * dan pada pendaftaran diterima, koreksi yang membuat balita memakai kursi ditolak kalau rute
+     * sudah penuh atau bisnya yang sudah diumumkan sudah penuh.
      */
     public function koreksiUsia(Request $request, Pendaftaran $pendaftaran, Penumpang $penumpang): RedirectResponse
     {
@@ -74,7 +75,7 @@ class VerifikasiController extends Controller
             // Dibaca ulang setelah kunci: status atau usia bisa berubah oleh verifikator lain.
             $pendaftaran->refresh();
             $penumpang->refresh();
-            if (! $pendaftaran->memakaiKuota()) {
+            if (! $pendaftaran->aktif()) {
                 throw ValidationException::withMessages(['usia' => 'Usia hanya bisa dikoreksi untuk pendaftaran yang menunggu atau diterima.']);
             }
 
@@ -82,7 +83,7 @@ class VerifikasiController extends Controller
             $semulaBalita = $penumpang->balita();
             $usiaSemula = $penumpang->usiaBerlaku();
             $penumpang->usia_koreksi = (int) $data['usia'];
-            if ($semulaBalita && ! $penumpang->balita()) {
+            if ($pendaftaran->status === StatusPendaftaran::Diterima && $semulaBalita && ! $penumpang->balita()) {
                 $awalPesan = "Koreksi ini membuat {$penumpang->nama} memakai kursi, tetapi";
                 if ($rute->sisaKuotaTerkini($program) < 1) {
                     throw ValidationException::withMessages(['usia' => "{$awalPesan} rute {$rute->nama} sudah penuh."]);
@@ -163,6 +164,33 @@ class VerifikasiController extends Controller
     }
 
     /**
+     * Menerima memakai kuota. Panggil di dalam transaksi setelah program dikunci (kirim ulang
+     * mengunci baris yang sama, jadi rute dan penumpang tidak berubah di tengah jalan). Pendaftaran
+     * yang sudah diputuskan atau dikirim ulang dilewati; pesannya ditangani putuskan().
+     */
+    private function pastikanKursiCukup(Pendaftaran $pendaftaran, mixed $versi): void
+    {
+        // Rute dikunci sebelum bacaan biasa apa pun (lihat PengajuanPendaftaran::simpan).
+        $terkini = Pendaftaran::query()->lockForUpdate()->findOrFail($pendaftaran->id);
+        $rute = Rute::query()->lockForUpdate()->findOrFail($terkini->rute_id);
+        if ($terkini->status !== StatusPendaftaran::Menunggu
+            || (is_string($versi) && $terkini->versi() !== $versi)) {
+            return;
+        }
+
+        // Tanpa bis, pendaftaran berisi balita saja pun tidak bisa ditempatkan.
+        if ($rute->kuotaTerkini() === 0) {
+            throw ValidationException::withMessages(['pendaftaran' => "Tidak bisa diterima: rute {$rute->nama} belum punya bis."]);
+        }
+
+        $perlu = $terkini->kursiTerpakai();
+        $sisa = max(0, $rute->sisaKuotaTerkini($terkini->program));
+        if ($perlu > $sisa) {
+            throw ValidationException::withMessages(['pendaftaran' => "Tidak bisa diterima: sisa kuota rute {$rute->nama} {$sisa} kursi, pendaftaran ini butuh {$perlu} kursi."]);
+        }
+    }
+
+    /**
      * Status hanya diubah kalau masih menunggu, dalam satu UPDATE bersyarat, supaya dua
      * verifikator tidak bisa memutuskan pendaftaran yang sama dengan hasil bertentangan.
      * Formulir keputusan membawa versi data yang dilihat verifikator; kalau pendaftaran sudah
@@ -173,6 +201,9 @@ class VerifikasiController extends Controller
         $versi = $request->input('versi');
         $berubah = DB::transaction(function () use ($pendaftaran, $status, $alasanPenolakan, $ringkasanLog, $versi) {
             Program::kunciBelumDiarsipkan($pendaftaran->program_id);
+            if ($status === StatusPendaftaran::Diterima) {
+                $this->pastikanKursiCukup($pendaftaran, $versi);
+            }
             $berubah = Pendaftaran::query()
                 ->whereKey($pendaftaran->getKey())
                 ->where('status', StatusPendaftaran::Menunggu)

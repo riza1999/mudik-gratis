@@ -66,4 +66,12 @@ trait PendaftaranTerbuka
 
         return $cocok[1];
     }
+
+    /** Verifikator menerima pendaftaran; sesudahnya tidak ada yang login. */
+    protected function diterimaVerifikator(string $kode): void
+    {
+        $this->actingAs(User::factory()->peran(Peran::Verifikator)->create())
+            ->post("/verifikator/pendaftaran/{$kode}/terima")->assertSessionHasNoErrors();
+        $this->post('/logout');
+    }
 }
