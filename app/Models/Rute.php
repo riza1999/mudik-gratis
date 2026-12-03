@@ -51,6 +51,31 @@ class Rute extends Model
     }
 
     /**
+     * Ringkasan setiap rute untuk tabel admin: program aktif (dasbor), atau program arsip.
+     *
+     * @return list<array{id: int, nama: string, pendaftar: int, status: array<string, int>, kursiTerpakai: int, kuota: int, sisaKuota: int}>
+     */
+    public static function ringkasan(?Program $arsip = null): array
+    {
+        $jumlah = Pendaftaran::jumlahPerRuteDanStatus($arsip ?? Program::aktif());
+
+        return self::semua($arsip)->map(function (self $rute) use ($jumlah) {
+            $perStatus = $jumlah->get($rute->id, collect());
+
+            return [
+                'id' => $rute->id,
+                'nama' => $rute->nama,
+                'pendaftar' => (int) $perStatus->sum(),
+                'status' => collect(StatusPendaftaran::cases())
+                    ->mapWithKeys(fn (StatusPendaftaran $s) => [$s->value => (int) $perStatus->get($s->value, 0)])->all(),
+                'kursiTerpakai' => $rute->kursiTerpakai(),
+                'kuota' => $rute->kuota(),
+                'sisaKuota' => $rute->sisaKuota(),
+            ];
+        })->values()->all();
+    }
+
+    /**
      * Sisa kuota dihitung langsung dari database. Panggil di dalam transaksi setelah
      * baris rute dikunci (lockForUpdate), supaya pengiriman bersamaan tidak melampaui kuota.
      */

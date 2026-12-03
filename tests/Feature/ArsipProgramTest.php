@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Peran;
+use App\Models\Pendaftaran;
 use App\Models\Penumpang;
 use App\Models\Program;
 use App\Models\User;
@@ -48,20 +49,17 @@ class ArsipProgramTest extends TestCase
         $this->actingAs($this->admin)->post('/admin/program/arsip')->assertSessionHasErrors('program');
 
         $this->assertSame('Mudik Gratis Lebaran 2027', $this->programAdmin()['program']['nama']);
-        $this->get('/admin/arsip')->assertDontSee('Mudik Gratis Lebaran 2027');
+        $this->assertSame([], $this->halamanAdmin('/admin/arsip', 'admin/arsip-daftar')['daftar']);
     }
 
-    public function test_mengarsipkan_dari_halaman_inertia_memuat_halaman_arsip_penuh(): void
+    public function test_mengarsipkan_mengalihkan_ke_halaman_arsip_dengan_pesan(): void
     {
         $this->actingAs($this->admin)->post('/admin/program/tutup');
         $url = '/admin/arsip/'.Program::query()->value('id');
 
-        // Halaman arsip masih Blade.
-        $this->post('/admin/program/arsip', [], ['X-Inertia' => 'true'])
-            ->assertStatus(409)
-            ->assertHeader('X-Inertia-Location', url($url));
+        $this->post('/admin/program/arsip', [], ['X-Inertia' => 'true'])->assertRedirect($url);
 
-        $this->get($url)->assertSee('Program diarsipkan dan file KK dihapus.');
+        $this->assertSame('Program diarsipkan dan file KK dihapus.', $this->halamanAdmin($url, 'admin/arsip')['pesan']);
     }
 
     public function test_program_arsip_bisa_dibaca_dengan_ringkasan_per_rute(): void
@@ -70,11 +68,26 @@ class ArsipProgramTest extends TestCase
 
         $url = $this->arsipkan();
 
-        $this->get('/admin/arsip')->assertSee('Mudik Gratis Lebaran 2027')->assertSee($url);
-        // Pendaftar 1, menunggu 0, diterima 1, ditolak 0, dibatalkan 0, kursi 2, kuota 9, tersisa 7.
-        $this->get($url)->assertOk()
-            ->assertSeeInOrder(['Sampit', '1', '0', '1', '0', '0', '2', '9', '7'])
-            ->assertSee($kode);
+        $this->assertSame(
+            [['id' => Program::query()->value('id'), 'nama' => 'Mudik Gratis Lebaran 2027', 'tanggalBerangkat' => '7 Maret 2027']],
+            $this->halamanAdmin('/admin/arsip', 'admin/arsip-daftar')['daftar'],
+        );
+        // Pendaftar 1, menunggu 0, diterima 1, ditolak 0, kursi 2, kuota 9, tersisa 7.
+        $this->assertSame([1, 0, 1, 0, 2, 9, 7], $this->ringkasanArsip($url, 'Sampit'));
+        $halaman = $this->halamanAdmin($url, 'admin/arsip');
+        $this->assertSame('Mudik Gratis Lebaran 2027', $halaman['program']['nama']);
+        $this->assertSame('7 Maret 2027', $halaman['program']['tanggalBerangkat']);
+        $this->assertNull($halaman['program']['dianonimkanPada']);
+        $this->assertSame(
+            [['kode' => $kode, 'nama' => 'Keluarga A', 'rute' => 'Sampit', 'jumlahPenumpang' => 3, 'status' => 'Diterima', 'bis' => 'S-01']],
+            $halaman['daftar'],
+        );
+        // NIK, nomor KK, dan WhatsApp tidak ikut di halaman arsip.
+        $pendaftaran = Pendaftaran::query()->where('kode', $kode)->firstOrFail();
+        $respons = $this->get($url);
+        foreach ([$pendaftaran->nomor_kk, $pendaftaran->nomor_whatsapp, $pendaftaran->nomorWhatsappLokal(), ...$pendaftaran->penumpang()->get()->pluck('nik')] as $rahasia) {
+            $respons->assertDontSee($rahasia);
+        }
         $detail = $this->detailAdmin($kode);
         $this->assertSame('Keluarga A', $detail['pendaftaran']['nama']);
         $this->assertSame(['id' => Program::query()->value('id'), 'nama' => 'Mudik Gratis Lebaran 2027'], $detail['arsip']);
@@ -142,7 +155,8 @@ class ArsipProgramTest extends TestCase
 
         $this->delete('/admin/bis/'.$this->idBis('S-01'))->assertSessionHasNoErrors();
 
-        $this->get($url)->assertSeeInOrder(['Sampit', '1', '0', '1', '0', '0', '2', '9', '7'])->assertSee('S-01');
+        $this->assertSame([1, 0, 1, 0, 2, 9, 7], $this->ringkasanArsip($url, 'Sampit'));
+        $this->assertSame('S-01', $this->halamanAdmin($url, 'admin/arsip')['daftar'][0]['bis']);
         $status = $this->halamanStatus($kode);
         $this->assertSame(['nomor' => 'S-01'], $status['bis']);
         $this->assertTrue($status['diarsipkan']);
@@ -168,7 +182,7 @@ class ArsipProgramTest extends TestCase
         $this->keluargaDiumumkan();
         $this->arsipkan();
 
-        $this->get('/admin/log?aksi=arsip_program')->assertSee('Program Mudik Gratis Lebaran 2027')->assertSee('1 file KK dihapus');
+        $this->assertLogBerurutan(['Program Mudik Gratis Lebaran 2027', '1 file KK dihapus'], '?aksi=arsip_program');
     }
 
     public function test_hanya_admin_yang_bisa_mengarsipkan_dan_membuka_arsip(): void

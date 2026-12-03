@@ -159,12 +159,10 @@ class ManifestTest extends TestCase
         $this->get($this->urlManifest().'/xlsx')->assertOk();
         $this->get($this->urlManifestBis('pdf'))->assertOk();
 
-        $this->get('/admin/log')
-            ->assertSee('Unduh manifest')
-            ->assertSee('Pembagian Sampit')
-            ->assertSee('Bis S-01 (Sampit)')
-            ->assertSee('Excel')
-            ->assertSee('PDF');
+        $isi = $this->isiLog();
+        foreach (['Unduh manifest', 'Pembagian Sampit', 'Bis S-01 (Sampit)', 'Excel', 'PDF'] as $teks) {
+            $this->assertStringContainsString($teks, $isi);
+        }
     }
 
     /**

@@ -6,13 +6,14 @@ use App\Enums\Peran;
 use App\Models\Pendaftaran;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\HalamanAdmin;
 use Tests\Concerns\PembagianSampit;
 use Tests\TestCase;
 
 /** Check-in per bis. Rute Sampit: S-01 (5 kursi) dan S-02 (4 kursi). */
 class CheckinTest extends TestCase
 {
-    use PembagianSampit;
+    use HalamanAdmin, PembagianSampit;
 
     private User $petugas;
 
@@ -98,10 +99,10 @@ class CheckinTest extends TestCase
         $this->put($url, ['kehadiran' => 'mungkin'])->assertSessionHasErrors('kehadiran');
 
         // Tercatat atas nama petugas, tanpa nama atau NIK penumpang.
-        $this->actingAs($this->admin)->get('/admin/log')
-            ->assertSeeInOrder(['petugas1', 'Check-in', "Pendaftaran {$this->kode['A']}", 'penumpang 4: hadir → tidak hadir'])
-            ->assertSee('penumpang 4: belum → hadir')
-            ->assertDontSee('Keluarga A balita');
+        $this->actingAs($this->admin);
+        $this->assertLogBerurutan([$this->petugas->name, 'Check-in', "Pendaftaran {$this->kode['A']}", 'penumpang 4: hadir → tidak hadir']);
+        $this->assertStringContainsString('penumpang 4: belum → hadir', $this->isiLog());
+        $this->get('/admin/log')->assertDontSee('Keluarga A balita');
     }
 
     public function test_hadir_semua_menandai_semua_penumpang_satu_pendaftaran(): void

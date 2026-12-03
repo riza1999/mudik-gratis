@@ -1,0 +1,83 @@
+import { Link } from '@inertiajs/react';
+
+import { BADAN, BARIS, JUDUL_BARIS, KEPALA, SEL, TABEL, TAUTAN_SEL } from '@/components/tabel-kartu';
+
+export type RingkasanRute = {
+    id: number;
+    nama: string;
+    pendaftar: number;
+    status: Record<string, number>;
+    kursiTerpakai: number;
+    kuota: number;
+    sisaKuota: number;
+};
+
+type Props = {
+    daftarStatus: { nilai: string; label: string }[];
+    daftarRute: RingkasanRute[];
+    /** Angka menjadi tautan ke daftar pendaftaran; hanya untuk program aktif. */
+    tautan?: boolean;
+};
+
+/** Ringkasan per rute, dipakai dasbor (program aktif) dan halaman arsip. */
+export default function TabelRute({ daftarStatus, daftarRute, tautan = false }: Props) {
+    const angka = (nilai: number, href: string, keterangan: string) =>
+        tautan ? (
+            <Link href={href} aria-label={keterangan} className={TAUTAN_SEL}>
+                {nilai}
+            </Link>
+        ) : (
+            nilai
+        );
+
+    return (
+        <>
+            <p className="text-muted-foreground text-sm">
+                Pendaftar dan kolom status menghitung pendaftaran (satu per KK). Kursi terpakai menghitung penumpang bukan balita dari pendaftaran diterima.
+            </p>
+            <div className="lg:bg-card lg:overflow-x-auto lg:rounded-xl lg:border">
+                <table role="table" className={TABEL}>
+                    <thead role="rowgroup" className={KEPALA}>
+                        <tr role="row">
+                            {['Rute', 'Pendaftar', ...daftarStatus.map((s) => s.label), 'Kursi terpakai', 'Kuota', 'Kuota tersisa'].map((judul) => (
+                                <th key={judul} role="columnheader" scope="col" className="px-3 py-2">
+                                    {judul}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody role="rowgroup" className={BADAN}>
+                        {daftarRute.map((rute) => (
+                            <tr key={rute.id} role="row" className={BARIS}>
+                                <th role="rowheader" scope="row" className={JUDUL_BARIS}>
+                                    {rute.nama}
+                                </th>
+                                <td role="cell" data-label="Pendaftar" className={SEL}>
+                                    {angka(rute.pendaftar, `/admin/pendaftaran?rute=${rute.id}`, `${rute.pendaftar} pendaftar rute ${rute.nama}`)}
+                                </td>
+                                {daftarStatus.map((s) => (
+                                    <td key={s.nilai} role="cell" data-label={s.label} className={SEL}>
+                                        {angka(
+                                            rute.status[s.nilai],
+                                            `/admin/pendaftaran?rute=${rute.id}&status=${s.nilai}`,
+                                            `${rute.status[s.nilai]} ${s.label.toLowerCase()} rute ${rute.nama}`,
+                                        )}
+                                    </td>
+                                ))}
+                                <td role="cell" data-label="Kursi terpakai" className={SEL}>
+                                    {rute.kursiTerpakai}
+                                </td>
+                                <td role="cell" data-label="Kuota" className={SEL}>
+                                    {rute.kuota}
+                                </td>
+                                <td role="cell" data-label="Kuota tersisa" className={SEL}>
+                                    {rute.sisaKuota}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </>
+    );
+}

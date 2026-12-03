@@ -33,10 +33,9 @@ export default function Pendaftaran({ pendaftaran, penumpang, ruteId, arsip, tau
 
             <div className="space-y-4">
                 {arsip ? (
-                    // Halaman arsip masih Blade.
-                    <a href={`/admin/arsip/${arsip.id}`} className={KEMBALI}>
+                    <Link href={`/admin/arsip/${arsip.id}`} className={KEMBALI}>
                         ← Arsip {arsip.nama}
-                    </a>
+                    </Link>
                 ) : (
                     <Link href={`/admin/pendaftaran?rute=${ruteId}`} className={KEMBALI}>
                         ← Pendaftaran {pendaftaran.rute}

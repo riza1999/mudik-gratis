@@ -18,7 +18,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\Response as ResponsHttp;
 
 /** Admin mengatur satu program aktif dan jadwal pendaftarannya. */
 class ProgramController extends Controller
@@ -203,7 +202,7 @@ class ProgramController extends Controller
     }
 
     /** Hanya-baca dan tidak bisa dibatalkan; file KK ikut dihapus. */
-    public function arsipkan(): ResponsHttp
+    public function arsipkan(): RedirectResponse
     {
         $program = $this->programAktif();
         if ($program->statusJadwal() === StatusJadwal::Buka) {
@@ -212,8 +211,7 @@ class ProgramController extends Controller
 
         ArsipProgram::arsipkan($program);
 
-        // Halaman arsip masih Blade: dari halaman Inertia harus muat halaman penuh.
-        return Inertia::location(redirect("/admin/arsip/{$program->id}")->with('pesan', 'Program diarsipkan dan file KK dihapus.'));
+        return redirect("/admin/arsip/{$program->id}")->with('pesan', 'Program diarsipkan dan file KK dihapus.');
     }
 
     private function programAktif(): Program

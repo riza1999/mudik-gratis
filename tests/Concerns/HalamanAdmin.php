@@ -2,6 +2,7 @@
 
 namespace Tests\Concerns;
 
+use Illuminate\Testing\Constraints\SeeInOrder;
 use Inertia\Testing\AssertableInertia;
 
 /** Memeriksa data yang sampai ke halaman admin, lewat HTTP. Pengguna harus sudah login sebagai admin. */
@@ -71,6 +72,42 @@ trait HalamanAdmin
     protected function tidakMuat(string $url): array
     {
         return array_column($this->pembagianAdmin($url)['tidakMuat'], 'nama');
+    }
+
+    /** @return list<array<string, mixed>> catatan di halaman log audit */
+    protected function logAdmin(string $saringan = ''): array
+    {
+        return $this->halamanAdmin("/admin/log{$saringan}", 'admin/log')['catatan'];
+    }
+
+    /** Isi tabel log sebagai teks, baris demi baris dari atas. */
+    protected function isiLog(string $saringan = ''): string
+    {
+        return implode("\n", array_map(
+            fn (array $c) => implode(' | ', [$c['waktu'], $c['pengguna'], $c['aksi'], $c['objek'], $c['ringkasan']]),
+            $this->logAdmin($saringan),
+        ));
+    }
+
+    /** @param list<string> $urutan */
+    protected function assertLogBerurutan(array $urutan, string $saringan = ''): void
+    {
+        $this->assertThat($urutan, new SeeInOrder($this->isiLog($saringan)));
+    }
+
+    /**
+     * Ringkasan satu rute di halaman arsip: pendaftar, menunggu, diterima, ditolak, kursi terpakai, kuota, kuota tersisa.
+     *
+     * @return list<int>
+     */
+    protected function ringkasanArsip(string $url, string $rute): array
+    {
+        $baris = array_column($this->halamanAdmin($url, 'admin/arsip')['daftarRute'], null, 'nama')[$rute];
+
+        return [
+            $baris['pendaftar'], $baris['status']['menunggu'], $baris['status']['diterima'], $baris['status']['ditolak'],
+            $baris['kursiTerpakai'], $baris['kuota'], $baris['sisaKuota'],
+        ];
     }
 
     /** @return array<string, mixed> */

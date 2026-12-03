@@ -6,13 +6,14 @@ use App\Enums\Peran;
 use App\Models\Bis;
 use App\Models\Pendaftaran;
 use App\Models\User;
+use Tests\Concerns\HalamanAdmin;
 use Tests\Concerns\PendaftaranTerbuka;
 use Tests\TestCase;
 
 /** Setiap aksi admin dan verifikator muncul di log audit (dibaca admin di /admin/log). */
 class AksiTercatatTest extends TestCase
 {
-    use PendaftaranTerbuka;
+    use HalamanAdmin, PendaftaranTerbuka;
 
     private User $verifikator;
 
@@ -28,7 +29,8 @@ class AksiTercatatTest extends TestCase
     /** @param list<string> $urutan */
     private function lihatDiLog(array $urutan, string $saring = ''): void
     {
-        $this->actingAs($this->admin)->get('/admin/log'.$saring)->assertOk()->assertSeeInOrder($urutan);
+        $this->actingAs($this->admin);
+        $this->assertLogBerurutan($urutan, $saring);
     }
 
     public function test_pembuatan_dan_perubahan_program_tercatat(): void
@@ -92,8 +94,9 @@ class AksiTercatatTest extends TestCase
         $this->actingAs($this->verifikator)->post("/verifikator/pendaftaran/{$kode}/penumpang/{$dimas}/usia", ['usia' => 5]);
         $this->post('/logout');
 
-        $this->actingAs($this->admin)->get('/admin/log')
-            ->assertSee('Koreksi usia')
+        $this->actingAs($this->admin);
+        $this->assertStringContainsString('Koreksi usia', $this->isiLog());
+        $this->get('/admin/log')
             ->assertDontSee('Dimas')
             ->assertDontSee('6271011006250004');
     }
@@ -128,8 +131,9 @@ class AksiTercatatTest extends TestCase
         $this->post("/verifikator/pendaftaran/{$kode}/tolak", ['alasan' => 'kk_tidak_terbaca'])->assertSessionHasErrors('pendaftaran');
         $this->post('/logout');
 
-        $this->actingAs($this->admin)->get('/admin/log?aksi=terima')->assertSee("Pendaftaran {$kode}");
-        $this->get('/admin/log?aksi=tolak')->assertSee('Tidak ada catatan');
+        $this->actingAs($this->admin);
+        $this->assertSame(["Pendaftaran {$kode}"], array_column($this->logAdmin('?aksi=terima'), 'objek'));
+        $this->assertSame([], $this->logAdmin('?aksi=tolak'));
     }
 
     public function test_teks_bebas_penolakan_tidak_masuk_log(): void
@@ -140,8 +144,9 @@ class AksiTercatatTest extends TestCase
         ])->assertSessionHasNoErrors();
         $this->post('/logout');
 
-        $this->actingAs($this->admin)->get('/admin/log?aksi=tolak')
-            ->assertSee('Lainnya (dengan keterangan)')
+        $this->actingAs($this->admin);
+        $this->assertStringContainsString('Lainnya (dengan keterangan)', $this->isiLog('?aksi=tolak'));
+        $this->get('/admin/log?aksi=tolak')
             ->assertDontSee('6271014505900002')
             ->assertDontSee('Siti');
     }
@@ -157,8 +162,8 @@ class AksiTercatatTest extends TestCase
         $this->post('/logout');
 
         $this->actingAs($this->admin);
-        $this->get('/admin/log?aksi=batalkan_tutup_manual')->assertSee('Tidak ada catatan');
-        $this->get('/admin/log?aksi=ubah_bis')->assertSee('Tidak ada catatan');
-        $this->get('/admin/log?aksi=koreksi_usia')->assertSee('Tidak ada catatan');
+        $this->assertSame([], $this->logAdmin('?aksi=batalkan_tutup_manual'));
+        $this->assertSame([], $this->logAdmin('?aksi=ubah_bis'));
+        $this->assertSame([], $this->logAdmin('?aksi=koreksi_usia'));
     }
 }

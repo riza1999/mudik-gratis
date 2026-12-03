@@ -103,7 +103,7 @@ class PembagianTest extends TestCase
 
         $this->actingAs($this->admin)->post($this->urlRute());
 
-        $this->get('/admin/log')->assertSeeInOrder(['Buat pembagian', 'Pembagian Sampit', '1 pendaftaran ditempatkan, 0 tidak muat']);
+        $this->assertLogBerurutan(['Buat pembagian', 'Pembagian Sampit', '1 pendaftaran ditempatkan, 0 tidak muat']);
     }
 
     public function test_pembagian_hanya_untuk_admin(): void

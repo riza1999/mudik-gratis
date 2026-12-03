@@ -42,12 +42,7 @@ class PendaftaranController extends Controller
                 'jumlahPenumpang' => $p->penumpang_count,
                 'status' => $p->status->labelSingkat(),
             ]),
-            'halaman' => [
-                'kini' => $daftar->currentPage(),
-                'terakhir' => $daftar->lastPage(),
-                'sebelumnya' => $daftar->previousPageUrl(),
-                'berikutnya' => $daftar->nextPageUrl(),
-            ],
+            'halaman' => $this->halaman($daftar),
         ]);
     }
 

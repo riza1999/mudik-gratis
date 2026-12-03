@@ -6,16 +6,15 @@ import { Button } from '@/components/ui/button';
 import LayoutPetugas from '@/layouts/layout-petugas';
 import { cn } from '@/lib/utils';
 
-// `inertia: false` untuk halaman yang masih Blade: dibuka dengan muat halaman penuh.
 const MENU = [
-    { href: '/admin', label: 'Dasbor', inertia: true },
-    { href: '/admin/pendaftaran', label: 'Pendaftaran', inertia: true },
-    { href: '/admin/program', label: 'Program dan jadwal', inertia: true },
-    { href: '/admin/bis', label: 'Bis dan kuota', inertia: true },
-    { href: '/admin/pembagian', label: 'Pembagian bis', inertia: true },
-    { href: '/admin/log', label: 'Log audit', inertia: false },
-    { href: '/admin/arsip', label: 'Arsip program', inertia: false },
-    { href: '/admin/akun', label: 'Akun petugas', inertia: true },
+    { href: '/admin', label: 'Dasbor' },
+    { href: '/admin/pendaftaran', label: 'Pendaftaran' },
+    { href: '/admin/program', label: 'Program dan jadwal' },
+    { href: '/admin/bis', label: 'Bis dan kuota' },
+    { href: '/admin/pembagian', label: 'Pembagian bis' },
+    { href: '/admin/log', label: 'Log audit' },
+    { href: '/admin/arsip', label: 'Arsip program' },
+    { href: '/admin/akun', label: 'Akun petugas' },
 ];
 
 /**
@@ -36,17 +35,15 @@ export default function LayoutAdmin({ bagian, children }: { bagian?: string; chi
             <ul id="menu-admin" className={cn('mt-2 space-y-1 md:mt-0 md:block', !buka && 'hidden')}>
                 {MENU.map((item) => {
                     const aktif = item.href === '/admin' ? path === item.href : path === item.href || path.startsWith(`${item.href}/`);
-                    const Tautan = item.inertia ? Link : 'a';
-
                     return (
                         <li key={item.href}>
-                            <Tautan
+                            <Link
                                 href={item.href}
                                 aria-current={aktif ? 'page' : undefined}
                                 className={cn('flex min-h-11 items-center rounded-md px-3 font-semibold', aktif ? 'bg-aksi text-aksi-foreground' : 'text-primary hover:bg-accent')}
                             >
                                 {item.label}
-                            </Tautan>
+                            </Link>
                         </li>
                     );
                 })}

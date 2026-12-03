@@ -68,9 +68,11 @@ class AnonimisasiTest extends TestCase
         $this->jalankan('2027-06-05 00:30');
 
         $this->assertDianonimkan();
-        $this->get($url)->assertOk()
-            ->assertSeeInOrder(['Sampit', '1', '0', '1', '0', '0', '2', '9', '7'])
-            ->assertDontSee('Keluarga A');
+        $this->assertSame([1, 0, 1, 0, 2, 9, 7], $this->ringkasanArsip($url, 'Sampit'));
+        $halaman = $this->halamanAdmin($url, 'admin/arsip');
+        $this->assertSame('5 Juni 2027', $halaman['program']['dianonimkanPada']);
+        $this->assertSame(['(dihapus)'], array_column($halaman['daftar'], 'nama'));
+        $this->get($url)->assertDontSee('Keluarga A');
         $this->assertNull($this->beranda()['program']);
     }
 
@@ -90,9 +92,8 @@ class AnonimisasiTest extends TestCase
         $this->jalankan('2027-06-05 00:30');
         $this->jalankan('2027-06-06 00:30');
 
-        $isi = (string) $this->actingAs($this->admin)->get('/admin/log?aksi=anonimkan_data')
-            ->assertSee('1 pendaftaran dianonimkan')->getContent();
-        $this->assertSame(1, substr_count($isi, '1 pendaftaran dianonimkan'));
+        $this->actingAs($this->admin);
+        $this->assertSame(['1 pendaftaran dianonimkan'], array_column($this->logAdmin('?aksi=anonimkan_data'), 'ringkasan'));
     }
 
     public function test_anonimisasi_dijadwalkan_setiap_hari(): void

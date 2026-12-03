@@ -44,7 +44,7 @@ class UmumkanPembagianTest extends TestCase
         $this->pindah($c, 'S-02')->assertRedirect($this->urlRute())->assertSessionHasNoErrors();
 
         $this->assertSame(['S-01 3/5' => ['Keluarga A'], 'S-02 2/4' => ['Keluarga C']], $this->isiBis($this->urlRute()));
-        $this->get('/admin/log')->assertSeeInOrder(['Pindah bis', "Pendaftaran {$c}", 'S-01 → S-02']);
+        $this->assertLogBerurutan(['Pindah bis', "Pendaftaran {$c}", 'S-01 → S-02']);
     }
 
     public function test_pemindahan_ditolak_kalau_kursi_bis_tujuan_tidak_cukup(): void
@@ -169,7 +169,7 @@ class UmumkanPembagianTest extends TestCase
             ->assertSessionHasErrors(['tutup_pada' => $pesan]);
         $this->put('/admin/program', [...$program, 'buka_pada' => '2027-03-02T08:00', 'tutup_pada' => '2027-03-05T16:00'])
             ->assertSessionHasErrors(['buka_pada' => $pesan]);
-        $this->get('/admin/log')->assertDontSee('2027-03-05');
+        $this->assertStringNotContainsString('2027-03-05', $this->isiLog());
     }
 
     public function test_umumkan_perlu_draf_pembagian(): void
@@ -195,7 +195,7 @@ class UmumkanPembagianTest extends TestCase
         $this->umumkan()->assertSessionHasErrors(['pembagian' => $terkunci]);
         $daftar = array_column($this->halamanAdmin('/admin/pembagian', 'admin/pembagian-daftar')['daftarRute'], null, 'nama');
         $this->assertNotNull($daftar['Sampit']['diumumkanPada']);
-        $this->get('/admin/log')->assertSeeInOrder(['Umumkan pembagian', 'Pembagian Sampit']);
+        $this->assertLogBerurutan(['Umumkan pembagian', 'Pembagian Sampit']);
 
         // Rute lain belum diumumkan dan masih bisa dibuat pembagiannya.
         $this->post($this->urlRute('Buntok'))->assertSessionHasNoErrors();
@@ -311,7 +311,7 @@ class UmumkanPembagianTest extends TestCase
                 .'(S-01 rute Sampit kelebihan 1 kursi). Tambah kapasitas bisnya dulu.',
         ]);
         $this->assertContains(true, array_column($this->halamanStatus($a)['penumpang'], 'balita'));
-        $this->get('/admin/log')->assertDontSee('tanggal keberangkatan');
+        $this->assertStringNotContainsString('tanggal keberangkatan', $this->isiLog());
 
         $this->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 4]);
         $this->put('/admin/program', $program)->assertSessionHasNoErrors();

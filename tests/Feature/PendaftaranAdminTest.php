@@ -40,7 +40,7 @@ class PendaftaranAdminTest extends TestCase
         $this->actingAs($this->admin);
         $this->detailAdmin($kode);
 
-        $this->get('/admin/log?aksi=buka_file_kk')->assertSee('Tidak ada catatan');
+        $this->assertSame([], $this->logAdmin('?aksi=buka_file_kk'));
     }
 
     public function test_tautan_wa_me_tidak_membawa_pesan_otomatis(): void

@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 
 import { BADAN, BARIS, JUDUL_BARIS, KEPALA, SEL, TABEL, TAUTAN_SEL } from '@/components/tabel-kartu';
+import NavigasiHalaman, { type Halaman } from '@/components/navigasi-halaman';
 import { Button } from '@/components/ui/button';
 import LayoutAdmin from '@/layouts/layout-admin';
 
@@ -11,7 +12,7 @@ type Props = {
     pilihanRute: { id: number; nama: string }[];
     pilihanStatus: { nilai: string; label: string }[];
     daftar: { kode: string; nama: string; rute: string; jumlahPenumpang: number; status: string }[];
-    halaman: { kini: number; terakhir: number; sebelumnya: string | null; berikutnya: string | null };
+    halaman: Halaman;
 };
 
 const PILIHAN = 'border-input bg-card min-h-11 w-full rounded-md border px-3 text-lg';
@@ -110,24 +111,7 @@ export default function PendaftaranDaftar({ saringan, pilihanRute, pilihanStatus
                     </div>
                 )}
 
-                {/* Juga tampil kalau nomor halaman di URL melewati halaman terakhir. */}
-                {(halaman.terakhir > 1 || halaman.sebelumnya) && (
-                    <nav aria-label="Halaman pendaftaran" className="flex flex-wrap items-center gap-3">
-                        {halaman.sebelumnya && (
-                            <Button asChild variant="outline">
-                                <Link href={halaman.sebelumnya}>← Sebelumnya</Link>
-                            </Button>
-                        )}
-                        <span className="text-sm">
-                            Halaman {halaman.kini} dari {halaman.terakhir}
-                        </span>
-                        {halaman.berikutnya && (
-                            <Button asChild variant="outline">
-                                <Link href={halaman.berikutnya}>Berikutnya →</Link>
-                            </Button>
-                        )}
-                    </nav>
-                )}
+                <NavigasiHalaman label="Halaman pendaftaran" halaman={halaman} />
             </div>
         </LayoutAdmin>
     );
