@@ -12,7 +12,7 @@ const MENU = [
     { href: '/admin/pendaftaran', label: 'Pendaftaran', inertia: true },
     { href: '/admin/program', label: 'Program dan jadwal', inertia: true },
     { href: '/admin/bis', label: 'Bis dan kuota', inertia: true },
-    { href: '/admin/pembagian', label: 'Pembagian bis', inertia: false },
+    { href: '/admin/pembagian', label: 'Pembagian bis', inertia: true },
     { href: '/admin/log', label: 'Log audit', inertia: false },
     { href: '/admin/arsip', label: 'Arsip program', inertia: false },
     { href: '/admin/akun', label: 'Akun petugas', inertia: true },

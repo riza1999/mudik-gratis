@@ -46,6 +46,33 @@ trait HalamanAdmin
         return array_column($this->halamanAdmin('/admin/akun', 'admin/akun')['daftarAkun'], null, 'username');
     }
 
+    /** @return array<string, mixed> props halaman pembagian satu rute */
+    protected function pembagianAdmin(string $url): array
+    {
+        return $this->halamanAdmin($url, 'admin/pembagian');
+    }
+
+    /**
+     * Isi pembagian satu rute, diringkas: kunci "nomor terisi/kapasitas" => nama pendaftar.
+     *
+     * @return array<string, list<string>>
+     */
+    protected function isiBis(string $url): array
+    {
+        $isi = [];
+        foreach ($this->pembagianAdmin($url)['daftarBis'] as $bis) {
+            $isi["{$bis['nomor']} {$bis['terisi']}/{$bis['kapasitas']}"] = array_column($bis['pendaftaran'], 'nama');
+        }
+
+        return $isi;
+    }
+
+    /** @return list<string> nama pendaftar yang diterima tetapi belum punya bis */
+    protected function tidakMuat(string $url): array
+    {
+        return array_column($this->pembagianAdmin($url)['tidakMuat'], 'nama');
+    }
+
     /** @return array<string, mixed> */
     protected function halamanAdmin(string $url, string $komponen): array
     {

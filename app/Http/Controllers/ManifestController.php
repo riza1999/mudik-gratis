@@ -11,7 +11,8 @@ use App\Support\Audit;
 use App\Support\Manifest;
 use Dompdf\Dompdf;
 use Illuminate\Support\Str;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as ResponsInertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -20,13 +21,17 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ManifestController extends Controller
 {
-    public function show(Rute $rute): View
+    public function show(Rute $rute): ResponsInertia
     {
         $program = $this->pastikanDiumumkan($rute);
 
-        return view('manifest.rute', [
-            'rute' => $rute,
-            'manifest' => Manifest::untuk($program, $rute->bisBerurutan()),
+        return Inertia::render('admin/manifest', [
+            'rute' => ['id' => $rute->id, 'nama' => $rute->nama],
+            'daftarBis' => Manifest::untuk($program, $rute->bisBerurutan())->map(fn (array $m) => [
+                'id' => $m['bis']->id,
+                'nomor' => $m['bis']->nomor,
+                'penumpang' => $m['penumpang'], // NIK sudah disamarkan di Manifest
+            ]),
         ]);
     }
 

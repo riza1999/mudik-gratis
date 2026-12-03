@@ -1,5 +1,5 @@
 import { AlertDialog } from 'radix-ui';
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 
@@ -12,16 +12,18 @@ type Props = {
     onLanjut: () => void;
     disabled?: boolean;
     className?: string;
+    /** Rupa tombol pemicu. */
+    variant?: ComponentProps<typeof Button>['variant'];
 };
 
 /** Tombol yang meminta konfirmasi sebelum menjalankan aksinya. Fokus awal ada di "Batal". */
-export function Konfirmasi({ pemicu, judul, akibat, lanjut, onLanjut, disabled, className }: Props) {
+export function Konfirmasi({ pemicu, judul, akibat, lanjut, onLanjut, disabled, className, variant = 'outline' }: Props) {
     const [buka, setBuka] = useState(false);
 
     return (
         <AlertDialog.Root open={buka} onOpenChange={setBuka}>
             <AlertDialog.Trigger asChild>
-                <Button type="button" variant="outline" disabled={disabled} className={className}>
+                <Button type="button" variant={variant} disabled={disabled} className={className}>
                     {pemicu}
                 </Button>
             </AlertDialog.Trigger>

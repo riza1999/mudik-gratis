@@ -3,13 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\Bis;
+use Tests\Concerns\HalamanAdmin;
 use Tests\Concerns\PembagianSampit;
 use Tests\TestCase;
 
 /** Rute Sampit: S-01 (5 kursi) dan S-02 (4 kursi). */
 class PembagianTest extends TestCase
 {
-    use PembagianSampit;
+    use HalamanAdmin, PembagianSampit;
 
     protected function setUp(): void
     {
@@ -25,10 +26,11 @@ class PembagianTest extends TestCase
         $this->daftarKeluarga('Keluarga C', 1);
 
         $pesan = 'Pembagian belum bisa dibuat: masih ada 2 pendaftaran menunggu verifikasi di rute Sampit.';
-        $this->actingAs($this->admin)->get($this->urlRute())->assertOk()->assertSee($pesan)->assertSee('disabled', false);
+        $this->actingAs($this->admin);
+        $this->assertSame($pesan, $this->pembagianAdmin($this->urlRute())['pesanBlokir']);
         $this->post($this->urlRute())->assertSessionHasErrors(['pembagian' => $pesan]);
 
-        $this->get($this->urlRute())->assertSee('Belum ada pembagian');
+        $this->assertNull($this->pembagianAdmin($this->urlRute())['pembagian']);
     }
 
     public function test_draf_pembagian_menempatkan_keluarga_terbesar_dulu_tanpa_memecah(): void
@@ -47,10 +49,13 @@ class PembagianTest extends TestCase
         $this->actingAs($this->admin)->post($this->urlRute())->assertRedirect($this->urlRute())->assertSessionHasNoErrors();
 
         // A(3), B(3 + balita), C(2), D(1): A→S-01 (sisa 2), B→S-02 (sisa 1), C→S-01 (sisa 0), D→S-02 (sisa 0).
-        $this->get($this->urlRute())->assertSeeInOrder([
-            'Bis S-01', 'terisi 5 dari 5 kursi', 'sisa 0', $a, 'Keluarga A', '3 kursi', $c, 'Keluarga C', '2 kursi',
-            'Bis S-02', 'terisi 4 dari 4 kursi', 'sisa 0', $b, 'Keluarga B', '3 kursi · 4 penumpang', $d, 'Keluarga D', '1 kursi',
-        ])->assertDontSee('Keluarga Ditolak')->assertDontSee('Tidak muat');
+        $this->assertSame([
+            'S-01 5/5' => ['Keluarga A', 'Keluarga C'],
+            'S-02 4/4' => ['Keluarga B', 'Keluarga D'],
+        ], $this->isiBis($this->urlRute()));
+        $halaman = $this->pembagianAdmin($this->urlRute());
+        $this->assertSame(['kode' => $b, 'nama' => 'Keluarga B', 'kursi' => 3, 'penumpang' => 4], $halaman['daftarBis'][1]['pendaftaran'][0]);
+        $this->assertSame([], $halaman['tidakMuat']);
     }
 
     public function test_admin_bisa_membuat_ulang_draf_pembagian(): void
@@ -59,24 +64,37 @@ class PembagianTest extends TestCase
             $this->terima($this->daftarKeluarga("Keluarga {$nama}", $dewasa));
         }
         $this->actingAs($this->admin)->post($this->urlRute());
-        $this->get($this->urlRute())->assertSeeInOrder(['Tidak muat', 'Keluarga C']);
+        $this->assertSame(['Keluarga C'], $this->tidakMuat($this->urlRute()));
 
         $this->put('/admin/bis/'.Bis::where('nomor', 'S-02')->value('id'), ['nomor' => 'S-02', 'kapasitas' => 6]);
-        $this->get($this->urlRute())->assertSee('Buat ulang pembagian');
+        $this->assertNotNull($this->pembagianAdmin($this->urlRute())['pembagian']);
         $this->post($this->urlRute())->assertSessionHasNoErrors();
 
-        $this->get($this->urlRute())
-            ->assertSeeInOrder(['Bis S-02', 'terisi 6 dari 6 kursi', 'Keluarga B', 'Keluarga C'])
-            ->assertDontSee('Tidak muat');
+        $this->assertSame(['Keluarga B', 'Keluarga C'], $this->isiBis($this->urlRute())['S-02 6/6']);
+        $this->assertSame([], $this->tidakMuat($this->urlRute()));
     }
 
     public function test_daftar_pembagian_menunjukkan_keadaan_setiap_rute(): void
     {
         $this->daftarKeluarga('Keluarga A', 1);
 
-        $this->actingAs($this->admin)->get('/admin/pembagian')
-            ->assertSeeInOrder(['Sampit', '1 menunggu', 'Belum ada pembagian'])
-            ->assertSee($this->urlRute(), false);
+        $this->actingAs($this->admin);
+        $daftar = array_column($this->halamanAdmin('/admin/pembagian', 'admin/pembagian-daftar')['daftarRute'], null, 'nama');
+
+        $this->assertSame(
+            ['id' => $this->idRute('Sampit'), 'nama' => 'Sampit', 'diterima' => 0, 'menunggu' => 1, 'dibuatPada' => null, 'diumumkanPada' => null],
+            $daftar['Sampit'],
+        );
+    }
+
+    public function test_halaman_pembagian_tidak_membawa_nik_nomor_kk_atau_whatsapp(): void
+    {
+        $this->terima($this->daftarKeluarga('Keluarga A', 2));
+        $this->actingAs($this->admin)->post($this->urlRute());
+
+        foreach (['/admin/pembagian', $this->urlRute()] as $url) {
+            $this->assertTanpaDataPribadi($this->get($url)->assertOk(), '6271011505850001', '6271010101090001', '0812-3456-7890', '81234567890');
+        }
     }
 
     public function test_pembagian_tercatat_di_log_audit(): void
@@ -104,7 +122,7 @@ class PembagianTest extends TestCase
 
         $this->actingAs($this->admin)->post($this->urlRute());
 
-        $this->get($this->urlRute())->assertSeeInOrder(['Bis S-2', 'Keluarga A', 'Bis S-10', 'Kosong']);
+        $this->assertSame(['S-2 2/4' => ['Keluarga A'], 'S-10 0/5' => []], $this->isiBis($this->urlRute()));
     }
 
     public function test_bis_yang_kelebihan_muatan_setelah_draf_diberi_peringatan(): void
@@ -116,7 +134,8 @@ class PembagianTest extends TestCase
         $this->put('/admin/bis/'.Bis::where('nomor', 'S-01')->value('id'), ['nomor' => 'S-01', 'kapasitas' => 3])
             ->assertSessionHasNoErrors();
 
-        $this->get($this->urlRute())->assertSeeInOrder(['Bis S-01', 'terisi 5 dari 3 kursi', 'Kelebihan 2 kursi.']);
+        // Halaman menghitung kelebihan dari terisi dan kapasitas.
+        $this->assertArrayHasKey('S-01 5/3', $this->isiBis($this->urlRute()));
     }
 
     public function test_pendaftaran_yang_diterima_setelah_draf_tampil_belum_ditempatkan(): void
@@ -127,7 +146,7 @@ class PembagianTest extends TestCase
 
         $this->terima($this->daftarKeluarga('Keluarga Baru', 1));
 
-        $this->actingAs($this->admin)->get($this->urlRute())
-            ->assertSeeInOrder(['Tidak muat atau belum ditempatkan', 'Keluarga Baru']);
+        $this->actingAs($this->admin);
+        $this->assertSame(['Keluarga Baru'], $this->tidakMuat($this->urlRute()));
     }
 }

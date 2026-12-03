@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Testing\TestResponse;
 use OpenSpout\Reader\XLSX\Reader;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Concerns\HalamanAdmin;
 use Tests\Concerns\PembagianSampit;
 use Tests\TestCase;
 use ZipArchive;
@@ -14,7 +15,7 @@ use ZipArchive;
 /** Manifest per rute dan per bis. Rute Sampit: S-01 (5 kursi) dan S-02 (4 kursi). */
 class ManifestTest extends TestCase
 {
-    use PembagianSampit;
+    use HalamanAdmin, PembagianSampit;
 
     /** @var array<string, string> nama keluarga => kode pendaftaran */
     private array $kode = [];
@@ -59,20 +60,23 @@ class ManifestTest extends TestCase
     {
         $this->buatPembagian();
 
-        $this->get($this->urlManifest())
-            ->assertOk()
-            ->assertSeeInOrder([
-                'S-01', $this->kode['A'], 'Keluarga A dewasa', '41', '627101******0001',
-                $this->kode['A'], 'Keluarga A balita', '1', 'Balita', '627101******0004',
-                'S-02', $this->kode['B'], 'Keluarga B dewasa',
-            ])
-            ->assertDontSee('6271011505850001')
-            ->assertSee($this->urlManifest().'/pdf')
-            ->assertSee($this->urlManifest().'/xlsx')
-            ->assertSee($this->urlManifestBis('pdf'))
-            ->assertSee($this->urlManifestBis('xlsx'));
+        $halaman = $this->halamanAdmin($this->urlManifest(), 'admin/manifest');
 
-        $this->get($this->urlRute())->assertSee($this->urlManifest());
+        $this->assertSame(['S-01', 'S-02'], array_column($halaman['daftarBis'], 'nomor'));
+        $penumpang = $halaman['daftarBis'][0]['penumpang'];
+        $this->assertSame(
+            ['no' => 1, 'kode' => $this->kode['A'], 'nama' => 'Keluarga A dewasa', 'usia' => 41, 'balita' => false, 'nik' => '627101******0001'],
+            $penumpang[0],
+        );
+        $this->assertSame(
+            ['no' => 4, 'kode' => $this->kode['A'], 'nama' => 'Keluarga A balita', 'usia' => 1, 'balita' => true, 'nik' => '627101******0004'],
+            $penumpang[3],
+        );
+        $this->assertSame($this->kode['B'], $halaman['daftarBis'][1]['penumpang'][0]['kode']);
+        $this->assertTanpaDataPribadi($this->get($this->urlManifest()), '6271011505850001', '6271011006250004', '6271010101090001');
+        $this->assertSame($this->idBis('S-01'), $halaman['daftarBis'][0]['id']);
+
+        $this->assertNotNull($this->pembagianAdmin($this->urlRute())['pembagian']['diumumkanPada']);
     }
 
     public function test_excel_per_rute_dan_per_bis(): void
@@ -128,7 +132,8 @@ class ManifestTest extends TestCase
         ] as $url) {
             $this->get($url)->assertNotFound();
         }
-        $this->get($this->urlRute())->assertDontSee($this->urlManifest());
+        // Tautan manifest hanya tampil untuk pembagian yang sudah diumumkan.
+        $this->assertNull($this->pembagianAdmin($this->urlRute())['pembagian']['diumumkanPada']);
         $this->actingAs($this->petugas())->get('/checkin/bis/'.$this->idBis('S-01').'/manifest.pdf')->assertNotFound();
     }
 

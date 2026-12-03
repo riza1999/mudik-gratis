@@ -43,10 +43,7 @@ class UmumkanPembagianTest extends TestCase
 
         $this->pindah($c, 'S-02')->assertRedirect($this->urlRute())->assertSessionHasNoErrors();
 
-        $this->get($this->urlRute())->assertSeeInOrder([
-            'Bis S-01', 'terisi 3 dari 5 kursi', 'Keluarga A',
-            'Bis S-02', 'terisi 2 dari 4 kursi', 'Keluarga C',
-        ]);
+        $this->assertSame(['S-01 3/5' => ['Keluarga A'], 'S-02 2/4' => ['Keluarga C']], $this->isiBis($this->urlRute()));
         $this->get('/admin/log')->assertSeeInOrder(['Pindah bis', "Pendaftaran {$c}", 'S-01 → S-02']);
     }
 
@@ -61,7 +58,7 @@ class UmumkanPembagianTest extends TestCase
 
         $this->pindah($a, 'S-02')->assertSessionHasErrors(['pembagian' => 'Kursi bis S-02 tidak cukup: perlu 3, sisa 2.']);
 
-        $this->get($this->urlRute())->assertSeeInOrder(['Bis S-01', 'Keluarga A', 'Bis S-02', 'terisi 2 dari 4 kursi']);
+        $this->assertSame(['S-01 3/5' => ['Keluarga A'], 'S-02 2/4' => ['Keluarga C']], $this->isiBis($this->urlRute()));
     }
 
     public function test_pendaftaran_tidak_muat_bisa_ditempatkan_ke_bis_yang_cukup(): void
@@ -76,9 +73,8 @@ class UmumkanPembagianTest extends TestCase
         $this->pindah($kode['C'], 'S-02')->assertSessionHasErrors(['pembagian' => 'Kursi bis S-02 tidak cukup: perlu 3, sisa 1.']);
         $this->pindah($kode['C'], 'S-01')->assertSessionHasNoErrors();
 
-        $this->get($this->urlRute())
-            ->assertSeeInOrder(['Bis S-01', 'terisi 6 dari 6 kursi', 'Keluarga A', 'Keluarga C'])
-            ->assertDontSee('Tidak muat');
+        $this->assertSame(['Keluarga A', 'Keluarga C'], $this->isiBis($this->urlRute())['S-01 6/6']);
+        $this->assertSame([], $this->tidakMuat($this->urlRute()));
     }
 
     public function test_bis_tujuan_harus_di_rute_yang_sama(): void
@@ -110,10 +106,10 @@ class UmumkanPembagianTest extends TestCase
 
         $pesan = 'Pembagian belum bisa diumumkan: 1 pendaftaran diterima belum punya bis.';
         $this->tutupPendaftaran();
-        $this->get($this->urlRute())->assertSee($pesan);
+        $this->assertSame($pesan, $this->pembagianAdmin($this->urlRute())['pesanBlokirUmumkan']);
         $this->umumkan()->assertSessionHasErrors(['pembagian' => $pesan]);
 
-        $this->get($this->urlRute())->assertDontSee('Diumumkan');
+        $this->assertNull($this->pembagianAdmin($this->urlRute())['pembagian']['diumumkanPada']);
     }
 
     public function test_umumkan_ditolak_selama_ada_bis_kelebihan_muatan(): void
@@ -133,9 +129,9 @@ class UmumkanPembagianTest extends TestCase
         $this->actingAs($this->admin)->post($this->urlRute());   // draf boleh saat pendaftaran buka
 
         $pesan = 'Pembagian belum bisa diumumkan: pendaftaran belum ditutup.';
-        $this->get($this->urlRute())->assertSee($pesan);
+        $this->assertSame($pesan, $this->pembagianAdmin($this->urlRute())['pesanBlokirUmumkan']);
         $this->umumkan()->assertSessionHasErrors(['pembagian' => $pesan]);
-        $this->get($this->urlRute())->assertDontSee('Diumumkan');
+        $this->assertNull($this->pembagianAdmin($this->urlRute())['pembagian']['diumumkanPada']);
     }
 
     public function test_umumkan_bisa_setelah_lewat_jadwal_tutup(): void
@@ -193,16 +189,19 @@ class UmumkanPembagianTest extends TestCase
         $this->umumkan()->assertRedirect($this->urlRute())->assertSessionHasNoErrors();
 
         $terkunci = 'Pembagian rute Sampit sudah diumumkan dan tidak bisa diubah.';
-        $this->get($this->urlRute())->assertSee('Diumumkan')->assertDontSee('Buat ulang pembagian')->assertDontSee('Pindahkan');
+        $this->assertNotNull($this->pembagianAdmin($this->urlRute())['pembagian']['diumumkanPada']);
         $this->post($this->urlRute())->assertSessionHasErrors(['pembagian' => $terkunci]);
         $this->pindah($a, 'S-02')->assertSessionHasErrors(['pembagian' => $terkunci]);
         $this->umumkan()->assertSessionHasErrors(['pembagian' => $terkunci]);
-        $this->get('/admin/pembagian')->assertSeeInOrder(['Sampit', 'Diumumkan']);
+        $daftar = array_column($this->halamanAdmin('/admin/pembagian', 'admin/pembagian-daftar')['daftarRute'], null, 'nama');
+        $this->assertNotNull($daftar['Sampit']['diumumkanPada']);
         $this->get('/admin/log')->assertSeeInOrder(['Umumkan pembagian', 'Pembagian Sampit']);
 
         // Rute lain belum diumumkan dan masih bisa dibuat pembagiannya.
         $this->post($this->urlRute('Buntok'))->assertSessionHasNoErrors();
-        $this->get($this->urlRute('Buntok'))->assertSee('Buat ulang pembagian')->assertDontSee('Diumumkan');
+        $buntok = $this->pembagianAdmin($this->urlRute('Buntok'))['pembagian'];
+        $this->assertNotNull($buntok);
+        $this->assertNull($buntok['diumumkanPada']);
     }
 
     public function test_umumkan_ditolak_selama_ada_pendaftaran_menunggu_di_rute_itu(): void
@@ -214,9 +213,9 @@ class UmumkanPembagianTest extends TestCase
         $this->tutupPendaftaran();
 
         $pesan = 'Pembagian belum bisa diumumkan: masih ada 1 pendaftaran menunggu di rute Sampit.';
-        $this->get($this->urlRute())->assertSee($pesan);
+        $this->assertSame($pesan, $this->pembagianAdmin($this->urlRute())['pesanBlokirUmumkan']);
         $this->umumkan()->assertSessionHasErrors(['pembagian' => $pesan]);
-        $this->get($this->urlRute())->assertDontSee('Diumumkan');
+        $this->assertNull($this->pembagianAdmin($this->urlRute())['pembagian']['diumumkanPada']);
     }
 
     public function test_bis_di_rute_yang_sudah_diumumkan_tidak_bisa_dihapus(): void
@@ -249,7 +248,7 @@ class UmumkanPembagianTest extends TestCase
         $this->put($url, ['nomor' => 'S-01', 'kapasitas' => 2])->assertSessionHasErrors([
             'kapasitas' => 'Kapasitas tidak bisa dikurangi: bis S-01 sudah diumumkan dan terisi 3 kursi.',
         ]);
-        $this->get($this->urlRute())->assertSee('terisi 3 dari 5 kursi');
+        $this->assertArrayHasKey('S-01 3/5', $this->isiBis($this->urlRute()));
 
         $this->put($url, ['nomor' => 'S-01', 'kapasitas' => 3])->assertSessionHasNoErrors();
         $this->put($url, ['nomor' => 'S-01', 'kapasitas' => 8])->assertSessionHasNoErrors();

@@ -19,40 +19,77 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /** Admin membuat draf pembagian bis per rute, menyesuaikannya, lalu mengumumkannya. */
 class PembagianController extends Controller
 {
-    public function index(): View
+    public function index(): Response
     {
         $program = Program::aktif();
+        $menunggu = $this->jumlahPerRute($program, StatusPendaftaran::Menunggu);
+        $diterima = $this->jumlahPerRute($program, StatusPendaftaran::Diterima);
+        $pembagian = Pembagian::query()->where('program_id', $program?->id)->get()->keyBy('rute_id');
 
-        return view('admin.pembagian-daftar', [
-            'daftarRute' => Rute::query()->orderBy('urutan')->get(),
-            'menunggu' => $this->jumlahPerRute($program, StatusPendaftaran::Menunggu),
-            'diterima' => $this->jumlahPerRute($program, StatusPendaftaran::Diterima),
-            'pembagian' => Pembagian::query()->where('program_id', $program?->id)->get()->keyBy('rute_id'),
+        return Inertia::render('admin/pembagian-daftar', [
+            'daftarRute' => Rute::query()->orderBy('urutan')->get()->map(fn (Rute $rute) => [
+                'id' => $rute->id,
+                'nama' => $rute->nama,
+                'diterima' => $diterima->get($rute->id, 0),
+                'menunggu' => $menunggu->get($rute->id, 0),
+                'dibuatPada' => $pembagian->get($rute->id)?->dibuat_pada->translatedFormat('j M H.i'),
+                'diumumkanPada' => $pembagian->get($rute->id)?->diumumkan_pada?->translatedFormat('j M H.i'),
+            ])->values(),
         ]);
     }
 
-    public function show(Rute $rute): View
+    public function show(Rute $rute): Response
     {
         $program = Program::aktif();
         $diterima = $this->diterima($program, $rute)->get();
         $pembagian = Pembagian::untuk($program, $rute->id);
         $daftarBis = $rute->bisBerurutan();
 
-        return view('admin.pembagian', [
-            'rute' => $rute,
-            'daftarBis' => $daftarBis,
-            'perBis' => $diterima->whereNotNull('bis_id')->groupBy('bis_id'),
-            'tidakMuat' => $diterima->whereNull('bis_id'),
-            'pembagian' => $pembagian,
+        return Inertia::render('admin/pembagian', [
+            'rute' => ['id' => $rute->id, 'nama' => $rute->nama],
+            'pembagian' => $pembagian ? [
+                'dibuatPada' => $pembagian->dibuat_pada->translatedFormat('j F Y H.i'),
+                'diumumkanPada' => $pembagian->diumumkan_pada?->translatedFormat('j F Y H.i'),
+            ] : null,
+            'daftarBis' => $daftarBis->map(function (Bis $bis) use ($diterima) {
+                $isi = $diterima->where('bis_id', $bis->id);
+
+                return [
+                    'id' => $bis->id,
+                    'nomor' => $bis->nomor,
+                    'kapasitas' => $bis->kapasitas,
+                    'terisi' => $this->jumlahKursi($isi),
+                    'pendaftaran' => $this->ringkas($isi),
+                ];
+            })->values(),
+            // Tanpa draf belum ada penempatan, jadi belum ada yang "tidak muat".
+            'tidakMuat' => $pembagian ? $this->ringkas($diterima->whereNull('bis_id')) : [],
             'pesanBlokir' => $this->pesanBlokir($program, $rute),
-            'pesanBlokirUmumkan' => $pembagian && ! $pembagian->diumumkan()
+            'pesanBlokirUmumkan' => $program && $pembagian && ! $pembagian->diumumkan()
                 ? $this->pesanBlokirUmumkan($program, $rute, $daftarBis, $diterima) : null,
         ]);
+    }
+
+    /**
+     * Hanya kolom yang ditampilkan; tanpa NIK, nomor KK, atau WhatsApp.
+     *
+     * @param  Collection<int, Pendaftaran>  $daftar  dengan penumpang dimuat
+     * @return list<array{kode: string, nama: string, kursi: int, penumpang: int}>
+     */
+    private function ringkas(Collection $daftar): array
+    {
+        return array_values($daftar->map(fn (Pendaftaran $p) => [
+            'kode' => $p->kode,
+            'nama' => $p->nama_pendaftar,
+            'kursi' => $p->kursiTerpakai(),
+            'penumpang' => $p->penumpang->count(),
+        ])->all());
     }
 
     /** Membuat (atau membuat ulang) draf pembagian rute ini. */
@@ -203,13 +240,19 @@ class PembagianController extends Controller
             return "Pembagian belum bisa diumumkan: {$tanpaBis} pendaftaran diterima belum punya bis.";
         }
         foreach ($daftarBis as $bis) {
-            $lebih = $diterima->where('bis_id', $bis->id)->sum(fn (Pendaftaran $p) => $p->kursiTerpakai()) - $bis->kapasitas;
+            $lebih = $this->jumlahKursi($diterima->where('bis_id', $bis->id)) - $bis->kapasitas;
             if ($lebih > 0) {
                 return "Pembagian belum bisa diumumkan: bis {$bis->nomor} kelebihan {$lebih} kursi.";
             }
         }
 
         return null;
+    }
+
+    /** @param  Collection<int, Pendaftaran>  $daftar */
+    private function jumlahKursi(Collection $daftar): int
+    {
+        return (int) $daftar->sum(fn (Pendaftaran $p) => $p->kursiTerpakai());
     }
 
     private function tolak(string $pesan): never
