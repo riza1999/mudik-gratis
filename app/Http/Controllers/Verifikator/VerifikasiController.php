@@ -18,20 +18,31 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /** Verifikator memeriksa pendaftaran menunggu beserta file KK-nya. */
 class VerifikasiController extends Controller
 {
-    public function index(Request $request): View
+    /** Antrean per rute, atau hasil pencarian kalau ada kata cari. Hanya kolom yang tampil (ADR 0005). */
+    public function index(Request $request): Response
     {
-        $cari = trim((string) $request->query('cari', ''));
+        $cari = $request->query('cari');
+        $cari = is_string($cari) ? trim($cari) : '';
         if ($cari !== '') {
-            return view('verifikator.cari', ['cari' => $cari, 'hasil' => $this->cariPendaftaran($cari)]);
+            return Inertia::render('verifikator/cari', [
+                'cari' => $cari,
+                'hasil' => $this->cariPendaftaran($cari)->map(fn (Pendaftaran $p) => [
+                    'kode' => $p->kode,
+                    'nama' => $p->nama_pendaftar,
+                    'rute' => $p->rute->nama,
+                    'status' => $p->status->label(),
+                ])->values(),
+            ]);
         }
 
         $menunggu = Pendaftaran::query()
-            ->with('penumpang')
+            ->withCount('penumpang')
             ->where('program_id', Program::aktif()?->id)
             ->where('status', StatusPendaftaran::Menunggu)
             ->orderBy('diajukan_pada')
@@ -39,20 +50,51 @@ class VerifikasiController extends Controller
             ->get()
             ->groupBy('rute_id');
 
-        return view('verifikator.antrean', [
-            'daftarRute' => Rute::semua(),
-            'menungguPerRute' => $menunggu,
+        return Inertia::render('verifikator/antrean', [
+            'daftarRute' => Rute::semua()->map(fn (Rute $rute) => [
+                'nama' => $rute->nama,
+                'sisaKuota' => $rute->sisaKuota(),
+                'antrean' => $menunggu->get($rute->id, collect())->map(fn (Pendaftaran $p) => [
+                    'kode' => $p->kode,
+                    'nama' => $p->nama_pendaftar,
+                    'jumlahPenumpang' => $p->penumpang_count,
+                    'diajukan' => $p->diajukan_pada->translatedFormat('j M H.i'),
+                ])->values(),
+            ])->values(),
         ]);
     }
 
-    public function show(Pendaftaran $pendaftaran): View
+    /** Nomor KK, NIK, dan WhatsApp tampil utuh: verifikator mencocokkannya dengan file KK. */
+    public function show(Pendaftaran $pendaftaran): Response
     {
         $this->pastikanBelumDiarsipkan($pendaftaran);
+        $pendaftaran->load(['rute', 'penumpang']);
 
-        return view('verifikator.pendaftaran', [
-            'pendaftaran' => $pendaftaran->load(['rute', 'penumpang']),
-            'pilihanAlasan' => AlasanPenolakan::cases(),
-            'sisaKuota' => max(0, $pendaftaran->rute->sisaKuotaTerkini($pendaftaran->program)),
+        return Inertia::render('verifikator/pendaftaran', [
+            'pendaftaran' => [
+                'kode' => $pendaftaran->kode,
+                'nama' => $pendaftaran->nama_pendaftar,
+                'status' => $pendaftaran->status->label(),
+                'menunggu' => $pendaftaran->status === StatusPendaftaran::Menunggu,
+                'usiaBisaDikoreksi' => $pendaftaran->aktif(),
+                'rute' => $pendaftaran->rute->nama,
+                'sisaKuota' => max(0, $pendaftaran->rute->sisaKuotaTerkini($pendaftaran->program)),
+                'nomorKk' => $pendaftaran->nomor_kk,
+                'whatsapp' => $pendaftaran->nomor_whatsapp,
+                'alasanPenolakan' => $pendaftaran->alasan_penolakan,
+                'versi' => $pendaftaran->versi(),
+            ],
+            'penumpang' => $pendaftaran->penumpang->map(fn (Penumpang $p) => [
+                'id' => $p->id,
+                'nama' => $p->nama,
+                'nik' => $p->nik,
+                'usia' => $p->usiaBerlaku(),
+                'balita' => $p->balita(),
+                // Hanya terisi kalau usianya dikoreksi.
+                'usiaNik' => $p->usia_koreksi === null ? null : $p->usia,
+            ])->values(),
+            'pilihanAlasan' => array_map(fn (AlasanPenolakan $a) => ['nilai' => $a->value, 'label' => $a->label()], AlasanPenolakan::cases()),
+            'fileKk' => "/kk/{$pendaftaran->kode}",
         ]);
     }
 

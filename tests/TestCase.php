@@ -10,6 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Concerns\HalamanBeranda;
 use Tests\Concerns\HalamanFormulir;
 use Tests\Concerns\HalamanStatus;
+use Tests\Concerns\HalamanVerifikator;
 
 /**
  * Dasar semua tes.
@@ -24,6 +25,7 @@ abstract class TestCase extends BaseTestCase
     use HalamanBeranda;
     use HalamanFormulir;
     use HalamanStatus;
+    use HalamanVerifikator;
     use RefreshDatabase;
 
     protected function setUp(): void

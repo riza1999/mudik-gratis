@@ -112,9 +112,8 @@ class KirimUlangTest extends TestCase
     public function test_keputusan_dari_halaman_verifikator_yang_basi_ditolak(): void
     {
         $kode = $this->kodeDari($this->daftar());
-        $halaman = $this->actingAs($this->verifikator)->get("/verifikator/pendaftaran/{$kode}")->getContent();
-        $this->assertSame(1, preg_match('/name="versi" value="([^"]+)"/', (string) $halaman, $cocok));
-        $versiLama = $cocok[1];
+        $this->actingAs($this->verifikator);
+        $versiLama = $this->detailVerifikator($kode)['pendaftaran']['versi'];
         $this->post("/verifikator/pendaftaran/{$kode}/tolak", ['alasan' => 'kk_tidak_terbaca', 'versi' => $versiLama]);
         $this->post('/logout');
 
@@ -150,8 +149,10 @@ class KirimUlangTest extends TestCase
 
         $this->kirimUlang($kode)->assertSessionHasNoErrors();
 
-        $this->actingAs($this->verifikator)->get('/verifikator')
-            ->assertSeeInOrder(["/verifikator/pendaftaran/{$kodeLain}", "/verifikator/pendaftaran/{$kode}"], false);
+        $this->actingAs($this->verifikator);
+
+        // Kirim ulang pindah ke Buntok, di belakang yang diajukan sesudah pendaftaran pertamanya.
+        $this->assertSame([$kodeLain, $kode], array_column($this->antreanVerifikator()['Buntok']['antrean'], 'kode'));
     }
 
     public function test_kirim_ulang_boleh_mengganti_file_kk_atau_mempertahankannya(): void

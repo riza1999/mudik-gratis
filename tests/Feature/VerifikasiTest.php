@@ -33,22 +33,37 @@ class VerifikasiTest extends TestCase
         $this->travel(5)->minutes();
         $this->daftar(['nomor_kk' => '6271010101090003', 'nama_pendaftar' => 'Pendaftar Kedua']);
 
-        $this->actingAs($this->verifikator)->get('/verifikator')
-            ->assertOk()
-            ->assertSeeInOrder(['Sampit', 'Pendaftar Pertama', 'Pendaftar Kedua', 'Buntok', 'Pendaftar Buntok']);
+        $this->actingAs($this->verifikator);
+        $antrean = $this->antreanVerifikator();
+
+        $this->assertSame(['Pendaftar Pertama', 'Pendaftar Kedua'], array_column($antrean['Sampit']['antrean'], 'nama'));
+        $this->assertSame(['Pendaftar Buntok'], array_column($antrean['Buntok']['antrean'], 'nama'));
+        $this->assertSame([40, 30], [$antrean['Sampit']['sisaKuota'], $antrean['Buntok']['sisaKuota']]);
+        $this->assertSame(1, $antrean['Sampit']['antrean'][0]['jumlahPenumpang']);
+    }
+
+    public function test_antrean_tidak_memuat_nomor_pribadi(): void
+    {
+        $this->daftar();
+
+        $respons = $this->actingAs($this->verifikator)->get('/verifikator')->assertOk();
+
+        $this->assertTanpaDataPribadi($respons, '6271010101090001', '6271014505900002', '6281234567890', '081234567890');
     }
 
     public function test_detail_menampilkan_data_pendaftaran_di_samping_file_kk(): void
     {
         $kode = $this->kodeDari($this->daftar());
 
-        $this->actingAs($this->verifikator)->get("/verifikator/pendaftaran/{$kode}")
-            ->assertOk()
-            ->assertSee('Siti Aminah')
-            ->assertSee('6271010101090001')
-            ->assertSee('6271014505900002')
-            ->assertSee('36 tahun')
-            ->assertSee("/kk/{$kode}", false);
+        $this->actingAs($this->verifikator);
+        $halaman = $this->detailVerifikator($kode);
+
+        // Verifikator mencocokkan dengan file KK, jadi nomornya tidak disamarkan.
+        $this->assertSame('6271010101090001', $halaman['pendaftaran']['nomorKk']);
+        $this->assertSame('Siti Aminah', $halaman['pendaftaran']['nama']);
+        $this->assertSame("/kk/{$kode}", $halaman['fileKk']);
+        $this->assertSame(['6271014505900002'], array_column($halaman['penumpang'], 'nik'));
+        $this->assertSame([36], array_column($halaman['penumpang'], 'usia'));
     }
 
     public function test_file_kk_bisa_dibuka_verifikator_dan_admin_sesuai_isi_aslinya(): void
@@ -95,7 +110,7 @@ class VerifikasiTest extends TestCase
             ->assertRedirect('/verifikator')
             ->assertSessionHasNoErrors();
 
-        $this->get('/verifikator')->assertDontSee("/verifikator/pendaftaran/{$kode}", false);
+        $this->assertSame([], $this->antreanVerifikator()['Sampit']['antrean']);
         $this->post('/logout');
         $this->assertStatusPendaftaran($kode, 'Diterima');
         $this->assertKuota('Sampit', 39);
@@ -151,11 +166,14 @@ class VerifikasiTest extends TestCase
     {
         $kode = $this->kodeDari($this->daftar());
 
-        $this->actingAs($this->verifikator)->get("/verifikator/pendaftaran/{$kode}")
-            ->assertSee('File KK tidak terbaca atau buram')
-            ->assertSee('Nama atau NIK penumpang tidak sesuai KK')
-            ->assertSee('Lainnya')
-            ->assertSee('Terima');
+        $this->actingAs($this->verifikator);
+        $halaman = $this->detailVerifikator($kode);
+
+        $label = array_column($halaman['pilihanAlasan'], 'label', 'nilai');
+        $this->assertSame('File KK tidak terbaca atau buram', $label['kk_tidak_terbaca']);
+        $this->assertSame('Nama atau NIK penumpang tidak sesuai KK', $label['data_tidak_sesuai_kk']);
+        $this->assertSame('Lainnya', $label['lainnya']);
+        $this->assertTrue($halaman['pendaftaran']['menunggu']);
     }
 
     public function test_keputusan_atas_pendaftaran_yang_sudah_diputuskan_verifikator_lain_ditolak(): void

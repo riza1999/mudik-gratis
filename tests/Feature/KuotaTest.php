@@ -135,12 +135,12 @@ class KuotaTest extends TestCase
         $this->assertKuota('Sampit', 1, 2);
 
         $this->actingAs(User::factory()->peran(Peran::Verifikator)->create());
-        $this->get('/verifikator')->assertSeeInOrder(['Sampit', 'sisa kuota 1 kursi']);
-        $this->get("/verifikator/pendaftaran/{$b}")->assertSee('sisa kuota 1 kursi');
+        $this->assertSame(1, $this->antreanVerifikator()['Sampit']['sisaKuota']);
+        $this->assertSame(1, $this->detailVerifikator($b)['pendaftaran']['sisaKuota']);
         $this->post("/verifikator/pendaftaran/{$b}/terima")->assertSessionHasErrors([
             'pendaftaran' => 'Tidak bisa diterima: sisa kuota rute Sampit 1 kursi, pendaftaran ini butuh 2 kursi.',
         ]);
-        $this->get("/verifikator/pendaftaran/{$b}")->assertSee('Menunggu verifikasi');
+        $this->assertSame('Menunggu verifikasi', $this->detailVerifikator($b)['pendaftaran']['status']);
 
         $this->post("/verifikator/pendaftaran/{$b}/tolak", ['alasan' => 'kuota_penuh'])->assertSessionHasNoErrors();
         $this->post('/logout');

@@ -44,37 +44,45 @@ class CariPendaftaranTest extends TestCase
     #[DataProvider('kataKunci')]
     public function test_verifikator_mencari_pendaftaran(string $kata): void
     {
-        $this->actingAs($this->verifikator)->get('/verifikator?cari='.urlencode($kata))
-            ->assertOk()
-            ->assertSee('Budi Santoso')
-            ->assertDontSee('Ahmad Yani');
+        $this->actingAs($this->verifikator);
+
+        $this->assertSame(['Budi Santoso'], $this->cariVerifikator($kata));
     }
 
     public function test_cari_dengan_kode_pendaftaran(): void
     {
-        $this->actingAs($this->verifikator)->get('/verifikator?cari='.strtolower($this->kodeBudi))
-            ->assertSee('Budi Santoso')
-            ->assertDontSee('Ahmad Yani');
+        $this->actingAs($this->verifikator);
+
+        $this->assertSame(['Budi Santoso'], $this->cariVerifikator(strtolower($this->kodeBudi)));
     }
 
     public function test_hasil_cari_mencakup_pendaftaran_yang_sudah_diputuskan(): void
     {
         $this->actingAs($this->verifikator)->post("/verifikator/pendaftaran/{$this->kodeBudi}/terima");
 
-        $this->get('/verifikator?cari=budi')->assertSee('Budi Santoso')->assertSee('Diterima');
+        $hasil = $this->get('/verifikator?cari=budi')->inertiaProps('hasil');
+        $this->assertSame([['Budi Santoso', 'Diterima']], array_map(fn (array $p) => [$p['nama'], $p['status']], $hasil));
+    }
+
+    public function test_hasil_cari_tidak_memuat_nomor_pribadi(): void
+    {
+        $respons = $this->actingAs($this->verifikator)->get('/verifikator?cari=budi')->assertOk();
+
+        $this->assertTanpaDataPribadi($respons, '6271010101090001', '6271015203180003', '6281234567890', '081234567890');
     }
 
     public function test_pencarian_tanpa_hasil(): void
     {
-        $this->actingAs($this->verifikator)->get('/verifikator?cari=Tidak+Ada+Orang')
-            ->assertSee('Tidak ada pendaftaran yang cocok');
+        $this->actingAs($this->verifikator);
+
+        $this->assertSame([], $this->cariVerifikator('Tidak Ada Orang'));
     }
 
     public function test_tanda_persen_dan_garis_bawah_tidak_menjadi_wildcard(): void
     {
-        $this->actingAs($this->verifikator)->get('/verifikator?cari=_')
-            ->assertSee('Tidak ada pendaftaran yang cocok')
-            ->assertDontSee('Budi Santoso');
-        $this->get('/verifikator?cari=%25')->assertDontSee('Ahmad Yani');
+        $this->actingAs($this->verifikator);
+
+        $this->assertSame([], $this->cariVerifikator('_'));
+        $this->assertSame([], $this->cariVerifikator('%'));
     }
 }

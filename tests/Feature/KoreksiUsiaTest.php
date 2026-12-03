@@ -36,6 +36,14 @@ class KoreksiUsiaTest extends TestCase
         return "/verifikator/pendaftaran/{$kode}/penumpang/{$penumpang->id}/usia";
     }
 
+    /** @return array{usia: int, balita: bool, usiaNik: int|null} */
+    private function usiaDiDetail(string $kode, string $nama): array
+    {
+        $penumpang = array_column($this->detailVerifikator($kode)['penumpang'], null, 'nama')[$nama];
+
+        return ['usia' => $penumpang['usia'], 'balita' => $penumpang['balita'], 'usiaNik' => $penumpang['usiaNik']];
+    }
+
     public function test_koreksi_usia_balita_menjadi_bukan_balita_memakai_kursi(): void
     {
         $kode = $this->kodeDari($this->daftar(['penumpang' => [self::DEWASA, self::BALITA]]));
@@ -45,7 +53,7 @@ class KoreksiUsiaTest extends TestCase
         $this->actingAs($this->verifikator)->post($this->urlKoreksi($kode, 'Dimas Santoso'), ['usia' => 5])
             ->assertRedirect("/verifikator/pendaftaran/{$kode}")->assertSessionHasNoErrors();
 
-        $this->get("/verifikator/pendaftaran/{$kode}")->assertSeeInOrder(['Dimas Santoso', '5 tahun', 'dikoreksi, hasil hitung NIK 1 tahun']);
+        $this->assertSame(['usia' => 5, 'balita' => false, 'usiaNik' => 1], $this->usiaDiDetail($kode, 'Dimas Santoso'));
         $this->post('/logout');
         $this->assertContains(['nama' => 'Dimas Santoso', 'usia' => 5, 'balita' => false], $this->halamanStatus($kode)['penumpang']);
         $this->assertNotContains(true, array_column($this->halamanStatus($kode)['penumpang'], 'balita'));
@@ -87,7 +95,7 @@ class KoreksiUsiaTest extends TestCase
         $this->actingAs($this->verifikator)->post($this->urlKoreksi($kode, 'Dimas Santoso'), ['usia' => 5])
             ->assertSessionHasErrors(['usia' => 'Koreksi ini membuat Dimas Santoso memakai kursi, tetapi rute Sampit sudah penuh.']);
 
-        $this->get("/verifikator/pendaftaran/{$kode}")->assertSeeInOrder(['Dimas Santoso', '1 tahun']);
+        $this->assertSame(['usia' => 1, 'balita' => true, 'usiaNik' => null], $this->usiaDiDetail($kode, 'Dimas Santoso'));
     }
 
     public function test_penumpang_harus_milik_pendaftaran_di_url(): void
@@ -117,6 +125,6 @@ class KoreksiUsiaTest extends TestCase
         $this->post($url, ['usia' => 5])
             ->assertSessionHasErrors(['usia' => 'Usia hanya bisa dikoreksi untuk pendaftaran yang menunggu atau diterima.']);
 
-        $this->get("/verifikator/pendaftaran/{$kode}")->assertSeeInOrder(['Siti Aminah', '36 tahun']);
+        $this->assertSame(36, $this->usiaDiDetail($kode, 'Siti Aminah')['usia']);
     }
 }

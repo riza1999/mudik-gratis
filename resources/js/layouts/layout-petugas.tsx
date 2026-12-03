@@ -3,22 +3,24 @@ import { CircleCheck, LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Alert } from '@/components/ui/alert';
+import { cn } from '@/lib/utils';
 
 type Props = { pengguna: { nama: string; peran: string }; pesan: string | null };
 
 /**
  * Kerangka halaman petugas: nama, peran, dan tombol keluar menempel di atas saat digulir.
- * `beranda` adalah halaman awal peran itu.
+ * `beranda` adalah halaman awal peran itu. `lebar` untuk halaman yang dirancang di layar lebar.
  */
-export default function LayoutPetugas({ beranda, children }: { beranda: string; children: ReactNode }) {
+export default function LayoutPetugas({ beranda, lebar = false, children }: { beranda: string; lebar?: boolean; children: ReactNode }) {
     const { pengguna, pesan } = usePage<Props>().props;
+    const wadah = cn('mx-auto w-full px-4', lebar ? 'max-w-7xl' : 'max-w-3xl');
     const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
 
     return (
         <div className="min-h-dvh">
             {/* Cincin fokus bawaan kurang kontras di atas biru. */}
             <header className="bg-primary text-primary-foreground sticky top-0 z-10 [&_:focus-visible]:outline-white">
-                <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2">
+                <div className={cn(wadah, 'flex items-center justify-between gap-3 py-2')}>
                     <a href={beranda} className="flex min-h-11 min-w-0 items-center gap-3">
                         <img src="/img/logo-dishub.png" alt="Mudik Gratis" width={88} height={30} className="box-content h-7.5 w-auto rounded-md bg-white p-1" />
                         <span className="min-w-0 text-sm leading-tight">
@@ -37,7 +39,7 @@ export default function LayoutPetugas({ beranda, children }: { beranda: string; 
                 </div>
             </header>
 
-            <main className="mx-auto w-full max-w-3xl px-4 py-6">
+            <main className={cn(wadah, 'py-6')}>
                 {pesan && (
                     <Alert variant="berhasil" role="status" className="mb-5">
                         <CircleCheck aria-hidden />
