@@ -11,18 +11,31 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /** Admin mengelola akun verifikator dan petugas check-in. Akun admin tidak dikelola di sini. */
 class AkunController extends Controller
 {
     private const PERAN_YANG_DIKELOLA = [Peran::Verifikator, Peran::PetugasCheckin];
 
-    public function index(): View
+    private const PESAN = [
+        'username.unique' => 'Username ini sudah dipakai.',
+        'username.alpha_dash' => 'Username hanya boleh huruf, angka, - dan _.',
+        'password.min' => 'Kata sandi minimal 8 karakter.',
+    ];
+
+    public function index(): Response
     {
-        return view('admin.akun', [
-            'daftarAkun' => User::whereIn('peran', self::PERAN_YANG_DIKELOLA)->orderBy('name')->get(),
-            'pilihanPeran' => self::PERAN_YANG_DIKELOLA,
+        return Inertia::render('admin/akun', [
+            'daftarAkun' => User::whereIn('peran', self::PERAN_YANG_DIKELOLA)->orderBy('name')->get()->map(fn (User $akun) => [
+                'id' => $akun->id,
+                'nama' => $akun->name,
+                'username' => $akun->username,
+                'peran' => $akun->peran->label(),
+                'aktif' => $akun->aktif,
+            ])->values(),
+            'pilihanPeran' => array_map(fn (Peran $p) => ['nilai' => $p->value, 'label' => $p->label()], self::PERAN_YANG_DIKELOLA),
         ]);
     }
 
@@ -31,7 +44,7 @@ class AkunController extends Controller
         $data = $request->validate([
             ...User::aturanAkunBaru(),
             'peran' => ['required', Rule::in(array_map(fn (Peran $peran) => $peran->value, self::PERAN_YANG_DIKELOLA))],
-        ]);
+        ], self::PESAN);
 
         DB::transaction(function () use ($data) {
             $akun = User::create($data);
@@ -61,7 +74,7 @@ class AkunController extends Controller
     public function gantiPassword(Request $request, User $akun): RedirectResponse
     {
         $this->pastikanDikelola($akun);
-        $data = $request->validate(['password' => ['required', 'string', 'min:8']]);
+        $data = $request->validate(['password' => ['required', 'string', 'min:8']], self::PESAN);
 
         DB::transaction(function () use ($akun, $data) {
             $akun->update(['password' => $data['password']]);

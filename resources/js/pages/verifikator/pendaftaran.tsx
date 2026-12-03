@@ -2,6 +2,7 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { Check, CircleX, X } from 'lucide-react';
 import type { FormEvent } from 'react';
 
+import { Galat } from '@/components/isian';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -28,16 +29,6 @@ type Props = {
 };
 
 const ISIAN = 'border-input bg-card min-h-11 rounded-md border px-3 text-lg';
-
-function Galat({ id, pesan }: { id: string; pesan?: string }) {
-    return (
-        pesan && (
-            <p id={id} role="alert" className="text-bahaya-foreground font-semibold">
-                {pesan}
-            </p>
-        )
-    );
-}
 
 function KoreksiUsia({ kode, penumpang }: { kode: string; penumpang: Penumpang }) {
     // Formulir sendiri per penumpang, supaya galat muncul di isian yang dikirim.

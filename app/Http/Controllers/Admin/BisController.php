@@ -15,14 +15,24 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /** Admin mengatur bis per rute. Kuota rute mengikuti jumlah kapasitas bisnya. */
 class BisController extends Controller
 {
-    public function index(): View
+    public function index(): Response
     {
-        return view('admin.bis', ['daftarRute' => Rute::semua()->load('bis')]);
+        return Inertia::render('admin/bis', [
+            'daftarRute' => Rute::semua()->load('bis')->map(fn (Rute $rute) => [
+                'id' => $rute->id,
+                'nama' => $rute->nama,
+                'kuota' => $rute->kuota(),
+                'bis' => $rute->bis->sortBy('nomor', SORT_NATURAL)->values()
+                    ->map(fn (Bis $bis) => ['id' => $bis->id, 'nomor' => $bis->nomor, 'kapasitas' => $bis->kapasitas]),
+            ])->values(),
+            'kapasitasMaks' => Bis::KAPASITAS_MAKS,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse

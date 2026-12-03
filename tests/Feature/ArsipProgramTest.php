@@ -47,8 +47,21 @@ class ArsipProgramTest extends TestCase
     {
         $this->actingAs($this->admin)->post('/admin/program/arsip')->assertSessionHasErrors('program');
 
-        $this->get('/admin/program')->assertSee('Mudik Gratis Lebaran 2027');
+        $this->assertSame('Mudik Gratis Lebaran 2027', $this->programAdmin()['program']['nama']);
         $this->get('/admin/arsip')->assertDontSee('Mudik Gratis Lebaran 2027');
+    }
+
+    public function test_mengarsipkan_dari_halaman_inertia_memuat_halaman_arsip_penuh(): void
+    {
+        $this->actingAs($this->admin)->post('/admin/program/tutup');
+        $url = '/admin/arsip/'.Program::query()->value('id');
+
+        // Halaman arsip masih Blade.
+        $this->post('/admin/program/arsip', [], ['X-Inertia' => 'true'])
+            ->assertStatus(409)
+            ->assertHeader('X-Inertia-Location', url($url));
+
+        $this->get($url)->assertSee('Program diarsipkan dan file KK dihapus.');
     }
 
     public function test_program_arsip_bisa_dibaca_dengan_ringkasan_per_rute(): void

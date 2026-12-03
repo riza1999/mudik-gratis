@@ -6,10 +6,14 @@ use App\Enums\Peran;
 use App\Models\Bis;
 use App\Models\Rute;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia;
+use Tests\Concerns\HalamanAdmin;
 use Tests\TestCase;
 
 class BisTest extends TestCase
 {
+    use HalamanAdmin;
+
     private User $admin;
 
     protected function setUp(): void
@@ -59,13 +63,24 @@ class BisTest extends TestCase
         $this->tambahBis('Sampit', 'S-02', 30);
         $this->tambahBis('Buntok', 'B-01', 25);
 
-        $this->get('/admin/bis')->assertOk()->assertSee('S-01')->assertSee('S-02')->assertSee('B-01');
+        $this->assertSame(
+            ['Pangkalan Bun' => [], 'Sampit' => ['S-01' => 40, 'S-02' => 30], 'Buntok' => ['B-01' => 25], 'Kuala Kurun' => []],
+            $this->bisAdmin(),
+        );
 
         $this->post('/logout');
         $this->assertSame(
             ['Pangkalan Bun' => 0, 'Sampit' => 70, 'Buntok' => 25, 'Kuala Kurun' => 0],
             array_column($this->beranda()['rute'], 'sisaKuota', 'nama'),
         );
+    }
+
+    public function test_bis_tampil_dalam_urutan_nomor_alami(): void
+    {
+        $this->tambahBis('Sampit', 'S-10', 40);
+        $this->tambahBis('Sampit', 'S-2', 30);
+
+        $this->assertSame(['S-2', 'S-10'], array_keys($this->bisAdmin()['Sampit']));
     }
 
     public function test_admin_mengubah_kapasitas_bis(): void
@@ -85,7 +100,8 @@ class BisTest extends TestCase
 
         $this->delete('/admin/bis/'.$this->idBis('S-02'))->assertRedirect('/admin/bis');
 
-        $this->get('/admin/bis')->assertSee('Bis S-02 dihapus.')->assertDontSee('value="S-02"', false);
+        $this->get('/admin/bis')->assertInertia(fn (AssertableInertia $halaman) => $halaman->where('pesan', 'Bis S-02 dihapus.'));
+        $this->assertSame(['S-01' => 40], $this->bisAdmin()['Sampit']);
         $this->assertKuota('Sampit', 40);
     }
 

@@ -4,13 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\Bis;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Tests\Concerns\HalamanAdmin;
 use Tests\Concerns\PendaftaranTerbuka;
 use Tests\TestCase;
 
 /** Sampit: S-01 (40 kursi) dan S-02 (5 kursi). 42 kursi terpakai. */
 class KapasitasBisTest extends TestCase
 {
-    use PendaftaranTerbuka;
+    use HalamanAdmin, PendaftaranTerbuka;
 
     protected function setUp(): void
     {
@@ -54,7 +55,7 @@ class KapasitasBisTest extends TestCase
             ->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 35])
             ->assertSessionHasErrors(['kapasitas' => 'Kapasitas tidak bisa dikurangi: rute Sampit kekurangan 2 kursi untuk pendaftaran yang ada (kursi terpakai 42, kuota akan menjadi 40).']);
 
-        $this->get('/admin/bis')->assertSee('value="40"', false);
+        $this->assertSame(40, $this->bisAdmin()['Sampit']['S-01']);
     }
 
     public function test_bis_tidak_bisa_dihapus_kalau_kuota_jadi_kurang(): void
@@ -63,7 +64,7 @@ class KapasitasBisTest extends TestCase
             ->delete('/admin/bis/'.$this->idBis('S-02'))
             ->assertSessionHasErrors(['bis' => 'Bis S-02 tidak bisa dihapus: rute Sampit kekurangan 2 kursi untuk pendaftaran yang ada (kursi terpakai 42, kuota akan menjadi 40).']);
 
-        $this->get('/admin/bis')->assertSee('value="S-02"', false);
+        $this->assertArrayHasKey('S-02', $this->bisAdmin()['Sampit']);
     }
 
     public function test_bis_boleh_dihapus_kalau_kuota_tetap_cukup(): void
@@ -74,6 +75,6 @@ class KapasitasBisTest extends TestCase
 
         $this->delete('/admin/bis/'.$this->idBis('S-02'))->assertSessionHasNoErrors();
 
-        $this->get('/admin/bis')->assertDontSee('value="S-02"', false);
+        $this->assertArrayNotHasKey('S-02', $this->bisAdmin()['Sampit']);
     }
 }

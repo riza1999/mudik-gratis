@@ -25,6 +25,27 @@ trait HalamanAdmin
         return $this->halamanAdmin("/admin/pendaftaran/{$kode}", 'admin/pendaftaran');
     }
 
+    /** @return array<string, mixed> props halaman program dan jadwal */
+    protected function programAdmin(): array
+    {
+        return $this->halamanAdmin('/admin/program', 'admin/program');
+    }
+
+    /** @return array<string, array<string, int>> nama rute => (nomor bis => kapasitas) */
+    protected function bisAdmin(): array
+    {
+        return array_map(
+            fn (array $rute) => array_column($rute['bis'], 'kapasitas', 'nomor'),
+            array_column($this->halamanAdmin('/admin/bis', 'admin/bis')['daftarRute'], null, 'nama'),
+        );
+    }
+
+    /** @return array<string, array<string, mixed>> akun petugas per username */
+    protected function akunAdmin(): array
+    {
+        return array_column($this->halamanAdmin('/admin/akun', 'admin/akun')['daftarAkun'], null, 'username');
+    }
+
     /** @return array<string, mixed> */
     protected function halamanAdmin(string $url, string $komponen): array
     {

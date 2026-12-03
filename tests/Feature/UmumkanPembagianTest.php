@@ -5,13 +5,14 @@ namespace Tests\Feature;
 use App\Models\Pendaftaran;
 use App\Support\QrKode;
 use Illuminate\Support\Carbon;
+use Tests\Concerns\HalamanAdmin;
 use Tests\Concerns\PembagianSampit;
 use Tests\TestCase;
 
 /** Pindah manual, umumkan, dan nomor bis di halaman status. Rute Sampit: S-01 (5 kursi) dan S-02 (4 kursi). */
 class UmumkanPembagianTest extends TestCase
 {
-    use PembagianSampit;
+    use HalamanAdmin, PembagianSampit;
 
     protected function setUp(): void
     {
@@ -154,7 +155,7 @@ class UmumkanPembagianTest extends TestCase
         $this->umumkan()->assertSessionHasNoErrors();
         $pesan = 'Pendaftaran tidak bisa dibuka lagi: sudah ada pembagian yang diumumkan.';
 
-        $this->get('/admin/program')->assertDontSee('/admin/program/buka-kembali', false);
+        $this->assertFalse($this->programAdmin()['bisaBukaKembali']);
         $this->post('/admin/program/buka-kembali')->assertSessionHasErrors(['program' => $pesan]);
         $program = [
             'nama' => 'Mudik Gratis Lebaran 2027',
@@ -232,7 +233,7 @@ class UmumkanPembagianTest extends TestCase
                 'bis' => "Bis {$nomor} tidak bisa dihapus: pembagian rute Sampit sudah diumumkan.",
             ]);
         }
-        $this->get('/admin/bis')->assertSee('S-01')->assertSee('S-02');
+        $this->assertSame(['S-01', 'S-02'], array_keys($this->bisAdmin()['Sampit']));
 
         $this->delete('/admin/bis/'.$this->idBis('B-01'))->assertSessionHasNoErrors();
     }

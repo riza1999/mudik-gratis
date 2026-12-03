@@ -6,10 +6,13 @@ use App\Enums\Peran;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\HalamanAdmin;
 use Tests\TestCase;
 
 class ProgramTest extends TestCase
 {
+    use HalamanAdmin;
+
     private const PROGRAM = [
         'nama' => 'Mudik Gratis Lebaran 2027',
         'buka_pada' => '2027-02-01T08:00',
@@ -152,12 +155,33 @@ class ProgramTest extends TestCase
         $this->assertSame('28 Februari 2027 16.00', $this->beranda()['program']['tutupPada']);
     }
 
+    public function test_halaman_program_membawa_isian_dan_aksi_sesuai_jadwal(): void
+    {
+        $this->actingAs($this->admin);
+        $this->assertNull($this->programAdmin()['program']);
+
+        $this->travelTo(Carbon::parse('2027-02-15 12:00'));
+        $this->buatProgram();
+        $this->actingAs($this->admin);
+
+        $halaman = $this->programAdmin();
+        $this->assertSame([...self::PROGRAM, 'jadwal' => 'buka', 'ditutupManual' => false], $halaman['program']);
+        $this->assertSame([true, false, false], [$halaman['bisaTutup'], $halaman['bisaBukaKembali'], $halaman['bisaArsip']]);
+
+        $this->post('/admin/program/tutup');
+
+        $halaman = $this->programAdmin();
+        $this->assertSame('ditutup', $halaman['program']['jadwal']);
+        $this->assertSame([false, true, true], [$halaman['bisaTutup'], $halaman['bisaBukaKembali'], $halaman['bisaArsip']]);
+    }
+
     public function test_tutup_manual_ditolak_sebelum_pendaftaran_dibuka(): void
     {
         $this->travelTo(Carbon::parse('2027-01-15 12:00'));
         $this->buatProgram();
 
-        $this->actingAs($this->admin)->get('/admin/program')->assertDontSee('Tutup pendaftaran sekarang');
+        $this->actingAs($this->admin);
+        $this->assertFalse($this->programAdmin()['bisaTutup']);
         $this->post('/admin/program/tutup')->assertSessionHasErrors('program');
         $this->post('/logout');
 

@@ -4,10 +4,13 @@ namespace Tests\Feature;
 
 use App\Enums\Peran;
 use App\Models\User;
+use Tests\Concerns\HalamanAdmin;
 use Tests\TestCase;
 
 class KelolaAkunTest extends TestCase
 {
+    use HalamanAdmin;
+
     private User $admin;
 
     protected function setUp(): void
@@ -33,10 +36,13 @@ class KelolaAkunTest extends TestCase
         User::factory()->peran(Peran::Verifikator)->create(['name' => 'Budi Verifikator']);
         User::factory()->peran(Peran::PetugasCheckin)->create(['name' => 'Sari Lapangan']);
 
-        $this->actingAs($this->admin)->get('/admin/akun')
-            ->assertOk()
-            ->assertSee('Budi Verifikator')
-            ->assertSee('Sari Lapangan');
+        $this->actingAs($this->admin);
+        $akun = array_values($this->akunAdmin());
+
+        $this->assertSame(['Budi Verifikator', 'Sari Lapangan'], array_column($akun, 'nama'));
+        // Tanpa kata sandi (bahkan hash-nya) dan tanpa akun admin.
+        $this->assertSame(['id', 'nama', 'username', 'peran', 'aktif'], array_keys($akun[0]));
+        $this->assertSame(['Verifikator', 'Petugas check-in'], array_column($akun, 'peran'));
     }
 
     public function test_admin_membuat_akun_verifikator_yang_bisa_login(): void
@@ -89,7 +95,10 @@ class KelolaAkunTest extends TestCase
             'username' => 'budi',
             'peran' => 'verifikator',
             'password' => 'pendek',
-        ])->assertSessionHasErrors(['username', 'password']);
+        ])->assertSessionHasErrors([
+            'username' => 'Username ini sudah dipakai.',
+            'password' => 'Kata sandi minimal 8 karakter.',
+        ]);
     }
 
     public function test_admin_menonaktifkan_dan_mengaktifkan_lagi_akun(): void

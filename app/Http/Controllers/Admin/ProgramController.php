@@ -16,19 +16,32 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as ResponsHttp;
 
 /** Admin mengatur satu program aktif dan jadwal pendaftarannya. */
 class ProgramController extends Controller
 {
-    public function edit(): View
+    public function edit(): Response
     {
         $program = Program::aktif();
+        $jadwal = $program?->statusJadwal();
 
-        return view('admin.program', [
-            'program' => $program,
-            // Disembunyikan kalau membatalkan tutup manual akan membuka pendaftaran setelah pengumuman.
-            'bisaBukaKembali' => $program && (now()->gte($program->tutup_pada) || ! $this->adaPengumuman($program)),
+        return Inertia::render('admin/program', [
+            'program' => $program ? [
+                // Isian formulir, dalam format input datetime-local dan date.
+                'nama' => $program->nama,
+                'buka_pada' => $program->buka_pada->format('Y-m-d\TH:i'),
+                'tutup_pada' => $program->tutup_pada->format('Y-m-d\TH:i'),
+                'tanggal_berangkat' => $program->tanggal_berangkat->format('Y-m-d'),
+                'jadwal' => $jadwal->label(),
+                'ditutupManual' => $program->ditutup_manual,
+            ] : null,
+            'bisaTutup' => $jadwal === StatusJadwal::Buka,
+            // Tidak ditawarkan kalau membatalkan tutup manual akan membuka pendaftaran setelah pengumuman.
+            'bisaBukaKembali' => $program && $program->ditutup_manual && (now()->gte($program->tutup_pada) || ! $this->adaPengumuman($program)),
+            'bisaArsip' => $program && $jadwal !== StatusJadwal::Buka,
         ]);
     }
 
@@ -190,7 +203,7 @@ class ProgramController extends Controller
     }
 
     /** Hanya-baca dan tidak bisa dibatalkan; file KK ikut dihapus. */
-    public function arsipkan(): RedirectResponse
+    public function arsipkan(): ResponsHttp
     {
         $program = $this->programAktif();
         if ($program->statusJadwal() === StatusJadwal::Buka) {
@@ -199,7 +212,8 @@ class ProgramController extends Controller
 
         ArsipProgram::arsipkan($program);
 
-        return redirect("/admin/arsip/{$program->id}")->with('pesan', 'Program diarsipkan dan file KK dihapus.');
+        // Halaman arsip masih Blade: dari halaman Inertia harus muat halaman penuh.
+        return Inertia::location(redirect("/admin/arsip/{$program->id}")->with('pesan', 'Program diarsipkan dan file KK dihapus.'));
     }
 
     private function programAktif(): Program
