@@ -33,6 +33,8 @@ abstract class TestCase extends BaseTestCase
         Storage::fake('kk');
         // Tes tidak boleh bergantung pada aset hasil `npm run build`.
         $this->withoutVite();
+        // Aplikasi tidak memakai SSR; tanpa ini, `npm run dev` yang berjalan membuat tes menghubunginya.
+        config(['inertia.ssr.enabled' => false]);
     }
 
     /**

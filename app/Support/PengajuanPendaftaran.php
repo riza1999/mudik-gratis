@@ -176,7 +176,7 @@ final class PengajuanPendaftaran
     }
 
     /**
-     * Formulir kirim ulang (Blade) selalu berisi 5 baris; baris yang nama dan NIK-nya kosong diabaikan.
+     * Baris yang nama dan NIK-nya kosong diabaikan.
      * Indeks baris dipertahankan supaya pesan galat menunjuk baris yang benar.
      *
      * @return array<int, array<string, mixed>>

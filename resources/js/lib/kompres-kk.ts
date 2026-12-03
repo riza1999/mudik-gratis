@@ -1,6 +1,5 @@
 // Foto KK (JPG/PNG) yang besar dikecilkan di browser sebelum diunggah. PDF tidak diubah.
 // Kalau gagal, file asli yang dikirim; server tetap memvalidasi tipe dan ukuran.
-// Perilakunya sama dengan public/js/kompres-kk.js (masih dipakai formulir kirim ulang Blade).
 
 const PERLU_KOMPRES = 1024 * 1024; // di bawah ini unggahan sudah cukup ringan
 const TARGET = 2 * 1024 * 1024;

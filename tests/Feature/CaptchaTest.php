@@ -117,7 +117,7 @@ class CaptchaTest extends TestCase
             'setuju_pdp' => '1',
         ];
 
-        $this->get("/status/{$kode}/kirim-ulang")->assertSee('class="cf-turnstile"', false);
+        $this->assertSame('kunci-situs', $this->formulirKirimUlang($kode)['kunciCaptcha']);
         $this->put("/status/{$kode}", $isian)->assertSessionHasErrors('cf-turnstile-response');
         $this->put("/status/{$kode}", [...$isian, 'cf-turnstile-response' => 'token-2'])->assertSessionHasNoErrors();
     }

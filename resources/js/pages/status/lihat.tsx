@@ -66,6 +66,7 @@ function Kode({ kode }: { kode: string }) {
 export default function LihatStatus({ kode, status, alasanPenolakan, rute, penumpang, bis, diarsipkan, qr, bisaDikirimUlang }: Props) {
     const { errors } = usePage().props;
     const { variant, Ikon } = TAMPILAN_STATUS[status.nilai];
+    const galat = errors?.pendaftaran ?? errors?.formulir;
 
     return (
         <LayoutPublik>
@@ -77,10 +78,10 @@ export default function LihatStatus({ kode, status, alasanPenolakan, rute, penum
                 </a>
                 <h1 className="text-2xl font-bold">Status pendaftaran</h1>
 
-                {errors?.pendaftaran && (
+                {galat && (
                     <Alert variant="bahaya" role="alert">
                         <CircleX aria-hidden />
-                        <p className="font-semibold">{errors.pendaftaran}</p>
+                        <p className="font-semibold">{galat}</p>
                     </Alert>
                 )}
 

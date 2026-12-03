@@ -8,10 +8,10 @@ use App\Models\Penumpang;
 use App\Models\Program;
 use App\Models\Rute;
 use App\Support\PengajuanPendaftaran;
+use App\Support\Samarkan;
 use App\Support\Turnstile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,24 +22,7 @@ class PendaftaranController extends Controller
 
     public function create(): Response
     {
-        $program = Program::yangMenerimaPendaftaran();
-
-        return Inertia::render('pendaftaran/formulir', [
-            'program' => $program ? [
-                'nama' => $program->nama,
-                'tanggalBerangkat' => $program->tanggal_berangkat->translatedFormat('l, j F Y'),
-            ] : null,
-            'rute' => $program ? Rute::semua()->map(fn (Rute $rute) => [
-                'id' => $rute->id,
-                'nama' => $rute->nama,
-                'penuh' => $rute->penuh(),
-                'teksKuota' => $rute->teksKuota(),
-            ])->all() : [],
-            'maksPenumpang' => Pendaftaran::MAKS_PENUMPANG,
-            'batasUsiaBalita' => Penumpang::BATAS_USIA_BALITA,
-            'kunciCaptcha' => Turnstile::aktif() ? (string) config('services.turnstile.site_key') : null,
-            'peringatanTanpaBatal' => Pendaftaran::PERINGATAN_TANPA_BATAL,
-        ]);
+        return $this->formulir(Program::yangMenerimaPendaftaran());
     }
 
     public function store(Request $request): RedirectResponse
@@ -57,17 +40,16 @@ class PendaftaranController extends Controller
     }
 
     /** Formulir perbaikan untuk pendaftaran yang ditolak, terisi data sebelumnya. */
-    public function edit(Pendaftaran $pendaftaran): View|RedirectResponse
+    public function edit(Request $request, Pendaftaran $pendaftaran): Response|RedirectResponse
     {
         if (! $pendaftaran->bisaDikirimUlang()) {
+            // Pengiriman yang ditolak kembali ke sini dulu; pesannya diteruskan ke halaman status.
+            $request->session()->reflash();
+
             return redirect("/status/{$pendaftaran->kode}");
         }
 
-        return view('pendaftaran.formulir', [
-            'program' => $pendaftaran->program,
-            'daftarRute' => Rute::semua(),
-            'pendaftaran' => $pendaftaran->load('penumpang'),
-        ]);
+        return $this->formulir($pendaftaran->program, $pendaftaran);
     }
 
     /** Kirim ulang setelah ditolak: kembali menunggu dan memakai kuota lagi. */
@@ -86,5 +68,41 @@ class PendaftaranController extends Controller
 
         return redirect("/status/{$pendaftaran->kode}")
             ->with('pesan', 'Perbaikan terkirim. Pendaftaran Anda menunggu verifikasi lagi.');
+    }
+
+    /**
+     * Satu halaman untuk pendaftaran baru ($semula null) dan kirim ulang. Siapa pun yang memegang kode
+     * bisa membuka perbaikan, jadi nomor KK, NIK, dan WhatsApp lama hanya dikirim tersamar (ADR 0005).
+     */
+    private function formulir(?Program $program, ?Pendaftaran $semula = null): Response
+    {
+        return Inertia::render('pendaftaran/formulir', [
+            'program' => $program ? [
+                'nama' => $program->nama,
+                'tanggalBerangkat' => $program->tanggal_berangkat->translatedFormat('l, j F Y'),
+            ] : null,
+            'rute' => $program ? Rute::semua()->map(fn (Rute $rute) => [
+                'id' => $rute->id,
+                'nama' => $rute->nama,
+                'penuh' => $rute->penuh(),
+                'teksKuota' => $rute->teksKuota(),
+            ])->all() : [],
+            'semula' => $semula ? [
+                'kode' => $semula->kode,
+                'alasanPenolakan' => $semula->alasan_penolakan,
+                'namaPendaftar' => $semula->nama_pendaftar,
+                'ruteId' => $semula->rute_id,
+                'nomorKkSamar' => Samarkan::nik($semula->nomor_kk),
+                'whatsappSamar' => Samarkan::angka($semula->nomorWhatsappLokal(), 4, 4),
+                'penumpang' => $semula->penumpang->map(fn (Penumpang $p) => [
+                    'nama' => $p->nama,
+                    'nikSamar' => Samarkan::nik($p->nik),
+                ])->all(),
+            ] : null,
+            'maksPenumpang' => Pendaftaran::MAKS_PENUMPANG,
+            'batasUsiaBalita' => Penumpang::BATAS_USIA_BALITA,
+            'kunciCaptcha' => Turnstile::aktif() ? (string) config('services.turnstile.site_key') : null,
+            'peringatanTanpaBatal' => Pendaftaran::PERINGATAN_TANPA_BATAL,
+        ]);
     }
 }

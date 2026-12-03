@@ -9,6 +9,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Concerns\PendaftaranTerbuka;
 use Tests\TestCase;
@@ -69,17 +70,35 @@ class KirimUlangTest extends TestCase
         $status = $this->halamanStatus($kode);
         $this->assertTrue($status['bisaDikirimUlang']);
         $this->assertStringContainsString('Nama di KK berbeda.', $status['alasanPenolakan']);
-        $this->get("/status/{$kode}/kirim-ulang")
-            ->assertOk()
-            ->assertSee('Nama di KK berbeda.')
-            ->assertSee('value="Siti Aminah"', false)
-            ->assertSee('627101******0001')
-            ->assertSee('627101******0002')
-            ->assertSee('0812****7890')
-            ->assertDontSee('6271010101090001')
-            ->assertDontSee('6271014505900002')
-            ->assertDontSee('81234567890')
-            ->assertSee('Kirim ulang');
+        $this->assertSame([
+            'kode' => $kode,
+            'alasanPenolakan' => $status['alasanPenolakan'],
+            'namaPendaftar' => 'Siti Aminah',
+            'ruteId' => $this->idRute('Sampit'),
+            'nomorKkSamar' => '627101******0001',
+            'whatsappSamar' => '0812****7890',
+            'penumpang' => [['nama' => 'Siti Aminah', 'nikSamar' => '627101******0002']],
+        ], $this->formulirKirimUlang($kode)['semula']);
+        $this->assertTanpaDataPribadi($this->get("/status/{$kode}/kirim-ulang"), '6271010101090001', '6271014505900002', '81234567890');
+    }
+
+    public function test_formulir_pendaftaran_baru_tidak_membawa_data_lama(): void
+    {
+        $this->daftarLaluDitolak();
+
+        $this->assertNull($this->formulirPendaftaran()['semula']);
+    }
+
+    public function test_pendaftaran_ditutup_saat_memperbaiki_pesannya_sampai_ke_halaman_status(): void
+    {
+        $kode = $this->daftarLaluDitolak();
+        $this->travelTo(Carbon::parse('2027-03-01 09:00'));
+
+        $this->from("/status/{$kode}/kirim-ulang")->followingRedirects()
+            ->put("/status/{$kode}", ['nama_pendaftar' => 'Siti Aminah'])
+            ->assertInertia(fn (AssertableInertia $halaman) => $halaman
+                ->component('status/lihat')
+                ->where('errors.formulir', 'Pendaftaran sedang tidak dibuka.'));
     }
 
     public function test_kode_huruf_kecil_bisa_dipakai_untuk_kirim_ulang(): void

@@ -11,7 +11,20 @@ import { BATAS_FILE_KK, kompresKk, perluDikompres, ukuran } from '@/lib/kompres-
 
 type Rute = { id: number; nama: string; penuh: boolean; teksKuota: string };
 
+/** Data pendaftaran ditolak yang diperbaiki. Nomor KK, NIK, dan WhatsApp lama sudah disamarkan di server. */
+type Semula = {
+    kode: string;
+    alasanPenolakan: string;
+    namaPendaftar: string;
+    ruteId: number;
+    nomorKkSamar: string;
+    whatsappSamar: string;
+    penumpang: { nama: string; nikSamar: string }[];
+};
+
 type Props = {
+    /** null untuk pendaftaran baru. */
+    semula: Semula | null;
     program: { nama: string; tanggalBerangkat: string } | null;
     rute: Rute[];
     maksPenumpang: number;
@@ -25,7 +38,8 @@ type Isian = {
     nama_pendaftar: string;
     nomor_whatsapp: string;
     rute_id: number | null;
-    penumpang: { nama: string; nik: string }[];
+    // nikSamar menempel di barisnya, supaya tidak tertukar kalau penumpang lain dihapus.
+    penumpang: { nama: string; nik: string; nikSamar?: string }[];
     file_kk: File | null;
     setuju_pdp: '' | '1';
     'cf-turnstile-response': string;
@@ -47,7 +61,7 @@ function langkahUntuk(kunci: string): number {
 }
 
 /** Hanya membantu pendaftar sebelum pindah langkah; server tetap penentu. */
-function periksa(langkah: number, data: Isian, rute: Rute[], pakaiCaptcha: boolean): Galat {
+function periksa(langkah: number, data: Isian, rute: Rute[], pakaiCaptcha: boolean, fileWajib: boolean): Galat {
     const galat: Galat = {};
     const enamBelasDigit = (nilai: string) => /^\d{16}$/.test(nilai);
 
@@ -67,8 +81,9 @@ function periksa(langkah: number, data: Isian, rute: Rute[], pakaiCaptcha: boole
         });
     }
     if (langkah === 3) {
-        if (!data.file_kk) galat.file_kk = 'Pilih file KK.';
-        else if (data.file_kk.size > BATAS_FILE_KK) galat.file_kk = 'Ukuran file KK maksimal 5 MB.';
+        if (!data.file_kk) {
+            if (fileWajib) galat.file_kk = 'Pilih file KK.';
+        } else if (data.file_kk.size > BATAS_FILE_KK) galat.file_kk = 'Ukuran file KK maksimal 5 MB.';
         // Sebagian ponsel memberi file tanpa ekstensi, jadi tipe file juga diterima.
         else if (!/\.(jpe?g|png|pdf)$/i.test(data.file_kk.name) && !['image/jpeg', 'image/png', 'application/pdf'].includes(data.file_kk.type)) galat.file_kk = 'File KK harus berformat JPG, PNG, atau PDF.';
     }
@@ -96,13 +111,22 @@ function PesanGalat({ id, pesan }: { id: string; pesan?: string }) {
     );
 }
 
-function Teks({ id, label, galat, ...props }: ComponentProps<'input'> & { id: string; label: string; galat?: string }) {
+const samaran = (nilai?: string, apa = 'nomor') => (nilai ? `Sebelumnya ${nilai}. Ketik ulang ${apa} lengkap.` : undefined);
+
+function Teks({ id, label, galat, petunjuk, ...props }: ComponentProps<'input'> & { id: string; label: string; galat?: string; petunjuk?: string }) {
+    const keterangan = [petunjuk && `${id}-petunjuk`, galat && `${id}-galat`].filter(Boolean).join(' ');
+
     return (
         <div className="space-y-1">
             <label htmlFor={id} className="block font-semibold">
                 {label}
             </label>
-            <input id={id} className={KELAS_ISIAN} aria-invalid={!!galat} aria-describedby={galat ? `${id}-galat` : undefined} {...props} />
+            <input id={id} className={KELAS_ISIAN} aria-invalid={!!galat} aria-describedby={keterangan || undefined} {...props} />
+            {petunjuk && (
+                <p id={`${id}-petunjuk`} className="text-muted-foreground text-sm">
+                    {petunjuk}
+                </p>
+            )}
             <PesanGalat id={`${id}-galat`} pesan={galat} />
         </div>
     );
@@ -123,6 +147,7 @@ function Ringkasan({ judul, onUbah, children }: { judul: string; onUbah: () => v
 }
 
 function Formulir({
+    semula,
     program,
     rute,
     maksPenumpang,
@@ -133,10 +158,10 @@ function Formulir({
     // Tanpa kunci "remember": isian dan file hanya ada di memori halaman.
     const form = useForm<Isian>({
         nomor_kk: '',
-        nama_pendaftar: '',
+        nama_pendaftar: semula?.namaPendaftar ?? '',
         nomor_whatsapp: '',
-        rute_id: null,
-        penumpang: [{ nama: '', nik: '' }],
+        rute_id: semula?.ruteId ?? null,
+        penumpang: semula?.penumpang.map((p) => ({ ...p, nik: '' })) ?? [{ nama: '', nik: '' }],
         file_kk: null,
         setuju_pdp: '',
         'cf-turnstile-response': '',
@@ -164,7 +189,7 @@ function Formulir({
     }
 
     function lanjut() {
-        const baru = periksa(langkah, data, rute, !!kunciCaptcha);
+        const baru = periksa(langkah, data, rute, !!kunciCaptcha, !semula);
         setGalat({ ...tanpaLangkah(galat, langkah), ...baru });
         if (Object.keys(baru).length === 0) buka(langkah + 1);
     }
@@ -172,7 +197,7 @@ function Formulir({
     function kirim() {
         // Semua langkah diperiksa lagi: rute bisa penuh setelah pengiriman yang gagal.
         for (let i = 0; i <= TERAKHIR; i++) {
-            const baru = periksa(i, data, rute, !!kunciCaptcha);
+            const baru = periksa(i, data, rute, !!kunciCaptcha, !semula);
             if (Object.keys(baru).length > 0) {
                 setGalat(baru);
                 if (i !== langkah) buka(i);
@@ -189,7 +214,13 @@ function Formulir({
             setPercobaan((n) => n + 1);
         };
 
-        form.post('/daftar', {
+        // PHP tidak membaca file dari PUT, jadi kirim ulang dikirim sebagai POST dengan _method.
+        form.transform((isian) => ({
+            ...isian,
+            penumpang: isian.penumpang.map(({ nama, nik }) => ({ nama, nik })),
+            ...(semula && { _method: 'put' }),
+        }));
+        form.post(semula ? `/status/${semula.kode}` : '/daftar', {
             preserveScroll: true,
             onError: (server: Galat) => {
                 aturUlangCaptcha();
@@ -279,6 +310,15 @@ function Formulir({
                 {program.nama} · berangkat {program.tanggalBerangkat} dari Palangkaraya.
             </p>
 
+            {semula && (
+                <Alert variant="bahaya">
+                    <CircleX aria-hidden />
+                    <p className="break-words">
+                        <span className="font-semibold">Alasan penolakan:</span> {semula.alasanPenolakan}
+                    </p>
+                </Alert>
+            )}
+
             {galatUmum && (
                 <Alert variant="bahaya" role="alert">
                     <CircleX aria-hidden />
@@ -331,6 +371,7 @@ function Formulir({
                                     value={data.nomor_kk}
                                     onChange={(e) => setData('nomor_kk', angka(e.target.value))}
                                     galat={galat.nomor_kk}
+                                    petunjuk={samaran(semula?.nomorKkSamar)}
                                 />
                                 <Teks
                                     id="nama_pendaftar"
@@ -351,6 +392,7 @@ function Formulir({
                                     value={data.nomor_whatsapp}
                                     onChange={(e) => setData('nomor_whatsapp', e.target.value)}
                                     galat={galat.nomor_whatsapp}
+                                    petunjuk={samaran(semula?.whatsappSamar)}
                                 />
                             </>
                         )}
@@ -422,6 +464,7 @@ function Formulir({
                                             value={p.nik}
                                             onChange={(e) => ubahPenumpang(i, 'nik', angka(e.target.value))}
                                             galat={galat[`penumpang.${i}.nik`]}
+                                            petunjuk={samaran(p.nikSamar, 'NIK')}
                                         />
                                     </fieldset>
                                 ))}
@@ -439,6 +482,7 @@ function Formulir({
                             <label htmlFor="file_kk" className="block font-semibold">
                                 Foto atau scan KK (JPG, PNG, atau PDF, maksimal 5 MB)
                             </label>
+                            {semula && <p className="text-muted-foreground text-sm">Kosongkan kalau file KK yang sudah dikirim tidak perlu diganti.</p>}
                             <input
                                 id="file_kk"
                                 type="file"
@@ -474,9 +518,7 @@ function Formulir({
                                     </ol>
                                 </Ringkasan>
                                 <Ringkasan judul="File KK" onUbah={() => buka(3)}>
-                                    <p>
-                                        {data.file_kk?.name} ({ukuran(data.file_kk?.size ?? 0)})
-                                    </p>
+                                    <p>{data.file_kk ? `${data.file_kk.name} (${ukuran(data.file_kk.size)})` : 'Tidak diganti. File yang sudah dikirim tetap dipakai.'}</p>
                                 </Ringkasan>
 
                                 <div className="space-y-2">
@@ -542,7 +584,7 @@ function Formulir({
                     <span />
                 )}
                 <Button type="submit" variant="aksi" disabled={form.processing || mengompres}>
-                    {langkah < TERAKHIR ? 'Lanjut' : form.processing ? 'Mengirim…' : 'Kirim pendaftaran'}
+                    {langkah < TERAKHIR ? 'Lanjut' : form.processing ? 'Mengirim…' : semula ? 'Kirim ulang' : 'Kirim pendaftaran'}
                 </Button>
             </div>
         </form>
@@ -551,16 +593,17 @@ function Formulir({
 
 export default function FormulirPendaftaran(props: Props) {
     const { errors } = usePage().props;
+    const { semula } = props;
 
     return (
         <LayoutPublik>
-            <Head title="Daftar mudik gratis" />
+            <Head title={semula ? 'Perbaiki pendaftaran' : 'Daftar mudik gratis'} />
 
             <div className="space-y-5">
-                <a href="/" className="text-primary inline-flex min-h-11 items-center underline">
-                    ← Beranda
+                <a href={semula ? `/status/${semula.kode}` : '/'} className="text-primary inline-flex min-h-11 items-center underline">
+                    {semula ? '← Status pendaftaran' : '← Beranda'}
                 </a>
-                <h1 className="text-2xl font-bold">Formulir pendaftaran</h1>
+                <h1 className="text-2xl font-bold">{semula ? `Perbaiki pendaftaran ${semula.kode}` : 'Formulir pendaftaran'}</h1>
 
                 {props.program ? (
                     <Formulir {...props} program={props.program} />
