@@ -47,6 +47,9 @@ class TanpaPembatalanTest extends TestCase
 
     public function test_formulir_memperingatkan_bahwa_pendaftaran_tidak_bisa_dibatalkan(): void
     {
-        $this->get('/daftar')->assertSee('Pendaftaran yang sudah dikirim tidak bisa dibatalkan.');
+        $this->assertSame(
+            'Pendaftaran yang sudah dikirim tidak bisa dibatalkan. Periksa lagi data Anda sebelum mengirim.',
+            $this->formulirPendaftaran()['peringatanTanpaBatal'],
+        );
     }
 }

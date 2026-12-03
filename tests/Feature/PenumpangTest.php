@@ -29,13 +29,12 @@ class PenumpangTest extends TestCase
         $this->siapkanPendaftaranTerbuka();
     }
 
-    public function test_formulir_menyediakan_lima_baris_penumpang_dan_menjelaskan_balita(): void
+    public function test_formulir_menerima_batas_penumpang_dan_usia_balita(): void
     {
-        $this->get('/daftar')
-            ->assertSee('Penumpang 1')
-            ->assertSee('Penumpang 5')
-            ->assertDontSee('Penumpang 6')
-            ->assertSee('Balita (di bawah 2 tahun pada tanggal keberangkatan) tidak memakai kursi, tetapi tetap dihitung dalam batas 5 penumpang.');
+        $formulir = $this->formulirPendaftaran();
+
+        $this->assertSame(5, $formulir['maksPenumpang']);
+        $this->assertSame(2, $formulir['batasUsiaBalita']);
     }
 
     public function test_pendaftaran_dengan_beberapa_penumpang_menampilkan_usia_di_halaman_status(): void

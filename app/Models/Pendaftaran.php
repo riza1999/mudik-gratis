@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * Satu pengajuan per nomor KK, diidentifikasi dengan kode pendaftaran.
@@ -23,8 +24,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $nomor_bis_arsip
  * @property-read Program $program
  * @property string|null $alasan_penolakan
- * @property \Illuminate\Support\Carbon $created_at
- * @property \Illuminate\Support\Carbon $diajukan_pada waktu terakhir diajukan (pertama kali atau kirim ulang)
+ * @property Carbon $created_at
+ * @property Carbon $diajukan_pada waktu terakhir diajukan (pertama kali atau kirim ulang)
  * @property-read Rute $rute
  * @property-read Bis|null $bis
  * @property-read int|null $penumpang_count
@@ -34,6 +35,8 @@ class Pendaftaran extends Model
 {
     /** Batas penumpang dalam satu pendaftaran, termasuk balita. */
     public const MAKS_PENUMPANG = 5;
+
+    public const PERINGATAN_TANPA_BATAL = 'Pendaftaran yang sudah dikirim tidak bisa dibatalkan. Periksa lagi data Anda sebelum mengirim.';
 
     protected $table = 'pendaftaran';
 

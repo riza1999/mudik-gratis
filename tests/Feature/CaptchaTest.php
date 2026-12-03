@@ -35,11 +35,15 @@ class CaptchaTest extends TestCase
 
     public function test_formulir_memuat_widget_turnstile_tanpa_kunci_rahasia(): void
     {
-        $this->get('/daftar')
-            ->assertSee('https://challenges.cloudflare.com/turnstile/v0/api.js', false)
-            ->assertSee('data-sitekey="kunci-situs"', false)
-            ->assertSee('Cloudflare')
-            ->assertDontSee('kunci-rahasia');
+        $this->assertSame('kunci-situs', $this->formulirPendaftaran()['kunciCaptcha']);
+        $this->assertStringNotContainsString('kunci-rahasia', (string) $this->get('/daftar')->getContent());
+    }
+
+    public function test_formulir_tanpa_captcha_saat_dimatikan(): void
+    {
+        config(['app.captcha' => false]);
+
+        $this->assertNull($this->formulirPendaftaran()['kunciCaptcha']);
     }
 
     public function test_token_yang_lolos_siteverify_diterima(): void

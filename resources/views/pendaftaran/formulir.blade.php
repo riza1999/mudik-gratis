@@ -125,7 +125,7 @@
                 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
             @endif
 
-            <p class="kecil">Pendaftaran yang sudah dikirim tidak bisa dibatalkan. Periksa lagi data Anda sebelum mengirim.</p>
+            <p class="kecil">{{ \App\Models\Pendaftaran::PERINGATAN_TANPA_BATAL }}</p>
 
             <button type="submit">{{ $pendaftaran ? 'Kirim ulang' : 'Kirim pendaftaran' }}</button>
         </form>

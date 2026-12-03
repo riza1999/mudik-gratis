@@ -199,7 +199,7 @@ class PendaftaranTest extends TestCase
 
         $teks = '40 kursi kosong, 1 orang menunggu verifikasi';
         $this->assertKuota('Sampit', 40, 1);
-        $this->get('/daftar')->assertSeeInOrder(['Sampit', $teks]);
+        $this->assertPilihanRute('Sampit', false, $teks);
     }
 
     /** @return array<string, array{string}> */
@@ -216,7 +216,8 @@ class PendaftaranTest extends TestCase
     {
         $this->travelTo(Carbon::parse($jam));
 
-        $this->get('/daftar')->assertOk()->assertSee('Pendaftaran sedang tidak dibuka')->assertDontSee('Kirim pendaftaran');
+        // Tanpa program, halaman hanya menampilkan bahwa pendaftaran tidak dibuka.
+        $this->assertNull($this->formulirPendaftaran()['program']);
         $this->daftar()->assertRedirect('/daftar')->assertSessionHasErrors('formulir');
 
         Storage::disk('kk')->assertDirectoryEmpty('/');

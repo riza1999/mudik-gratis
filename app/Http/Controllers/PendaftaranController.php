@@ -4,24 +4,41 @@ namespace App\Http\Controllers;
 
 use App\Enums\StatusPendaftaran;
 use App\Models\Pendaftaran;
+use App\Models\Penumpang;
 use App\Models\Program;
 use App\Models\Rute;
 use App\Support\PengajuanPendaftaran;
+use App\Support\Turnstile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /** Pendaftar tanpa akun mengisi formulir pendaftaran, atau memperbaikinya setelah ditolak. */
 class PendaftaranController extends Controller
 {
     private const TIDAK_BUKA = 'Pendaftaran sedang tidak dibuka.';
 
-    public function create(): View
+    public function create(): Response
     {
-        return view('pendaftaran.formulir', [
-            'program' => Program::yangMenerimaPendaftaran(),
-            'daftarRute' => Rute::semua(),
-            'pendaftaran' => null,
+        $program = Program::yangMenerimaPendaftaran();
+
+        return Inertia::render('pendaftaran/formulir', [
+            'program' => $program ? [
+                'nama' => $program->nama,
+                'tanggalBerangkat' => $program->tanggal_berangkat->translatedFormat('l, j F Y'),
+            ] : null,
+            'rute' => $program ? Rute::semua()->map(fn (Rute $rute) => [
+                'id' => $rute->id,
+                'nama' => $rute->nama,
+                'penuh' => $rute->penuh(),
+                'teksKuota' => $rute->teksKuota(),
+            ])->all() : [],
+            'maksPenumpang' => Pendaftaran::MAKS_PENUMPANG,
+            'batasUsiaBalita' => Penumpang::BATAS_USIA_BALITA,
+            'kunciCaptcha' => Turnstile::aktif() ? (string) config('services.turnstile.site_key') : null,
+            'peringatanTanpaBatal' => Pendaftaran::PERINGATAN_TANPA_BATAL,
         ]);
     }
 

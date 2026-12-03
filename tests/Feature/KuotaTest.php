@@ -80,22 +80,19 @@ class KuotaTest extends TestCase
         $this->diterimaVerifikator($this->kodeDari($this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2, self::DEWASA_3])));
 
         $this->assertKuota('Sampit', 0);
-        $this->get('/daftar')
-            ->assertSeeInOrder(['Sampit', 'Penuh'])
-            ->assertSee('value="'.$this->idRute('Sampit').'" disabled', false);
+        $this->assertPilihanRute('Sampit', true, 'Penuh');
 
         $this->ubahKapasitas('S-01', 5)->assertSessionHasNoErrors();
         $this->post('/logout');
 
         $this->assertKuota('Sampit', 2);
-        $this->get('/daftar')->assertSeeInOrder(['Sampit', '2 kursi kosong'])
-            ->assertDontSee('value="'.$this->idRute('Sampit').'" disabled', false);
+        $this->assertPilihanRute('Sampit', false, '2 kursi kosong');
         $this->daftarKk('6271010101090002', [self::DEWASA_1])->assertSessionHasNoErrors();
     }
 
     public function test_rute_tanpa_bis_ditandai_penuh(): void
     {
-        $this->get('/daftar')->assertSee('value="'.$this->idRute('Buntok').'" disabled', false);
+        $this->assertPilihanRute('Buntok', true, 'Penuh');
 
         $this->daftar(['rute_id' => $this->idRute('Buntok')])
             ->assertSessionHasErrors(['rute_id' => 'Rute Buntok sudah penuh.']);
@@ -127,7 +124,7 @@ class KuotaTest extends TestCase
 
         $teks = '3 kursi kosong, 4 orang menunggu verifikasi';   // balita tidak dihitung
         $this->assertKuota('Sampit', 3, 4);
-        $this->get('/daftar')->assertSeeInOrder(['Sampit', $teks]);
+        $this->assertPilihanRute('Sampit', false, $teks);
     }
 
     public function test_terima_memakai_kuota_dan_ditolak_kalau_kursi_tidak_cukup(): void

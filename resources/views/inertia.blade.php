@@ -12,6 +12,7 @@
     </x-inertia::head>
 </head>
 <body>
+    <noscript><p>Aktifkan JavaScript untuk memakai aplikasi ini.</p></noscript>
     <x-inertia::app />
 </body>
 </html>
