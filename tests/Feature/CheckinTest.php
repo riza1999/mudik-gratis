@@ -102,7 +102,7 @@ class CheckinTest extends TestCase
         $this->actingAs($this->admin);
         $this->assertLogBerurutan([$this->petugas->name, 'Check-in', "Pendaftaran {$this->kode['A']}", 'penumpang 4: hadir → tidak hadir']);
         $this->assertStringContainsString('penumpang 4: belum → hadir', $this->isiLog());
-        $this->get('/admin/log')->assertDontSee('Keluarga A balita');
+        $this->assertTanpaDataPribadi($this->get('/admin/log'), 'Keluarga A balita');
     }
 
     public function test_hadir_semua_menandai_semua_penumpang_satu_pendaftaran(): void

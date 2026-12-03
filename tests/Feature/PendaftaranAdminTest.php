@@ -59,10 +59,7 @@ class PendaftaranAdminTest extends TestCase
 
         $baris = $this->halamanAdmin('/admin/pendaftaran', 'admin/pendaftaran-daftar')['daftar'][0];
         $this->assertSame(['kode', 'nama', 'rute', 'jumlahPenumpang', 'status'], array_keys($baris));
-        $this->get('/admin/pendaftaran')
-            ->assertDontSee('6271010101090001')   // nomor KK
-            ->assertDontSee('6271014505900002')   // NIK
-            ->assertDontSee('81234567890');       // WhatsApp
+        $this->assertTanpaDataPribadi($this->get('/admin/pendaftaran'), '6271010101090001', '6271014505900002', '81234567890');
 
         $detail = $this->detailAdmin($kode);
         $this->assertSame(['kode', 'nama', 'status', 'alasanPenolakan', 'rute', 'nomorKk', 'whatsapp', 'diajukan'], array_keys($detail['pendaftaran']));
@@ -71,11 +68,7 @@ class PendaftaranAdminTest extends TestCase
             ['id', 'nama', 'pendaftar', 'status', 'kursiTerpakai', 'kuota', 'sisaKuota'],
             array_keys($this->dasborAdmin()['daftarRute'][0]),
         );
-        $this->get('/admin')
-            ->assertDontSee('Siti Aminah')
-            ->assertDontSee('6271010101090001')
-            ->assertDontSee('6271014505900002')
-            ->assertDontSee('81234567890');
+        $this->assertTanpaDataPribadi($this->get('/admin'), 'Siti Aminah', '6271010101090001', '6271014505900002', '81234567890');
     }
 
     public function test_daftar_pendaftaran_dibagi_per_halaman_dengan_saringan_tetap_terbawa(): void

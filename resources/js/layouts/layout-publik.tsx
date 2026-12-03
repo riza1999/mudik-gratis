@@ -6,10 +6,7 @@ import { Alert } from '@/components/ui/alert';
 
 type Pengguna = { nama: string; peran: string } | null;
 
-/**
- * Kerangka halaman publik. Tautan ke halaman yang masih Blade harus <a> biasa (muat halaman penuh),
- * bukan <Link> Inertia.
- */
+/** Kerangka halaman publik. */
 export default function LayoutPublik({ children }: { children: ReactNode }) {
     // Halaman 429 dirender sebelum data bersama dipasang, jadi keduanya bisa tidak ada.
     const {

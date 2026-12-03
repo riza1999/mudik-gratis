@@ -85,9 +85,7 @@ class ArsipProgramTest extends TestCase
         // NIK, nomor KK, dan WhatsApp tidak ikut di halaman arsip.
         $pendaftaran = Pendaftaran::query()->where('kode', $kode)->firstOrFail();
         $respons = $this->get($url);
-        foreach ([$pendaftaran->nomor_kk, $pendaftaran->nomor_whatsapp, $pendaftaran->nomorWhatsappLokal(), ...$pendaftaran->penumpang()->get()->pluck('nik')] as $rahasia) {
-            $respons->assertDontSee($rahasia);
-        }
+        $this->assertTanpaDataPribadi($respons, $pendaftaran->nomor_kk, $pendaftaran->nomor_whatsapp, $pendaftaran->nomorWhatsappLokal(), ...$pendaftaran->penumpang()->get()->pluck('nik'));
         $detail = $this->detailAdmin($kode);
         $this->assertSame('Keluarga A', $detail['pendaftaran']['nama']);
         $this->assertSame(['id' => Program::query()->value('id'), 'nama' => 'Mudik Gratis Lebaran 2027'], $detail['arsip']);

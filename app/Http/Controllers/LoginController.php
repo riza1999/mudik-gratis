@@ -51,7 +51,7 @@ class LoginController extends Controller
             $tujuan = $beranda;
         }
 
-        // Muat halaman penuh: sebagian tujuan masih Blade, dan token CSRF di halaman ikut diperbarui.
+        // Muat halaman penuh, supaya token CSRF di halaman ikut diperbarui.
         return Inertia::location(redirect($tujuan));
     }
 

@@ -2,6 +2,10 @@
 
 Aplikasi web pendaftaran mudik gratis Dinas Perhubungan Provinsi Kalimantan Tengah. Istilah domain ada di [CONTEXT.md](CONTEXT.md), keputusan teknis di [docs/adr/](docs/adr/).
 
+## Tampilan
+
+Halaman ada di `resources/js/pages` (Inertia + React, ADR 0005). Blade hanya dipakai untuk kerangka Inertia (`resources/views/inertia.blade.php`) dan PDF manifest (`resources/views/manifest/pdf.blade.php`). Pemindai QR memakai `public/js/jsQR.js`, yang dimuat saat kamera pertama dibuka.
+
 ## Kebutuhan
 
 - PHP 8.3 atau lebih baru dan Composer

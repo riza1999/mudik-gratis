@@ -14,21 +14,23 @@ class LoginTest extends TestCase
     public static function peranDanBerandanya(): array
     {
         return [
-            'admin' => [Peran::Admin, '/admin', 'Admin'],
-            'verifikator' => [Peran::Verifikator, '/verifikator', 'Verifikator'],
-            'petugas check-in' => [Peran::PetugasCheckin, '/checkin', 'Petugas check-in'],
+            'admin' => [Peran::Admin, '/admin', 'admin/dasbor'],
+            'verifikator' => [Peran::Verifikator, '/verifikator', 'verifikator/antrean'],
+            'petugas check-in' => [Peran::PetugasCheckin, '/checkin', 'checkin/beranda'],
         ];
     }
 
     #[DataProvider('peranDanBerandanya')]
-    public function test_setiap_peran_bisa_login_dan_diarahkan_ke_halamannya(Peran $peran, string $beranda, string $judul): void
+    public function test_setiap_peran_bisa_login_dan_diarahkan_ke_halamannya(Peran $peran, string $beranda, string $komponen): void
     {
         User::factory()->peran($peran)->create(['username' => 'petugas1', 'password' => 'rahasia123']);
 
         $this->post('/login', ['username' => 'petugas1', 'password' => 'rahasia123'])
             ->assertRedirect($beranda);
 
-        $this->get($beranda)->assertOk()->assertSee($judul);
+        $this->get($beranda)->assertOk()->assertInertia(
+            fn (AssertableInertia $halaman) => $halaman->component($komponen)->where('pengguna.peran', $peran->label()),
+        );
     }
 
     public function test_kata_sandi_salah_ditolak(): void
@@ -93,7 +95,7 @@ class LoginTest extends TestCase
     {
         User::factory()->peran(Peran::Admin)->create(['username' => 'kabid', 'password' => 'rahasia123']);
 
-        // Beranda admin masih Blade, dan token CSRF di halaman ikut diperbarui.
+        // Muat penuh supaya token CSRF di halaman ikut diperbarui.
         $this->post('/login', ['username' => 'kabid', 'password' => 'rahasia123'], ['X-Inertia' => 'true'])
             ->assertStatus(409)
             ->assertHeader('X-Inertia-Location', url('/admin'));

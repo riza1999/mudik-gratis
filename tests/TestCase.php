@@ -41,6 +41,7 @@ abstract class TestCase extends BaseTestCase
 
     /**
      * Memastikan nilai data pribadi tidak ada di mana pun dalam respons, termasuk props Inertia.
+     * Dipakai juga untuk nilai lain yang tidak boleh sampai ke browser (mis. kata sandi, tautan wa.me).
      *
      * @param  TestResponse<Response>  $respons
      */

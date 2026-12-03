@@ -39,12 +39,7 @@ class AnonimisasiTest extends TestCase
         $this->assertNull($detail['pendaftaran']['whatsapp']);
         $this->assertNull($detail['penumpang'][0]['nik']);
         $this->assertNull($detail['tautanWhatsapp']);
-        $this->get("/admin/pendaftaran/{$this->kode}")
-            ->assertDontSee('Keluarga A')
-            ->assertDontSee('6271011505850001')   // NIK
-            ->assertDontSee('6271010101090001')   // nomor KK
-            ->assertDontSee('81234567890')        // WhatsApp
-            ->assertDontSee('wa.me');
+        $this->assertTanpaDataPribadi($this->get("/admin/pendaftaran/{$this->kode}"), 'Keluarga A', '6271011505850001', '6271010101090001', '81234567890', 'wa.me');
         $this->assertTanpaDataPribadi($this->get("/status/{$this->kode}")->assertOk(), 'Keluarga A');
         $this->assertContains(41, array_column($this->halamanStatus($this->kode)['penumpang'], 'usia'));
         $this->assertSame([], Storage::disk('kk')->allFiles());
@@ -72,7 +67,7 @@ class AnonimisasiTest extends TestCase
         $halaman = $this->halamanAdmin($url, 'admin/arsip');
         $this->assertSame('5 Juni 2027', $halaman['program']['dianonimkanPada']);
         $this->assertSame(['(dihapus)'], array_column($halaman['daftar'], 'nama'));
-        $this->get($url)->assertDontSee('Keluarga A');
+        $this->assertTanpaDataPribadi($this->get($url), 'Keluarga A');
         $this->assertNull($this->beranda()['program']);
     }
 

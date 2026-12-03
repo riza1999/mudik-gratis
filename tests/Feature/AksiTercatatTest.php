@@ -84,7 +84,7 @@ class AksiTercatatTest extends TestCase
             'Nonaktifkan akun', 'Akun budi',
             'Buat akun', 'Akun budi', 'Verifikator',
         ]);
-        $this->get('/admin/log')->assertDontSee('rahasia123')->assertDontSee('barubaru99');
+        $this->assertTanpaDataPribadi($this->get('/admin/log'), 'rahasia123', 'barubaru99');
     }
 
     public function test_log_tidak_memuat_nama_atau_nik_penumpang(): void
@@ -96,9 +96,7 @@ class AksiTercatatTest extends TestCase
 
         $this->actingAs($this->admin);
         $this->assertStringContainsString('Koreksi usia', $this->isiLog());
-        $this->get('/admin/log')
-            ->assertDontSee('Dimas')
-            ->assertDontSee('6271011006250004');
+        $this->assertTanpaDataPribadi($this->get('/admin/log'), 'Dimas', '6271011006250004');
     }
 
     public function test_keputusan_verifikator_koreksi_usia_dan_buka_file_kk_tercatat(): void
@@ -146,9 +144,7 @@ class AksiTercatatTest extends TestCase
 
         $this->actingAs($this->admin);
         $this->assertStringContainsString('Lainnya (dengan keterangan)', $this->isiLog('?aksi=tolak'));
-        $this->get('/admin/log?aksi=tolak')
-            ->assertDontSee('6271014505900002')
-            ->assertDontSee('Siti');
+        $this->assertTanpaDataPribadi($this->get('/admin/log?aksi=tolak'), '6271014505900002', 'Siti');
     }
 
     public function test_aksi_tanpa_perubahan_tidak_dicatat(): void
