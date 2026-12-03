@@ -7,13 +7,14 @@ use App\Models\Penumpang;
 use App\Models\Program;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\HalamanAdmin;
 use Tests\Concerns\PembagianSampit;
 use Tests\TestCase;
 
 /** Arsip program: hanya-baca, tanpa file KK. */
 class ArsipProgramTest extends TestCase
 {
-    use PembagianSampit;
+    use HalamanAdmin, PembagianSampit;
 
     protected function setUp(): void
     {
@@ -61,7 +62,11 @@ class ArsipProgramTest extends TestCase
         $this->get($url)->assertOk()
             ->assertSeeInOrder(['Sampit', '1', '0', '1', '0', '0', '2', '9', '7'])
             ->assertSee($kode);
-        $this->get("/admin/pendaftaran/{$kode}")->assertOk()->assertSee('Keluarga A')->assertDontSee("/kk/{$kode}");
+        $detail = $this->detailAdmin($kode);
+        $this->assertSame('Keluarga A', $detail['pendaftaran']['nama']);
+        $this->assertSame(['id' => Program::query()->value('id'), 'nama' => 'Mudik Gratis Lebaran 2027'], $detail['arsip']);
+        $this->assertNull($detail['fileKk']);
+        $this->assertNull($detail['tautanWhatsapp']);
     }
 
     public function test_mengarsipkan_menghapus_semua_file_kk(): void
@@ -142,7 +147,7 @@ class ArsipProgramTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $this->assertSame('Mudik Gratis Natal 2027', $this->beranda()['program']['nama']);
-        $this->get('/admin/pendaftaran')->assertDontSee('Keluarga A');
+        $this->assertSame([], $this->daftarPendaftaranAdmin());
     }
 
     public function test_arsip_tercatat_di_log_audit(): void

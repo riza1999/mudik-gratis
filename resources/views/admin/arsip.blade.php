@@ -13,7 +13,7 @@
     </dl>
 
     <h2>Ringkasan per rute</h2>
-    @include('admin.dasbor-tabel', ['tautan' => false])
+    @include('admin.dasbor-tabel')
 
     <h2>Pendaftaran</h2>
     @if ($daftar->isEmpty())

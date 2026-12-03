@@ -7,11 +7,14 @@ import { cn } from '@/lib/utils';
 
 type Props = { pengguna: { nama: string; peran: string }; pesan: string | null };
 
+type PropsLayout = { beranda: string; lebar?: boolean; samping?: ReactNode; children: ReactNode };
+
 /**
  * Kerangka halaman petugas: nama, peran, dan tombol keluar menempel di atas saat digulir.
  * `beranda` adalah halaman awal peran itu. `lebar` untuk halaman yang dirancang di layar lebar.
+ * `samping` adalah menu: di atas isi pada layar kecil, di kiri pada layar lebar.
  */
-export default function LayoutPetugas({ beranda, lebar = false, children }: { beranda: string; lebar?: boolean; children: ReactNode }) {
+export default function LayoutPetugas({ beranda, lebar = false, samping, children }: PropsLayout) {
     const { pengguna, pesan } = usePage<Props>().props;
     const wadah = cn('mx-auto w-full px-4', lebar ? 'max-w-7xl' : 'max-w-3xl');
     const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
@@ -39,15 +42,18 @@ export default function LayoutPetugas({ beranda, lebar = false, children }: { be
                 </div>
             </header>
 
-            <main className={cn(wadah, 'py-6')}>
-                {pesan && (
-                    <Alert variant="berhasil" role="status" className="mb-5">
-                        <CircleCheck aria-hidden />
-                        <p className="font-semibold">{pesan}</p>
-                    </Alert>
-                )}
-                {children}
-            </main>
+            <div className={cn(wadah, 'py-6', samping && 'md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:items-start md:gap-6')}>
+                {samping}
+                <main className="min-w-0">
+                    {pesan && (
+                        <Alert variant="berhasil" role="status" className="mb-5">
+                            <CircleCheck aria-hidden />
+                            <p className="font-semibold">{pesan}</p>
+                        </Alert>
+                    )}
+                    {children}
+                </main>
+            </div>
         </div>
     );
 }

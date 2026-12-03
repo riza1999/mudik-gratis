@@ -5,13 +5,14 @@ namespace Tests\Feature;
 use App\Models\Program;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\HalamanAdmin;
 use Tests\Concerns\PembagianSampit;
 use Tests\TestCase;
 
 /** Data pribadi dihapus 90 hari setelah keberangkatan (7 Maret 2027 + 90 hari = 5 Juni 2027). */
 class AnonimisasiTest extends TestCase
 {
-    use PembagianSampit;
+    use HalamanAdmin, PembagianSampit;
 
     private string $kode;
 
@@ -32,8 +33,13 @@ class AnonimisasiTest extends TestCase
 
     private function assertDianonimkan(): void
     {
-        $this->actingAs($this->admin)->get("/admin/pendaftaran/{$this->kode}")->assertOk()
-            ->assertSee('(dihapus)')
+        $this->actingAs($this->admin);
+        $detail = $this->detailAdmin($this->kode);
+        $this->assertNull($detail['pendaftaran']['nomorKk']);
+        $this->assertNull($detail['pendaftaran']['whatsapp']);
+        $this->assertNull($detail['penumpang'][0]['nik']);
+        $this->assertNull($detail['tautanWhatsapp']);
+        $this->get("/admin/pendaftaran/{$this->kode}")
             ->assertDontSee('Keluarga A')
             ->assertDontSee('6271011505850001')   // NIK
             ->assertDontSee('6271010101090001')   // nomor KK
@@ -48,8 +54,10 @@ class AnonimisasiTest extends TestCase
     {
         $this->jalankan('2027-06-04 23:59');
 
-        $this->actingAs($this->admin)->get("/admin/pendaftaran/{$this->kode}")
-            ->assertSee('Keluarga A')->assertSee('6271011505850001');
+        $this->actingAs($this->admin);
+        $detail = $this->detailAdmin($this->kode);
+        $this->assertSame('Keluarga A', $detail['pendaftaran']['nama']);
+        $this->assertSame('6271011505850001', $detail['penumpang'][0]['nik']);
         $this->assertCount(1, Storage::disk('kk')->allFiles());
     }
 

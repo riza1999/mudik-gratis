@@ -23,7 +23,8 @@ Setiap tes turunan `Tests\TestCase` otomatis mendapat:
   (`tests/Concerns/HalamanStatus.php`); untuk formulir pendaftaran dan kirim ulang `formulirPendaftaran()`,
   `formulirKirimUlang()`, dan `assertPilihanRute()` (`tests/Concerns/HalamanFormulir.php`); untuk halaman
   verifikator `antreanVerifikator()`, `cariVerifikator()`, dan `detailVerifikator()`
-  (`tests/Concerns/HalamanVerifikator.php`).
+  (`tests/Concerns/HalamanVerifikator.php`); untuk halaman admin `dasborAdmin()`,
+  `daftarPendaftaranAdmin()`, dan `detailAdmin()` (`tests/Concerns/HalamanAdmin.php`).
 - **Data pribadi**: `assertTanpaDataPribadi($respons, ...)` memastikan nilai asli tidak ada di respons.
 - **Jam palsu**: `$this->travelTo(Carbon::parse('2027-03-01 08:00'))`, `$this->travel(2)->days()`.
   Kode aplikasi wajib membaca jam lewat `now()`.

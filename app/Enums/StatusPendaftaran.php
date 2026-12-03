@@ -26,6 +26,12 @@ enum StatusPendaftaran: string
         };
     }
 
+    /** @return list<array{nilai: string, label: string}> pilihan saringan dan kolom di halaman admin */
+    public static function pilihan(): array
+    {
+        return array_map(fn (self $s) => ['nilai' => $s->value, 'label' => $s->labelSingkat()], self::cases());
+    }
+
     /**
      * Pendaftaran aktif: satu nomor KK hanya boleh punya satu, dan usianya masih bisa dikoreksi.
      * Hanya yang diterima yang memakai kuota.

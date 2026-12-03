@@ -5,15 +5,17 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\StatusPendaftaran;
 use App\Http\Controllers\Controller;
 use App\Models\Pendaftaran;
+use App\Models\Penumpang;
 use App\Models\Program;
 use App\Models\Rute;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /** Admin melihat pendaftaran di program aktif dan menghubungi pendaftar lewat wa.me. */
 class PendaftaranController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $rute = Rute::query()->find($request->integer('rute') ?: null);
         $status = StatusPendaftaran::tryFrom((string) $request->query('status', ''));
@@ -29,17 +31,57 @@ class PendaftaranController extends Controller
             ->paginate(50)
             ->withQueryString();
 
-        return view('admin.pendaftaran-daftar', [
-            'daftar' => $daftar,
-            'rute' => $rute,
-            'status' => $status,
-            'daftarRute' => Rute::query()->orderBy('urutan')->get(),
-            'daftarStatus' => StatusPendaftaran::cases(),
+        return Inertia::render('admin/pendaftaran-daftar', [
+            'saringan' => ['rute' => $rute?->id, 'status' => $status?->value],
+            'pilihanRute' => Rute::query()->orderBy('urutan')->get()->map(fn (Rute $r) => ['id' => $r->id, 'nama' => $r->nama])->values(),
+            'pilihanStatus' => StatusPendaftaran::pilihan(),
+            'daftar' => collect($daftar->items())->map(fn (Pendaftaran $p) => [
+                'kode' => $p->kode,
+                'nama' => $p->nama_pendaftar,
+                'rute' => $p->rute->nama,
+                'jumlahPenumpang' => $p->penumpang_count,
+                'status' => $p->status->labelSingkat(),
+            ]),
+            'halaman' => [
+                'kini' => $daftar->currentPage(),
+                'terakhir' => $daftar->lastPage(),
+                'sebelumnya' => $daftar->previousPageUrl(),
+                'berikutnya' => $daftar->nextPageUrl(),
+            ],
         ]);
     }
 
-    public function show(Pendaftaran $pendaftaran): View
+    /** Nomor KK, NIK, dan WhatsApp tampil utuh; kosong kalau sudah dianonimkan. File KK hanya dikirim tautannya. */
+    public function show(Pendaftaran $pendaftaran): Response
     {
-        return view('admin.pendaftaran', ['pendaftaran' => $pendaftaran->load(['rute', 'penumpang'])]);
+        $pendaftaran->load(['rute', 'penumpang', 'program']);
+        $program = $pendaftaran->program;
+        $arsip = $program->diarsipkan();
+
+        return Inertia::render('admin/pendaftaran', [
+            'pendaftaran' => [
+                'kode' => $pendaftaran->kode,
+                'nama' => $pendaftaran->nama_pendaftar,
+                'status' => $pendaftaran->status->label(),
+                'alasanPenolakan' => $pendaftaran->alasan_penolakan,
+                'rute' => $pendaftaran->rute->nama,
+                'nomorKk' => $pendaftaran->nomor_kk ?: null,
+                'whatsapp' => $pendaftaran->nomor_whatsapp ? $pendaftaran->nomorWhatsappLokal() : null,
+                'diajukan' => $pendaftaran->diajukan_pada->translatedFormat('j F Y H.i'),
+            ],
+            'penumpang' => $pendaftaran->penumpang->map(fn (Penumpang $p) => [
+                'nama' => $p->nama,
+                'nik' => $p->nik ?: null,
+                'usia' => $p->usiaBerlaku(),
+                'balita' => $p->balita(),
+                // Hanya terisi kalau usianya dikoreksi.
+                'usiaNik' => $p->usia_koreksi === null ? null : $p->usia,
+            ])->values(),
+            'ruteId' => $pendaftaran->rute_id,
+            'arsip' => $arsip ? ['id' => $program->id, 'nama' => $program->nama] : null,
+            // Hanya membuka percakapan; tidak ada pesan yang dikirim otomatis.
+            'tautanWhatsapp' => $arsip || ! $pendaftaran->nomor_whatsapp ? null : $pendaftaran->tautanWhatsapp(),
+            'fileKk' => $pendaftaran->lokasi_file_kk ? "/kk/{$pendaftaran->kode}" : null,
+        ]);
     }
 }

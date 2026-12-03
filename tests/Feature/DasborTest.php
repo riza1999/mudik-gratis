@@ -4,12 +4,13 @@ namespace Tests\Feature;
 
 use App\Enums\Peran;
 use App\Models\User;
+use Tests\Concerns\HalamanAdmin;
 use Tests\Concerns\PendaftaranTerbuka;
 use Tests\TestCase;
 
 class DasborTest extends TestCase
 {
-    use PendaftaranTerbuka;
+    use HalamanAdmin, PendaftaranTerbuka;
 
     private User $verifikator;
 
@@ -22,18 +23,17 @@ class DasborTest extends TestCase
     }
 
     /**
-     * Memeriksa angka di baris rute pada dasbor (angka boleh berupa tautan).
+     * Memeriksa angka satu rute pada dasbor.
      *
-     * @param  array<string, int>  $angka  label kolom => angka
+     * @param  array<string, int>  $angka  kunci data => angka
      */
     private function lihatBaris(string $rute, array $angka): void
     {
-        $halaman = (string) $this->actingAs($this->admin)->get('/admin')->assertOk()->getContent();
-        $this->assertSame(1, preg_match('#<th scope="row">'.preg_quote($rute, '#').'</th>(.*?)</tr>#s', $halaman, $baris), "Baris {$rute} tidak ada.");
+        $this->actingAs($this->admin);
+        $baris = array_column($this->dasborAdmin()['daftarRute'], null, 'nama')[$rute];
 
-        foreach ($angka as $label => $nilai) {
-            $this->assertSame(1, preg_match('#data-label="'.preg_quote($label, '#').'">(?:<a [^>]*>)?(\d+)(?:</a>)?</td>#', $baris[1], $sel), "Kolom {$label} tidak ada.");
-            $this->assertSame((string) $nilai, $sel[1], "{$rute} / {$label}");
+        foreach ($angka as $kunci => $nilai) {
+            $this->assertSame($nilai, $baris['status'][$kunci] ?? $baris[$kunci], "{$rute} / {$kunci}");
         }
     }
 
@@ -47,8 +47,8 @@ class DasborTest extends TestCase
 
     public function test_dasbor_awal_menampilkan_kuota_per_rute(): void
     {
-        $this->lihatBaris('Sampit', ['Pendaftar' => 0, 'Menunggu' => 0, 'Diterima' => 0, 'Ditolak' => 0, 'Kursi terpakai' => 0, 'Kuota' => 40, 'Kuota tersisa' => 40]);
-        $this->lihatBaris('Buntok', ['Pendaftar' => 0, 'Kuota' => 0, 'Kuota tersisa' => 0]);
+        $this->lihatBaris('Sampit', ['pendaftar' => 0, 'menunggu' => 0, 'diterima' => 0, 'ditolak' => 0, 'kursiTerpakai' => 0, 'kuota' => 40, 'sisaKuota' => 40]);
+        $this->lihatBaris('Buntok', ['pendaftar' => 0, 'kuota' => 0, 'sisaKuota' => 0]);
     }
 
     public function test_angka_dasbor_mengikuti_pendaftaran_verifikasi(): void
@@ -58,12 +58,25 @@ class DasborTest extends TestCase
         $kodeB = $this->kodeDari($this->daftar(['nomor_kk' => '6271010101090002']));
         $this->daftar(['nomor_kk' => '6271010101090003'])->assertSessionHasNoErrors();
         $this->daftar(['nomor_kk' => '6271010101090004'])->assertSessionHasNoErrors();
-        $this->lihatBaris('Sampit', ['Pendaftar' => 4, 'Menunggu' => 4, 'Diterima' => 0, 'Ditolak' => 0, 'Kursi terpakai' => 0, 'Kuota' => 40, 'Kuota tersisa' => 40]);
+        $this->lihatBaris('Sampit', ['pendaftar' => 4, 'menunggu' => 4, 'diterima' => 0, 'ditolak' => 0, 'kursiTerpakai' => 0, 'kuota' => 40, 'sisaKuota' => 40]);
 
         $this->putuskan($kodeA, 'terima');
         $this->putuskan($kodeB, 'tolak');
 
-        $this->lihatBaris('Sampit', ['Pendaftar' => 4, 'Menunggu' => 2, 'Diterima' => 1, 'Ditolak' => 1, 'Kursi terpakai' => 2, 'Kuota' => 40, 'Kuota tersisa' => 38]);
+        $this->lihatBaris('Sampit', ['pendaftar' => 4, 'menunggu' => 2, 'diterima' => 1, 'ditolak' => 1, 'kursiTerpakai' => 2, 'kuota' => 40, 'sisaKuota' => 38]);
+    }
+
+    public function test_dasbor_membawa_program_aktif_dan_id_rute_untuk_saringan(): void
+    {
+        $this->actingAs($this->admin);
+        $dasbor = $this->dasborAdmin();
+
+        $this->assertSame(['nama' => 'Mudik Gratis Lebaran 2027', 'jadwal' => 'buka', 'ditutupManual' => false], $dasbor['program']);
+        $this->assertSame($this->idRute('Sampit'), array_column($dasbor['daftarRute'], 'id', 'nama')['Sampit']);
+        $this->assertSame(
+            [['nilai' => 'menunggu', 'label' => 'Menunggu'], ['nilai' => 'diterima', 'label' => 'Diterima'], ['nilai' => 'ditolak', 'label' => 'Ditolak']],
+            $dasbor['daftarStatus'],
+        );
     }
 
     public function test_dasbor_hanya_untuk_admin(): void

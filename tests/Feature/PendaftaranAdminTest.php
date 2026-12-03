@@ -4,12 +4,13 @@ namespace Tests\Feature;
 
 use App\Enums\Peran;
 use App\Models\User;
+use Tests\Concerns\HalamanAdmin;
 use Tests\Concerns\PendaftaranTerbuka;
 use Tests\TestCase;
 
 class PendaftaranAdminTest extends TestCase
 {
-    use PendaftaranTerbuka;
+    use HalamanAdmin, PendaftaranTerbuka;
 
     protected function setUp(): void
     {
@@ -18,23 +19,27 @@ class PendaftaranAdminTest extends TestCase
         $this->siapkanPendaftaranTerbuka();
     }
 
-    public function test_detail_pendaftaran_punya_tombol_wa_me_dengan_nomor_62(): void
+    public function test_detail_pendaftaran_punya_tautan_wa_me_dengan_nomor_62(): void
     {
         $kode = $this->kodeDari($this->daftar(['nomor_whatsapp' => '0812-3456-7890']));
 
-        $this->actingAs($this->admin)->get("/admin/pendaftaran/{$kode}")
-            ->assertOk()
-            ->assertSee('Siti Aminah')
-            ->assertSee('href="https://wa.me/6281234567890"', false)
-            ->assertSee('target="_blank"', false)
-            ->assertSee("href=\"/kk/{$kode}\"", false);
+        $this->actingAs($this->admin);
+        $detail = $this->detailAdmin($kode);
+
+        $this->assertSame('Siti Aminah', $detail['pendaftaran']['nama']);
+        $this->assertSame('081234567890', $detail['pendaftaran']['whatsapp']);
+        $this->assertSame('https://wa.me/6281234567890', $detail['tautanWhatsapp']);
+        $this->assertSame("/kk/{$kode}", $detail['fileKk']);
+        $this->assertNull($detail['arsip']);
     }
 
     public function test_membuka_detail_tidak_otomatis_membuka_file_kk(): void
     {
         $kode = $this->kodeDari($this->daftar());
 
-        $this->actingAs($this->admin)->get("/admin/pendaftaran/{$kode}")->assertDontSee('<iframe', false);
+        $this->actingAs($this->admin);
+        $this->detailAdmin($kode);
+
         $this->get('/admin/log?aksi=buka_file_kk')->assertSee('Tidak ada catatan');
     }
 
@@ -42,11 +47,52 @@ class PendaftaranAdminTest extends TestCase
     {
         $kode = $this->kodeDari($this->daftar(['nomor_whatsapp' => '+62 812 3456 7890']));
 
-        $halaman = (string) $this->actingAs($this->admin)->get("/admin/pendaftaran/{$kode}")->getContent();
+        $this->actingAs($this->admin);
 
-        $this->assertStringContainsString('https://wa.me/6281234567890"', $halaman);
-        $this->assertStringNotContainsString('wa.me/6281234567890?', $halaman);
-        $this->assertStringNotContainsString('api.whatsapp.com', $halaman);
+        $this->assertSame('https://wa.me/6281234567890', $this->detailAdmin($kode)['tautanWhatsapp']);
+    }
+
+    public function test_halaman_pendaftaran_hanya_menerima_kolom_yang_ditampilkan(): void
+    {
+        $kode = $this->kodeDari($this->daftar());
+        $this->actingAs($this->admin);
+
+        $baris = $this->halamanAdmin('/admin/pendaftaran', 'admin/pendaftaran-daftar')['daftar'][0];
+        $this->assertSame(['kode', 'nama', 'rute', 'jumlahPenumpang', 'status'], array_keys($baris));
+        $this->get('/admin/pendaftaran')
+            ->assertDontSee('6271010101090001')   // nomor KK
+            ->assertDontSee('6271014505900002')   // NIK
+            ->assertDontSee('81234567890');       // WhatsApp
+
+        $detail = $this->detailAdmin($kode);
+        $this->assertSame(['kode', 'nama', 'status', 'alasanPenolakan', 'rute', 'nomorKk', 'whatsapp', 'diajukan'], array_keys($detail['pendaftaran']));
+        $this->assertSame(['nama', 'nik', 'usia', 'balita', 'usiaNik'], array_keys($detail['penumpang'][0]));
+        $this->assertSame(
+            ['id', 'nama', 'pendaftar', 'status', 'kursiTerpakai', 'kuota', 'sisaKuota'],
+            array_keys($this->dasborAdmin()['daftarRute'][0]),
+        );
+        $this->get('/admin')
+            ->assertDontSee('Siti Aminah')
+            ->assertDontSee('6271010101090001')
+            ->assertDontSee('6271014505900002')
+            ->assertDontSee('81234567890');
+    }
+
+    public function test_daftar_pendaftaran_dibagi_per_halaman_dengan_saringan_tetap_terbawa(): void
+    {
+        for ($i = 1; $i <= 51; $i++) {
+            $this->daftar(['nomor_kk' => sprintf('62710101010%05d', $i), 'nama_pendaftar' => "Pendaftar {$i}"])->assertSessionHasNoErrors();
+            $this->travel(2)->minutes(); // lewati batas pengiriman per menit
+        }
+        $this->actingAs($this->admin);
+
+        $pertama = $this->halamanAdmin('/admin/pendaftaran?status=menunggu', 'admin/pendaftaran-daftar');
+        $this->assertCount(50, $pertama['daftar']);
+        $this->assertSame(1, $pertama['halaman']['kini']);
+        $this->assertSame(2, $pertama['halaman']['terakhir']);
+        $this->assertNull($pertama['halaman']['sebelumnya']);
+        $this->assertStringContainsString('status=menunggu', $pertama['halaman']['berikutnya']);
+        $this->assertSame(['Pendaftar 51'], $this->daftarPendaftaranAdmin('?status=menunggu&page=2'));
     }
 
     public function test_daftar_pendaftaran_bisa_disaring_dari_dasbor_menurut_rute_dan_status(): void
@@ -61,18 +107,14 @@ class PendaftaranAdminTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->actingAs($this->admin);
-        $this->get('/admin')->assertSee('/admin/pendaftaran?rute='.$this->idRute('Sampit').'&amp;status=ditolak', false);
+        $sampit = $this->idRute('Sampit');
+        $buntok = $this->idRute('Buntok');
 
-        $this->get('/admin/pendaftaran?rute='.$this->idRute('Sampit').'&status=ditolak')
-            ->assertSee('Pendaftar Sampit')
-            ->assertSee("/admin/pendaftaran/{$kodeA}", false)
-            ->assertDontSee('Pendaftar Buntok');
-        $this->get('/admin/pendaftaran?rute='.$this->idRute('Buntok'))
-            ->assertSee('Pendaftar Buntok')
-            ->assertDontSee('Pendaftar Sampit');
-        $this->get('/admin/pendaftaran?status=menunggu')
-            ->assertSee('Pendaftar Buntok')
-            ->assertDontSee('Pendaftar Sampit');
+        $halaman = $this->halamanAdmin("/admin/pendaftaran?rute={$sampit}&status=ditolak", 'admin/pendaftaran-daftar');
+        $this->assertSame(['rute' => $sampit, 'status' => 'ditolak'], $halaman['saringan']);
+        $this->assertSame([$kodeA], array_column($halaman['daftar'], 'kode'));
+        $this->assertSame(['Pendaftar Buntok'], $this->daftarPendaftaranAdmin("?rute={$buntok}"));
+        $this->assertSame(['Pendaftar Buntok'], $this->daftarPendaftaranAdmin('?status=menunggu'));
     }
 
     public function test_halaman_pendaftaran_admin_tertutup_untuk_peran_lain(): void
