@@ -54,4 +54,6 @@ Tes tidak memerlukan aset hasil build.
 
 Aset dibangun saat deploy atau di CI (`npm ci && npm run build`), lalu `public/build` ikut dipasang. Server produksi tidak menjalankan Node.
 
+Produksi wajib HTTPS: kamera pindai QR membutuhkannya, dan data halaman petugas di riwayat browser hanya terenkripsi di HTTPS (atau localhost).
+
 APP_KEY mengenkripsi file KK (ADR 0002): cadangkan dan jangan diganti.

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Peran;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -84,6 +85,29 @@ class LoginTest extends TestCase
 
     public function test_halaman_login_bisa_dibuka(): void
     {
-        $this->get('/login')->assertOk()->assertSee('Username');
+        $this->get('/login')->assertOk()
+            ->assertInertia(fn (AssertableInertia $halaman) => $halaman->component('auth/masuk'));
+    }
+
+    public function test_login_dari_halaman_inertia_memuat_ulang_penuh(): void
+    {
+        User::factory()->peran(Peran::Admin)->create(['username' => 'kabid', 'password' => 'rahasia123']);
+
+        // Beranda admin masih Blade, dan token CSRF di halaman ikut diperbarui.
+        $this->post('/login', ['username' => 'kabid', 'password' => 'rahasia123'], ['X-Inertia' => 'true'])
+            ->assertStatus(409)
+            ->assertHeader('X-Inertia-Location', url('/admin'));
+    }
+
+    public function test_riwayat_halaman_petugas_tidak_terbaca_setelah_keluar(): void
+    {
+        $this->actingAs(User::factory()->peran(Peran::PetugasCheckin)->create());
+
+        // Data halaman disimpan terenkripsi di riwayat browser...
+        $this->assertTrue($this->get('/checkin')->viewData('page')['encryptHistory']);
+
+        // ...dan kuncinya dibuang begitu halaman masuk tampil lagi.
+        $respons = $this->followingRedirects()->post('/logout');
+        $this->assertTrue($respons->viewData('page')['clearHistory']);
     }
 }

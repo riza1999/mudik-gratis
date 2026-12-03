@@ -9,16 +9,21 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as ResponsHttp;
 
 class LoginController extends Controller
 {
-    public function create(): View
+    public function create(): Response
     {
-        return view('auth.login');
+        // Setelah keluar (atau sesi habis), data petugas di riwayat browser tidak boleh terbaca lagi.
+        Inertia::clearHistory();
+
+        return Inertia::render('auth/masuk');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): ResponsHttp
     {
         $kredensial = $request->validate([
             'username' => ['required', 'string'],
@@ -46,7 +51,8 @@ class LoginController extends Controller
             $tujuan = $beranda;
         }
 
-        return redirect($tujuan);
+        // Muat halaman penuh: sebagian tujuan masih Blade, dan token CSRF di halaman ikut diperbarui.
+        return Inertia::location(redirect($tujuan));
     }
 
     public function destroy(Request $request): RedirectResponse

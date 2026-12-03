@@ -13,40 +13,61 @@ use App\Models\Program;
 use App\Models\Rute;
 use App\Support\Audit;
 use App\Support\KodePendaftaran;
+use App\Support\Samarkan;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /** Petugas check-in memilih bis lalu menandai kehadiran penumpangnya. */
 class CheckinController extends Controller
 {
-    public function index(): View
+    public function index(): Response
     {
         $program = Program::aktif();
-        $daftarRute = Rute::query()->orderBy('urutan')->get()
-            ->filter(fn (Rute $rute) => Pembagian::untuk($program, $rute->id)?->diumumkan());
 
-        return view('checkin.beranda', [
-            'daftarRute' => $daftarRute,
-            'ringkasan' => $daftarRute->flatMap(fn (Rute $rute) => $rute->bisBerurutan())
-                ->mapWithKeys(fn (Bis $bis) => [$bis->id => $this->ringkasan($bis->perKeluarga($program))]),
+        return Inertia::render('checkin/beranda', [
+            'daftarRute' => Rute::query()->orderBy('urutan')->get()
+                ->filter(fn (Rute $rute) => Pembagian::untuk($program, $rute->id)?->diumumkan())
+                ->map(fn (Rute $rute) => [
+                    'nama' => $rute->nama,
+                    'bis' => $rute->bisBerurutan()->map(fn (Bis $bis) => [
+                        'id' => $bis->id,
+                        'nomor' => $bis->nomor,
+                        'ringkasan' => $this->ringkasan($bis->perKeluarga($program)),
+                    ])->all(),
+                ])->values(),
         ]);
     }
 
-    public function show(Request $request, Bis $bis): View
+    public function show(Request $request, Bis $bis): Response
     {
         $program = $this->pastikanDiumumkan($bis);
         $semua = $bis->perKeluarga($program);
         $cari = $this->kataCari($request);
+        $daftar = $cari === '' ? $semua : $semua->filter(fn (Pendaftaran $p) => $this->cocok($p, $cari));
 
-        return view('checkin.bis', [
-            'bis' => $bis,
+        // Hanya kolom yang tampil; semuanya terbaca di browser (ADR 0005).
+        return Inertia::render('checkin/bis', [
+            'bis' => ['id' => $bis->id, 'nomor' => $bis->nomor, 'rute' => $bis->rute->nama],
             'cari' => $cari,
-            'daftar' => $cari === '' ? $semua : $semua->filter(fn (Pendaftaran $p) => $this->cocok($p, $cari)),
             'ringkasan' => $this->ringkasan($semua),
+            'manifest' => "/checkin/bis/{$bis->id}/manifest.pdf",
+            'daftar' => $daftar->map(fn (Pendaftaran $p) => [
+                'kode' => $p->kode,
+                'nama' => $p->nama_pendaftar,
+                'penumpang' => $p->penumpang->map(fn (Penumpang $penumpang) => [
+                    'id' => $penumpang->id,
+                    'nama' => $penumpang->nama,
+                    'usia' => $penumpang->usiaBerlaku(),
+                    'balita' => $penumpang->balita(),
+                    'nik' => Samarkan::nik($penumpang->nik),
+                    'kehadiran' => $penumpang->kehadiran?->value,
+                ])->values(),
+            ])->values(),
         ]);
     }
 
@@ -78,7 +99,7 @@ class CheckinController extends Controller
             return $keHalamanBis->withErrors(['kode' => "Pendaftaran {$kode} terdaftar di bis {$bisTerdaftar->nomor} ({$bisTerdaftar->rute->nama}), bukan bis ini."]);
         }
 
-        return redirect("/checkin/bis/{$bis->id}?cari={$kode}#{$kode}");
+        return redirect("/checkin/bis/{$bis->id}?cari={$kode}");
     }
 
     /** Menandai satu penumpang hadir atau tidak hadir; tandanya boleh diubah lagi. */
@@ -93,7 +114,7 @@ class CheckinController extends Controller
             $this->catatKehadiran($pendaftaran, $penumpang, Kehadiran::from($data['kehadiran']));
         });
 
-        return $this->kembali($request, $bis, $pendaftaran);
+        return $this->kembali($request, $bis);
     }
 
     public function hadirSemua(Request $request, Bis $bis, Pendaftaran $pendaftaran): RedirectResponse
@@ -107,7 +128,7 @@ class CheckinController extends Controller
             }
         });
 
-        return $this->kembali($request, $bis, $pendaftaran);
+        return $this->kembali($request, $bis);
     }
 
     /**
@@ -136,12 +157,12 @@ class CheckinController extends Controller
         ));
     }
 
-    /** Kembali ke daftar bis, pada pendaftaran yang baru ditandai, dengan pencarian yang sama. */
-    private function kembali(Request $request, Bis $bis, Pendaftaran $pendaftaran): RedirectResponse
+    /** Kembali ke daftar bis dengan pencarian yang sama; posisi gulir dijaga di browser. */
+    private function kembali(Request $request, Bis $bis): RedirectResponse
     {
         $cari = $this->kataCari($request);
 
-        return redirect("/checkin/bis/{$bis->id}".($cari === '' ? '' : '?'.http_build_query(['cari' => $cari]))."#{$pendaftaran->kode}");
+        return redirect("/checkin/bis/{$bis->id}".($cari === '' ? '' : '?'.http_build_query(['cari' => $cari])));
     }
 
     /** Kata pencarian dari query atau form; yang bukan teks (mis. `cari[]=x`) diabaikan. */
@@ -164,17 +185,17 @@ class CheckinController extends Controller
      * Jumlah penumpang (termasuk balita) per tanda kehadiran.
      *
      * @param  Collection<int, Pendaftaran>  $daftar
+     * @return array{hadir: int, tidakHadir: int, belum: int}
      */
-    private function ringkasan(Collection $daftar): string
+    private function ringkasan(Collection $daftar): array
     {
         $penumpang = $daftar->toBase()->flatMap(fn (Pendaftaran $p) => $p->penumpang);
 
-        return sprintf(
-            'Hadir %d · Tidak hadir %d · Belum %d',
-            $penumpang->where('kehadiran', Kehadiran::Hadir)->count(),
-            $penumpang->where('kehadiran', Kehadiran::TidakHadir)->count(),
-            $penumpang->whereNull('kehadiran')->count(),
-        );
+        return [
+            'hadir' => $penumpang->where('kehadiran', Kehadiran::Hadir)->count(),
+            'tidakHadir' => $penumpang->where('kehadiran', Kehadiran::TidakHadir)->count(),
+            'belum' => $penumpang->whereNull('kehadiran')->count(),
+        ];
     }
 
     /** Check-in hanya untuk rute yang pembagiannya sudah diumumkan. */

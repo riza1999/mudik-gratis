@@ -12,7 +12,10 @@ type Pengguna = { nama: string; peran: string } | null;
  */
 export default function LayoutPublik({ children }: { children: ReactNode }) {
     // Halaman 429 dirender sebelum data bersama dipasang, jadi keduanya bisa tidak ada.
-    const { pengguna, pesan } = usePage<{ pengguna?: Pengguna; pesan?: string | null }>().props;
+    const {
+        component,
+        props: { pengguna, pesan },
+    } = usePage<{ pengguna?: Pengguna; pesan?: string | null }>();
     const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
 
     return (
@@ -51,7 +54,7 @@ export default function LayoutPublik({ children }: { children: ReactNode }) {
                 {children}
             </main>
 
-            {!pengguna && (
+            {!pengguna && component !== 'auth/masuk' && (
                 <footer className="text-muted-foreground mx-auto w-full max-w-3xl px-4 pb-4 text-sm">
                     <a href="/login" className="text-primary inline-flex min-h-11 items-center underline">
                         Masuk (admin, verifikator, petugas check-in)

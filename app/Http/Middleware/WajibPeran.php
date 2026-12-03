@@ -7,6 +7,7 @@ use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -29,6 +30,9 @@ class WajibPeran
         }
 
         abort_unless(in_array($user->peran, array_map(Peran::from(...), $peran), true), 403);
+
+        // Halaman petugas memuat data pribadi: simpan terenkripsi di riwayat browser (butuh HTTPS atau localhost).
+        Inertia::encryptHistory();
 
         return $next($request);
     }

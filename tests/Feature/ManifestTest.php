@@ -138,7 +138,7 @@ class ManifestTest extends TestCase
         $this->actingAs($this->petugas());
         $url = '/checkin/bis/'.$this->idBis('S-01').'/manifest.pdf';
 
-        $this->get('/checkin/bis/'.$this->idBis('S-01'))->assertSee($url);
+        $this->assertSame($url, $this->get('/checkin/bis/'.$this->idBis('S-01'))->inertiaProps('manifest'));
         $this->assertStringContainsString('Keluarga A dewasa', $this->bacaPdf($this->get($url)));
 
         $this->get($this->urlManifest())->assertForbidden();
