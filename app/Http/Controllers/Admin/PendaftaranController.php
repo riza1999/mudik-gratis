@@ -20,19 +20,23 @@ class PendaftaranController extends Controller
         $rute = Rute::query()->find($request->integer('rute') ?: null);
         $status = StatusPendaftaran::tryFrom((string) $request->query('status', ''));
 
+        // Menurut waktu daftar (pertama mendaftar; tidak bergeser karena kirim ulang).
+        $urut = $request->query('urut') === 'terbaru' ? 'terbaru' : 'terlama';
+        $arah = $urut === 'terbaru' ? 'desc' : 'asc';
+
         $daftar = Pendaftaran::query()
             ->with('rute')
             ->withCount('penumpang')
             ->where('program_id', Program::aktif()?->id)
             ->when($rute, fn ($q) => $q->where('rute_id', $rute->id))
             ->when($status, fn ($q) => $q->where('status', $status))
-            ->orderBy('diajukan_pada')
-            ->orderBy('id')
+            ->orderBy('created_at', $arah)
+            ->orderBy('id', $arah)
             ->paginate(50)
             ->withQueryString();
 
         return Inertia::render('admin/pendaftaran-daftar', [
-            'saringan' => ['rute' => $rute?->id, 'status' => $status?->value],
+            'saringan' => ['rute' => $rute?->id, 'status' => $status?->value, 'urut' => $urut],
             'pilihanRute' => Rute::dilayani(Program::aktif())->get()->map(fn (Rute $r) => ['id' => $r->id, 'nama' => $r->nama])->values(),
             'pilihanStatus' => StatusPendaftaran::pilihan(),
             'daftar' => collect($daftar->items())->map(fn (Pendaftaran $p) => [
@@ -41,6 +45,7 @@ class PendaftaranController extends Controller
                 'rute' => $p->rute->nama,
                 'jumlahPenumpang' => $p->penumpang_count,
                 'status' => $p->status->labelSingkat(),
+                'terdaftar' => $p->created_at->translatedFormat('j M Y H.i'),
             ]),
             'halaman' => $this->halaman($daftar),
         ]);

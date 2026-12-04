@@ -58,7 +58,7 @@ class PendaftaranAdminTest extends TestCase
         $this->actingAs($this->admin);
 
         $baris = $this->halamanAdmin('/admin/pendaftaran', 'admin/pendaftaran-daftar')['daftar'][0];
-        $this->assertSame(['kode', 'nama', 'rute', 'jumlahPenumpang', 'status'], array_keys($baris));
+        $this->assertSame(['kode', 'nama', 'rute', 'jumlahPenumpang', 'status', 'terdaftar'], array_keys($baris));
         $this->assertTanpaDataPribadi($this->get('/admin/pendaftaran'), '6271010101090001', '6271014505900002', '81234567890');
 
         $detail = $this->detailAdmin($kode);
@@ -104,10 +104,25 @@ class PendaftaranAdminTest extends TestCase
         $buntok = $this->idRute('Buntok');
 
         $halaman = $this->halamanAdmin("/admin/pendaftaran?rute={$sampit}&status=ditolak", 'admin/pendaftaran-daftar');
-        $this->assertSame(['rute' => $sampit, 'status' => 'ditolak'], $halaman['saringan']);
+        $this->assertSame(['rute' => $sampit, 'status' => 'ditolak', 'urut' => 'terlama'], $halaman['saringan']);
         $this->assertSame([$kodeA], array_column($halaman['daftar'], 'kode'));
         $this->assertSame(['Pendaftar Buntok'], $this->daftarPendaftaranAdmin("?rute={$buntok}"));
         $this->assertSame(['Pendaftar Buntok'], $this->daftarPendaftaranAdmin('?status=menunggu'));
+    }
+
+    public function test_daftar_pendaftaran_menampilkan_waktu_daftar_dan_bisa_diurutkan(): void
+    {
+        $this->daftar(['nomor_kk' => '6271010101090001', 'nama_pendaftar' => 'Pertama']);
+        $this->travel(1)->days();
+        $this->daftar(['nomor_kk' => '6271010101090002', 'nama_pendaftar' => 'Kedua']);
+        $this->actingAs($this->admin);
+
+        $halaman = $this->halamanAdmin('/admin/pendaftaran?urut=terbaru', 'admin/pendaftaran-daftar');
+        $this->assertSame('terbaru', $halaman['saringan']['urut']);
+        $this->assertSame(['Kedua', 'Pertama'], array_column($halaman['daftar'], 'nama'));
+        $this->assertSame(now()->translatedFormat('j M Y H.i'), $halaman['daftar'][0]['terdaftar']);
+        $this->assertSame(['Pertama', 'Kedua'], $this->daftarPendaftaranAdmin());
+        $this->assertSame(['Pertama', 'Kedua'], $this->daftarPendaftaranAdmin('?urut=ngawur'));
     }
 
     public function test_halaman_pendaftaran_admin_tertutup_untuk_peran_lain(): void

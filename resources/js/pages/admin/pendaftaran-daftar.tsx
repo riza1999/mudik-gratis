@@ -10,29 +10,30 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LayoutAdmin from '@/layouts/layout-admin';
 
-type Saringan = { rute: number | null; status: string | null };
+type Saringan = { rute: number | null; status: string | null; urut: 'terlama' | 'terbaru' };
 type Props = {
     saringan: Saringan;
     pilihanRute: { id: number; nama: string }[];
     pilihanStatus: { nilai: string; label: string }[];
-    daftar: { kode: string; nama: string; rute: string; jumlahPenumpang: number; status: string }[];
+    daftar: { kode: string; nama: string; rute: string; jumlahPenumpang: number; status: string; terdaftar: string }[];
     halaman: Halaman;
 };
 
 function Saring({ saringan, pilihanRute, pilihanStatus }: Pick<Props, 'saringan' | 'pilihanRute' | 'pilihanStatus'>) {
     const [rute, setRute] = useState(String(saringan.rute ?? ''));
     const [status, setStatus] = useState(saringan.status ?? '');
+    const [urut, setUrut] = useState<string>(saringan.urut);
     const [sibuk, setSibuk] = useState(false);
 
     function kirim(e: FormEvent) {
         e.preventDefault();
-        // Saringan kosong tidak ikut di URL; halaman kembali ke 1.
-        const isian = Object.fromEntries(Object.entries({ rute, status }).filter(([, nilai]) => nilai !== ''));
+        // Saringan kosong dan urutan bawaan tidak ikut di URL; halaman kembali ke 1.
+        const isian = Object.fromEntries(Object.entries({ rute, status, urut }).filter(([, nilai]) => nilai !== '' && nilai !== 'terlama'));
         router.get('/admin/pendaftaran', isian, { onStart: () => setSibuk(true), onFinish: () => setSibuk(false) });
     }
 
     return (
-        <form onSubmit={kirim} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto] lg:max-w-2xl">
+        <form onSubmit={kirim} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:max-w-4xl">
             <Label className={LABEL}>
                 Rute
                 <NativeSelect value={rute} onChange={(e) => setRute(e.target.value)} className={ISIAN}>
@@ -55,6 +56,13 @@ function Saring({ saringan, pilihanRute, pilihanStatus }: Pick<Props, 'saringan'
                     ))}
                 </NativeSelect>
             </Label>
+            <Label className={LABEL}>
+                Urutkan tanggal
+                <NativeSelect value={urut} onChange={(e) => setUrut(e.target.value)} className={ISIAN}>
+                    <option value="terlama">Terlama dulu</option>
+                    <option value="terbaru">Terbaru dulu</option>
+                </NativeSelect>
+            </Label>
             <Button type="submit" variant="aksi" disabled={sibuk}>
                 {sibuk ? 'Menyaring…' : 'Saring'}
             </Button>
@@ -70,7 +78,7 @@ export default function PendaftaranDaftar({ saringan, pilihanRute, pilihanStatus
             <div className="space-y-4">
                 <h1 className="text-2xl font-bold">Pendaftaran</h1>
                 {/* key: isian ikut berganti saat saringan di URL berganti. */}
-                <Saring key={`${saringan.rute}-${saringan.status}`} saringan={saringan} pilihanRute={pilihanRute} pilihanStatus={pilihanStatus} />
+                <Saring key={`${saringan.rute}-${saringan.status}-${saringan.urut}`} saringan={saringan} pilihanRute={pilihanRute} pilihanStatus={pilihanStatus} />
 
                 {daftar.length === 0 ? (
                     <p>Tidak ada pendaftaran.</p>
@@ -79,7 +87,7 @@ export default function PendaftaranDaftar({ saringan, pilihanRute, pilihanStatus
                         <Table role="table" className={TABEL}>
                             <TableHeader role="rowgroup" className={KEPALA}>
                                 <TableRow role="row">
-                                    {['Kode', 'Pendaftar', 'Rute', 'Penumpang', 'Status'].map((judul) => (
+                                    {['Kode', 'Pendaftar', 'Rute', 'Penumpang', 'Status', 'Terdaftar (WIB)'].map((judul) => (
                                         <TableHead key={judul} role="columnheader" scope="col" className="h-auto px-3 py-2">
                                             {judul}
                                         </TableHead>
@@ -105,6 +113,9 @@ export default function PendaftaranDaftar({ saringan, pilihanRute, pilihanStatus
                                         </TableCell>
                                         <TableCell role="cell" data-label="Status" className={SEL}>
                                             {p.status}
+                                        </TableCell>
+                                        <TableCell role="cell" data-label="Terdaftar (WIB)" className={SEL}>
+                                            {p.terdaftar}
                                         </TableCell>
                                     </TableRow>
                                 ))}
