@@ -41,7 +41,7 @@ class KelolaAkunTest extends TestCase
 
         $this->assertSame(['Budi Verifikator', 'Sari Lapangan'], array_column($akun, 'nama'));
         // Tanpa kata sandi (bahkan hash-nya) dan tanpa akun admin.
-        $this->assertSame(['id', 'nama', 'username', 'peran', 'aktif'], array_keys($akun[0]));
+        $this->assertSame(['id', 'nama', 'username', 'peran', 'peranNilai', 'aktif', 'dibuat', 'loginTerakhir'], array_keys($akun[0]));
         $this->assertSame(['Verifikator', 'Petugas check-in'], array_column($akun, 'peran'));
     }
 
@@ -127,6 +127,45 @@ class KelolaAkunTest extends TestCase
         $this->assertTrue($this->bisaLogin('sari', 'baru12345'));
     }
 
+    public function test_detail_akun_memuat_login_terakhir(): void
+    {
+        User::factory()->peran(Peran::Verifikator)->create(['username' => 'budi', 'password' => 'rahasia123']);
+        User::factory()->peran(Peran::Verifikator)->create(['username' => 'sari']);
+        $this->travelTo('2026-12-01 08:30:00');
+        $this->assertTrue($this->bisaLogin('budi', 'rahasia123'));
+
+        $this->actingAs($this->admin);
+        $akun = $this->akunAdmin();
+
+        $this->assertSame('1 Des 2026 08.30', $akun['budi']['loginTerakhir']);
+        $this->assertNull($akun['sari']['loginTerakhir']);
+    }
+
+    public function test_admin_mengubah_peran_akun_dan_dicatat(): void
+    {
+        $budi = User::factory()->peran(Peran::Verifikator)->create(['username' => 'budi']);
+
+        $this->actingAs($this->admin)->patch("/admin/akun/{$budi->id}/peran", ['peran' => 'petugas_checkin'])
+            ->assertRedirect('/admin/akun');
+
+        $this->assertSame(Peran::PetugasCheckin, $budi->refresh()->peran);
+        $this->assertDatabaseHas('log_audit', ['aksi' => 'ubah_peran', 'objek' => 'Akun budi', 'ringkasan' => 'peran: verifikator → petugas_checkin']);
+
+        // Berlaku di permintaan berikutnya.
+        $this->actingAs($budi)->get('/verifikator')->assertForbidden();
+        $this->actingAs($budi)->get('/checkin')->assertOk();
+    }
+
+    public function test_peran_tidak_bisa_diubah_menjadi_admin(): void
+    {
+        $budi = User::factory()->peran(Peran::Verifikator)->create();
+
+        $this->actingAs($this->admin)->patch("/admin/akun/{$budi->id}/peran", ['peran' => 'admin'])
+            ->assertSessionHasErrors('peran');
+
+        $this->assertSame(Peran::Verifikator, $budi->refresh()->peran);
+    }
+
     public function test_akun_admin_tidak_bisa_diubah_lewat_halaman_akun(): void
     {
         $adminLain = User::factory()->peran(Peran::Admin)->create();
@@ -136,6 +175,9 @@ class KelolaAkunTest extends TestCase
             ->assertNotFound();
         $this->actingAs($this->admin)
             ->put("/admin/akun/{$adminLain->id}/password", ['password' => 'baru12345'])
+            ->assertNotFound();
+        $this->actingAs($this->admin)
+            ->patch("/admin/akun/{$adminLain->id}/peran", ['peran' => 'verifikator'])
             ->assertNotFound();
     }
 }

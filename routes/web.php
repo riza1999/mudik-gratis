@@ -76,6 +76,7 @@ Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->gro
     Route::get('/akun', [AkunController::class, 'index']);
     Route::post('/akun', [AkunController::class, 'store']);
     Route::patch('/akun/{akun}/aktif', [AkunController::class, 'ubahAktif']);
+    Route::patch('/akun/{akun}/peran', [AkunController::class, 'ubahPeran']);
     Route::put('/akun/{akun}/password', [AkunController::class, 'gantiPassword']);
 });
 

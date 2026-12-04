@@ -27,6 +27,7 @@ enum AksiAudit: string
     case NonaktifkanAkun = 'nonaktifkan_akun';
     case AktifkanAkun = 'aktifkan_akun';
     case GantiKataSandi = 'ganti_kata_sandi';
+    case UbahPeran = 'ubah_peran';
     case Terima = 'terima';
     case Tolak = 'tolak';
     case KoreksiUsia = 'koreksi_usia';
@@ -61,6 +62,7 @@ enum AksiAudit: string
             self::NonaktifkanAkun => 'Nonaktifkan akun',
             self::AktifkanAkun => 'Aktifkan akun',
             self::GantiKataSandi => 'Ganti kata sandi',
+            self::UbahPeran => 'Ubah peran',
             self::Terima => 'Terima pendaftaran',
             self::Tolak => 'Tolak pendaftaran',
             self::KoreksiUsia => 'Koreksi usia',
