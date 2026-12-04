@@ -12,7 +12,9 @@ use App\Models\Penumpang;
 use App\Models\Program;
 use App\Models\Rute;
 use App\Support\KodePendaftaran;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +26,7 @@ use Inertia\Response;
 /** Verifikator memeriksa pendaftaran menunggu beserta file KK-nya. */
 class VerifikasiController extends Controller
 {
-    /** Antrean per rute, atau hasil pencarian kalau ada kata cari. Hanya kolom yang tampil (ADR 0005). */
+    /** Ringkasan antrean per rute, atau hasil pencarian kalau ada kata cari. Hanya kolom yang tampil (ADR 0005). */
     public function index(Request $request): Response
     {
         $cari = $request->query('cari');
@@ -41,27 +43,57 @@ class VerifikasiController extends Controller
             ]);
         }
 
-        $menunggu = Pendaftaran::query()
-            ->withCount('penumpang')
-            ->where('program_id', Program::aktif()?->id)
-            ->where('status', StatusPendaftaran::Menunggu)
-            ->orderBy('diajukan_pada')
-            ->orderBy('id')
+        $menunggu = $this->menunggu()
+            ->selectRaw('rute_id, count(*) as jumlah, min(diajukan_pada) as terlama')
+            ->groupBy('rute_id')
+            ->toBase()
             ->get()
-            ->groupBy('rute_id');
+            ->keyBy('rute_id');
 
         return Inertia::render('verifikator/antrean', [
             'daftarRute' => Rute::semua()->map(fn (Rute $rute) => [
+                'id' => $rute->id,
                 'nama' => $rute->nama,
                 'sisaKuota' => $rute->sisaKuota(),
-                'antrean' => $menunggu->get($rute->id, collect())->map(fn (Pendaftaran $p) => [
-                    'kode' => $p->kode,
-                    'nama' => $p->nama_pendaftar,
-                    'jumlahPenumpang' => $p->penumpang_count,
-                    'diajukan' => $p->diajukan_pada->translatedFormat('j M H.i'),
-                ])->values(),
+                'menunggu' => (int) ($menunggu->get($rute->id)->jumlah ?? 0),
+                'terlama' => $menunggu->has($rute->id)
+                    ? Carbon::parse($menunggu->get($rute->id)->terlama)->translatedFormat('j M H.i')
+                    : null,
             ])->values(),
         ]);
+    }
+
+    /** Antrean satu rute, dari yang paling lama diajukan; nomor antrean berlanjut antarhalaman. */
+    public function rute(int $rute): Response
+    {
+        $rute = Rute::semua()->firstWhere('id', $rute) ?? abort(404);
+        $daftar = $this->menunggu()
+            ->where('rute_id', $rute->id)
+            ->withCount('penumpang')
+            ->orderBy('diajukan_pada')
+            ->orderBy('id')
+            ->paginate(50);
+
+        return Inertia::render('verifikator/rute', [
+            'rute' => ['nama' => $rute->nama, 'sisaKuota' => $rute->sisaKuota()],
+            'menunggu' => $daftar->total(),
+            'antrean' => collect($daftar->items())->map(fn (Pendaftaran $p, int $i) => [
+                'nomor' => $daftar->firstItem() + $i,
+                'kode' => $p->kode,
+                'nama' => $p->nama_pendaftar,
+                'jumlahPenumpang' => $p->penumpang_count,
+                'diajukan' => $p->diajukan_pada->translatedFormat('j M H.i'),
+            ]),
+            'halaman' => $this->halaman($daftar),
+        ]);
+    }
+
+    /** @return Builder<Pendaftaran> pendaftaran menunggu di program aktif */
+    private function menunggu(): Builder
+    {
+        return Pendaftaran::query()
+            ->where('program_id', Program::aktif()?->id)
+            ->where('status', StatusPendaftaran::Menunggu);
     }
 
     /** Nomor KK, NIK, dan WhatsApp tampil utuh: verifikator mencocokkannya dengan file KK. */
@@ -78,6 +110,7 @@ class VerifikasiController extends Controller
                 'menunggu' => $pendaftaran->status === StatusPendaftaran::Menunggu,
                 'usiaBisaDikoreksi' => $pendaftaran->aktif(),
                 'rute' => $pendaftaran->rute->nama,
+                'ruteId' => $pendaftaran->rute_id,
                 'sisaKuota' => max(0, $pendaftaran->rute->sisaKuotaTerkini($pendaftaran->program)),
                 'nomorKk' => $pendaftaran->nomor_kk,
                 'whatsapp' => $pendaftaran->nomor_whatsapp,
@@ -266,6 +299,6 @@ class VerifikasiController extends Controller
                 : "Status pendaftaran ini sudah berubah menjadi {$pendaftaran->status->label()}. Muat ulang halaman sebelum memutuskan."]);
         }
 
-        return redirect('/verifikator')->with('pesan', "Pendaftaran {$pendaftaran->kode} {$status->label()}.");
+        return redirect("/verifikator/rute/{$pendaftaran->rute_id}")->with('pesan', "Pendaftaran {$pendaftaran->kode} {$status->label()}.");
     }
 }

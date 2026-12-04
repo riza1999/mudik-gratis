@@ -81,6 +81,7 @@ Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->gro
 
 Route::middleware(['auth', 'auth.session', 'peran:verifikator'])->prefix('verifikator')->group(function () {
     Route::get('/', [VerifikasiController::class, 'index']);
+    Route::get('/rute/{rute}', [VerifikasiController::class, 'rute'])->whereNumber('rute');
     Route::get('/pendaftaran/{pendaftaran}', [VerifikasiController::class, 'show']);
     Route::post('/pendaftaran/{pendaftaran}/terima', [VerifikasiController::class, 'terima']);
     Route::post('/pendaftaran/{pendaftaran}/tolak', [VerifikasiController::class, 'tolak']);

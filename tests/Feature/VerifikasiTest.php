@@ -42,13 +42,53 @@ class VerifikasiTest extends TestCase
         $this->assertSame(1, $antrean['Sampit']['antrean'][0]['jumlahPenumpang']);
     }
 
+    public function test_beranda_verifikator_meringkas_antrean_per_rute(): void
+    {
+        $this->travelTo(now()->startOfMinute());
+        $this->daftar(['nomor_kk' => '6271010101090001']);
+        $terlama = now()->translatedFormat('j M H.i');
+        $this->travel(5)->minutes();
+        $this->daftar(['nomor_kk' => '6271010101090002']);
+
+        $this->actingAs($this->verifikator);
+        $ringkasan = $this->antreanVerifikator();
+
+        $this->assertSame([2, $terlama], [$ringkasan['Sampit']['menunggu'], $ringkasan['Sampit']['terlama']]);
+        $this->assertSame([0, null], [$ringkasan['Buntok']['menunggu'], $ringkasan['Buntok']['terlama']]);
+    }
+
+    public function test_antrean_rute_dibagi_per_50_dengan_nomor_berlanjut(): void
+    {
+        for ($i = 1; $i <= 51; $i++) {
+            $this->daftar(['nomor_kk' => sprintf('62710101010%05d', $i), 'nama_pendaftar' => "Pendaftar {$i}"]);
+            $this->travel(1)->minutes();
+        }
+
+        $this->actingAs($this->verifikator);
+        $pertama = $this->antreanRute($this->idRute('Sampit'));
+        $kedua = $this->antreanRute($this->idRute('Sampit'), 2);
+
+        $this->assertSame(51, $pertama['menunggu']);
+        $this->assertSame(range(1, 50), array_column($pertama['antrean'], 'nomor'));
+        $this->assertSame(['Pendaftar 51'], array_column($kedua['antrean'], 'nama'));
+        $this->assertSame([51], array_column($kedua['antrean'], 'nomor'));
+        $this->assertSame(2, $kedua['halaman']['terakhir']);
+    }
+
+    public function test_antrean_rute_yang_tidak_dilayani_tidak_ditemukan(): void
+    {
+        $this->actingAs($this->verifikator)->get('/verifikator/rute/999999')->assertNotFound();
+    }
+
     public function test_antrean_tidak_memuat_nomor_pribadi(): void
     {
         $this->daftar();
 
-        $respons = $this->actingAs($this->verifikator)->get('/verifikator')->assertOk();
+        $this->actingAs($this->verifikator);
 
-        $this->assertTanpaDataPribadi($respons, '6271010101090001', '6271014505900002', '6281234567890', '081234567890');
+        foreach (['/verifikator', '/verifikator/rute/'.$this->idRute('Sampit')] as $url) {
+            $this->assertTanpaDataPribadi($this->get($url)->assertOk(), '6271010101090001', '6271014505900002', '6281234567890', '081234567890');
+        }
     }
 
     public function test_detail_menampilkan_data_pendaftaran_di_samping_file_kk(): void
@@ -107,7 +147,7 @@ class VerifikasiTest extends TestCase
         $kode = $this->kodeDari($this->daftar());
 
         $this->actingAs($this->verifikator)->post("/verifikator/pendaftaran/{$kode}/terima")
-            ->assertRedirect('/verifikator')
+            ->assertRedirect('/verifikator/rute/'.$this->idRute('Sampit'))
             ->assertSessionHasNoErrors();
 
         $this->assertSame([], $this->antreanVerifikator()['Sampit']['antrean']);
@@ -123,7 +163,7 @@ class VerifikasiTest extends TestCase
         $this->actingAs($this->verifikator)->post("/verifikator/pendaftaran/{$kode}/tolak", [
             'alasan' => 'kk_tidak_terbaca',
             'catatan' => 'Foto KK terpotong di bagian bawah.',
-        ])->assertRedirect('/verifikator')->assertSessionHasNoErrors();
+        ])->assertRedirect('/verifikator/rute/'.$this->idRute('Sampit'))->assertSessionHasNoErrors();
         $this->post('/logout');
 
         $this->assertStatusPendaftaran($kode, 'Ditolak');
@@ -174,6 +214,7 @@ class VerifikasiTest extends TestCase
         $this->assertSame('Nama atau NIK penumpang tidak sesuai KK', $label['data_tidak_sesuai_kk']);
         $this->assertSame('Lainnya', $label['lainnya']);
         $this->assertTrue($halaman['pendaftaran']['menunggu']);
+        $this->assertSame($this->idRute('Sampit'), $halaman['pendaftaran']['ruteId']);
     }
 
     public function test_keputusan_atas_pendaftaran_yang_sudah_diputuskan_verifikator_lain_ditolak(): void
