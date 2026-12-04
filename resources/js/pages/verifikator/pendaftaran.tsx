@@ -2,10 +2,14 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { Check, CircleX, X } from 'lucide-react';
 import type { FormEvent } from 'react';
 
-import { Galat } from '@/components/isian';
+import { Galat, ISIAN, LABEL } from '@/components/isian';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
 import LayoutPetugas from '@/layouts/layout-petugas';
 
 type Penumpang = { id: number; nama: string; nik: string; usia: number; balita: boolean; usiaNik: number | null };
@@ -28,8 +32,6 @@ type Props = {
     fileKk: string;
 };
 
-const ISIAN = 'border-input bg-card min-h-11 rounded-md border px-3 text-lg';
-
 function KoreksiUsia({ kode, penumpang }: { kode: string; penumpang: Penumpang }) {
     // Formulir sendiri per penumpang, supaya galat muncul di isian yang dikirim.
     const { data, setData, post, processing, errors, recentlySuccessful } = useForm({ usia: String(penumpang.usia) });
@@ -43,10 +45,10 @@ function KoreksiUsia({ kode, penumpang }: { kode: string; penumpang: Penumpang }
     return (
         <form onSubmit={kirim} noValidate className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-                <label htmlFor={id} className="text-sm">
+                <Label htmlFor={id} className="text-sm font-normal">
                     Usia <span className="sr-only">{penumpang.nama}</span>
-                </label>
-                <input
+                </Label>
+                <Input
                     id={id}
                     type="number"
                     inputMode="numeric"
@@ -112,16 +114,16 @@ function Keputusan({ pendaftaran, pilihanAlasan }: Pick<Props, 'pendaftaran' | '
                     <h2 className="mb-3 text-lg font-bold">Tolak</h2>
                     <form onSubmit={kirimTolak} noValidate className="space-y-3">
                         <div className="space-y-1">
-                            <label htmlFor="alasan" className="block font-semibold">
+                            <Label htmlFor="alasan" className={LABEL}>
                                 Alasan penolakan
-                            </label>
-                            <select
+                            </Label>
+                            <NativeSelect
                                 id="alasan"
                                 value={tolak.data.alasan}
                                 onChange={(e) => tolak.setData('alasan', e.target.value)}
                                 aria-invalid={!!tolak.errors.alasan}
                                 aria-describedby={tolak.errors.alasan ? 'galat-alasan' : undefined}
-                                className={`${ISIAN} w-full`}
+                                className={ISIAN}
                             >
                                 <option value="">Pilih alasan</option>
                                 {pilihanAlasan.map((alasan) => (
@@ -129,14 +131,14 @@ function Keputusan({ pendaftaran, pilihanAlasan }: Pick<Props, 'pendaftaran' | '
                                         {alasan.label}
                                     </option>
                                 ))}
-                            </select>
+                            </NativeSelect>
                             <Galat id="galat-alasan" pesan={tolak.errors.alasan} />
                         </div>
                         <div className="space-y-1">
-                            <label htmlFor="catatan" className="block font-semibold">
+                            <Label htmlFor="catatan" className={LABEL}>
                                 Keterangan untuk pendaftar <span className="font-normal">(wajib kalau memilih Lainnya)</span>
-                            </label>
-                            <textarea
+                            </Label>
+                            <Textarea
                                 id="catatan"
                                 rows={3}
                                 maxLength={500}
@@ -144,7 +146,7 @@ function Keputusan({ pendaftaran, pilihanAlasan }: Pick<Props, 'pendaftaran' | '
                                 onChange={(e) => tolak.setData('catatan', e.target.value)}
                                 aria-invalid={!!tolak.errors.catatan}
                                 aria-describedby={tolak.errors.catatan ? 'galat-catatan' : undefined}
-                                className={`${ISIAN} w-full py-2`}
+                                className={ISIAN}
                             />
                             <Galat id="galat-catatan" pesan={tolak.errors.catatan} />
                         </div>

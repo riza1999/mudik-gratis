@@ -2,11 +2,13 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Check, CheckCheck, CircleX, Download, Search, X } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 
+import { ISIAN } from '@/components/isian';
 import { PemindaiQr } from '@/components/pemindai-qr';
 import { RingkasanKehadiran, type Ringkasan } from '@/components/ringkasan-kehadiran';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import LayoutPetugas from '@/layouts/layout-petugas';
 import { cn } from '@/lib/utils';
 
@@ -21,11 +23,11 @@ type Props = {
 };
 
 const PILIHAN = [
-    { nilai: 'hadir', label: 'Hadir', Ikon: Check, terpilih: 'border-berhasil-foreground bg-berhasil-foreground text-white' },
-    { nilai: 'tidak_hadir', label: 'Tidak hadir', Ikon: X, terpilih: 'border-bahaya-foreground bg-bahaya-foreground text-white' },
+    { nilai: 'hadir', label: 'Hadir', Ikon: Check, terpilih: 'border-berhasil-foreground bg-berhasil-foreground hover:bg-berhasil-foreground text-white hover:text-white' },
+    { nilai: 'tidak_hadir', label: 'Tidak hadir', Ikon: X, terpilih: 'border-bahaya-foreground bg-bahaya-foreground hover:bg-bahaya-foreground text-white hover:text-white' },
 ] as const;
 
-const ISIAN = 'border-input bg-card min-h-12 min-w-0 flex-1 rounded-md border px-3 text-lg';
+const ISIAN_BIS = `${ISIAN} min-h-12 flex-1`;
 
 export default function CheckinBis({ bis, cari, ringkasan, manifest, daftar }: Props) {
     const { errors } = usePage().props;
@@ -87,7 +89,7 @@ export default function CheckinBis({ bis, cari, ringkasan, manifest, daftar }: P
 
                 <PemindaiQr onHasil={buka} />
                 <form onSubmit={kirimKode} className="flex gap-2">
-                    <input
+                    <Input
                         value={kode}
                         onChange={(e) => setKode(e.target.value)}
                         placeholder="Kode pendaftaran"
@@ -95,7 +97,7 @@ export default function CheckinBis({ bis, cari, ringkasan, manifest, daftar }: P
                         autoComplete="off"
                         autoCapitalize="characters"
                         spellCheck={false}
-                        className={ISIAN}
+                        className={ISIAN_BIS}
                     />
                     <Button type="submit" disabled={sibuk} className="min-h-12">
                         Buka
@@ -109,12 +111,12 @@ export default function CheckinBis({ bis, cari, ringkasan, manifest, daftar }: P
                 )}
 
                 <form onSubmit={kirimCari} role="search" className="flex flex-wrap gap-2">
-                    <input
+                    <Input
                         value={kataCari}
                         onChange={(e) => setKataCari(e.target.value)}
                         placeholder="Nama atau kode pendaftaran"
                         aria-label="Cari di bis ini"
-                        className={ISIAN}
+                        className={ISIAN_BIS}
                     />
                     <Button type="submit" variant="outline" disabled={sibuk} className="min-h-12">
                         <Search aria-hidden />
@@ -154,21 +156,22 @@ export default function CheckinBis({ bis, cari, ringkasan, manifest, daftar }: P
                                         </p>
                                         <div role="group" aria-label={`Kehadiran ${penumpang.nama}`} className="grid grid-cols-2 gap-2">
                                             {PILIHAN.map(({ nilai, label, Ikon, terpilih }) => (
-                                                <button
+                                                <Button
                                                     key={nilai}
                                                     type="button"
+                                                    variant="outline"
                                                     aria-pressed={penumpang.kehadiran === nilai}
                                                     disabled={sibuk}
                                                     onClick={() => router.put(`/checkin/penumpang/${penumpang.id}`, { kehadiran: nilai, cari }, opsiTandai)}
                                                     className={cn(
-                                                        'border-input bg-card flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md border-2 font-semibold disabled:cursor-wait disabled:opacity-60',
+                                                        'border-input bg-card h-auto min-h-14 cursor-pointer border-2 text-base font-semibold disabled:opacity-60',
                                                         penumpang.kehadiran === nilai && terpilih,
                                                     )}
                                                 >
                                                     {/* Ikon hanya pada yang terpilih, supaya status tidak hanya dibedakan warna. */}
                                                     {penumpang.kehadiran === nilai && <Ikon aria-hidden className="size-5" />}
                                                     {label}
-                                                </button>
+                                                </Button>
                                             ))}
                                         </div>
                                     </li>

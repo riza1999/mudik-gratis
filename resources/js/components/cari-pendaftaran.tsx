@@ -2,7 +2,9 @@ import { router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
+import { ISIAN } from '@/components/isian';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 export function CariPendaftaran({ awal = '' }: { awal?: string }) {
     const [cari, setCari] = useState(awal);
@@ -15,13 +17,13 @@ export function CariPendaftaran({ awal = '' }: { awal?: string }) {
 
     return (
         <form onSubmit={kirim} role="search" className="flex max-w-xl gap-2">
-            <input
+            <Input
                 value={cari}
                 onChange={(e) => setCari(e.target.value)}
                 required
                 placeholder="Kode, nomor KK, atau nama"
                 aria-label="Cari pendaftaran"
-                className="border-input bg-card min-h-11 min-w-0 flex-1 rounded-md border px-3 text-lg"
+                className={`${ISIAN} flex-1`}
             />
             <Button type="submit" variant="outline" disabled={sibuk}>
                 <Search aria-hidden />
