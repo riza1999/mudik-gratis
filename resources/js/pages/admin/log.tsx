@@ -7,6 +7,7 @@ import { BADAN, BARIS, JUDUL_BARIS, KEPALA, SEL, TABEL } from '@/components/tabe
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LayoutAdmin from '@/layouts/layout-admin';
 
 type NamaSaringan = 'pengguna' | 'aksi' | 'dari' | 'sampai';
@@ -91,38 +92,38 @@ export default function Log({ catatan, halaman, ...saring }: Props) {
                     <p>Tidak ada catatan.</p>
                 ) : (
                     <div className="lg:bg-card lg:overflow-x-auto lg:rounded-xl lg:border">
-                        <table role="table" className={TABEL}>
-                            <thead role="rowgroup" className={KEPALA}>
-                                <tr role="row">
+                        <Table role="table" className={TABEL}>
+                            <TableHeader role="rowgroup" className={KEPALA}>
+                                <TableRow role="row">
                                     {['Waktu', 'Pengguna', 'Aksi', 'Objek', 'Ringkasan'].map((judul) => (
-                                        <th key={judul} role="columnheader" scope="col" className="px-3 py-2">
+                                        <TableHead key={judul} role="columnheader" scope="col" className="h-auto px-3 py-2">
                                             {judul}
-                                        </th>
+                                        </TableHead>
                                     ))}
-                                </tr>
-                            </thead>
-                            <tbody role="rowgroup" className={BADAN}>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody role="rowgroup" className={BADAN}>
                                 {catatan.map((c) => (
-                                    <tr key={c.id} role="row" className={BARIS}>
-                                        <th role="rowheader" scope="row" className={`${JUDUL_BARIS} lg:font-normal lg:whitespace-nowrap`}>
+                                    <TableRow key={c.id} role="row" className={BARIS}>
+                                        <TableHead role="rowheader" scope="row" className={`${JUDUL_BARIS} lg:font-normal lg:whitespace-nowrap`}>
                                             {c.waktu}
-                                        </th>
-                                        <td role="cell" data-label="Pengguna" className={SEL}>
+                                        </TableHead>
+                                        <TableCell role="cell" data-label="Pengguna" className={SEL}>
                                             {c.pengguna ?? '—'}
-                                        </td>
-                                        <td role="cell" data-label="Aksi" className={SEL}>
+                                        </TableCell>
+                                        <TableCell role="cell" data-label="Aksi" className={SEL}>
                                             {c.aksi}
-                                        </td>
-                                        <td role="cell" data-label="Objek" className={`${SEL} wrap-anywhere max-lg:before:shrink-0`}>
+                                        </TableCell>
+                                        <TableCell role="cell" data-label="Objek" className={`${SEL} wrap-anywhere max-lg:before:shrink-0`}>
                                             {c.objek}
-                                        </td>
-                                        <td role="cell" data-label="Ringkasan" className={`${SEL} wrap-anywhere max-lg:before:shrink-0`}>
+                                        </TableCell>
+                                        <TableCell role="cell" data-label="Ringkasan" className={`${SEL} wrap-anywhere max-lg:before:shrink-0`}>
                                             {c.ringkasan ?? '—'}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </div>
                 )}
 

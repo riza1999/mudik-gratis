@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 import NavigasiHalaman, { type Halaman } from '@/components/navigasi-halaman';
 import { BADAN, BARIS, JUDUL_BARIS, KEPALA, SEL, TABEL, TAUTAN_SEL } from '@/components/tabel-kartu';
 import TabelRute, { type RingkasanRute } from '@/components/tabel-rute';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LayoutAdmin from '@/layouts/layout-admin';
 
 type Props = {
@@ -51,43 +52,43 @@ export default function Arsip({ program, daftarStatus, daftarRute, daftar, halam
                     <p>Tidak ada pendaftaran.</p>
                 ) : (
                     <div className="lg:bg-card lg:overflow-x-auto lg:rounded-xl lg:border">
-                        <table role="table" className={TABEL}>
-                            <thead role="rowgroup" className={KEPALA}>
-                                <tr role="row">
+                        <Table role="table" className={TABEL}>
+                            <TableHeader role="rowgroup" className={KEPALA}>
+                                <TableRow role="row">
                                     {['Kode', 'Pendaftar', 'Rute', 'Penumpang', 'Status', 'Bis'].map((judul) => (
-                                        <th key={judul} role="columnheader" scope="col" className="px-3 py-2">
+                                        <TableHead key={judul} role="columnheader" scope="col" className="h-auto px-3 py-2">
                                             {judul}
-                                        </th>
+                                        </TableHead>
                                     ))}
-                                </tr>
-                            </thead>
-                            <tbody role="rowgroup" className={BADAN}>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody role="rowgroup" className={BADAN}>
                                 {daftar.map((p) => (
-                                    <tr key={p.kode} role="row" className={BARIS}>
-                                        <th role="rowheader" scope="row" className={JUDUL_BARIS}>
+                                    <TableRow key={p.kode} role="row" className={BARIS}>
+                                        <TableHead role="rowheader" scope="row" className={JUDUL_BARIS}>
                                             <Link href={`/admin/pendaftaran/${p.kode}`} className={`${TAUTAN_SEL} font-mono`}>
                                                 {p.kode}
                                             </Link>
-                                        </th>
-                                        <td role="cell" data-label="Pendaftar" className={SEL}>
+                                        </TableHead>
+                                        <TableCell role="cell" data-label="Pendaftar" className={SEL}>
                                             {p.nama}
-                                        </td>
-                                        <td role="cell" data-label="Rute" className={SEL}>
+                                        </TableCell>
+                                        <TableCell role="cell" data-label="Rute" className={SEL}>
                                             {p.rute}
-                                        </td>
-                                        <td role="cell" data-label="Penumpang" className={SEL}>
+                                        </TableCell>
+                                        <TableCell role="cell" data-label="Penumpang" className={SEL}>
                                             {p.jumlahPenumpang}
-                                        </td>
-                                        <td role="cell" data-label="Status" className={SEL}>
+                                        </TableCell>
+                                        <TableCell role="cell" data-label="Status" className={SEL}>
                                             {p.status}
-                                        </td>
-                                        <td role="cell" data-label="Bis" className={SEL}>
+                                        </TableCell>
+                                        <TableCell role="cell" data-label="Bis" className={SEL}>
                                             {p.bis ?? '—'}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </div>
                 )}
 
