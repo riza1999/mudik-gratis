@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
 /** Penyesuaian komponen shadcn: sasaran sentuh minimal 44px dan huruf besar. */
-export const ISIAN = 'bg-card h-auto min-h-11 text-lg md:text-lg';
+export const ISIAN = 'bg-card h-auto min-h-11 py-1 text-lg md:text-lg';
 export const LABEL = 'block text-base leading-normal font-semibold';
 
 export function Galat({ id, pesan }: { id?: string; pesan?: string }) {
