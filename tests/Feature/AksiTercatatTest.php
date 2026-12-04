@@ -70,14 +70,14 @@ class AksiTercatatTest extends TestCase
 
     public function test_perubahan_bis_tercatat(): void
     {
-        $this->actingAs($this->admin)->post('/admin/bis', ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-02', 'kapasitas' => 5]);
+        $this->actingAs($this->admin)->post($this->urlProgram('/bis'), ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-02', 'kapasitas' => 5]);
         $this->put('/admin/bis/'.Bis::where('nomor', 'S-01')->value('id'), ['nomor' => 'S-01', 'kapasitas' => 35]);
         $this->delete('/admin/bis/'.Bis::where('nomor', 'S-02')->value('id'));
 
         $this->lihatDiLog([
-            'Hapus bis', 'Bis S-02 (Sampit)', 'kapasitas 5',
-            'Ubah bis', 'Bis S-01 (Sampit)', 'kapasitas: 40 → 35',
-            'Tambah bis', 'Bis S-02 (Sampit)', 'kapasitas 5',
+            'Hapus bis', 'Bis S-02 (Sampit, Mudik Gratis Lebaran 2027)', 'kapasitas 5',
+            'Ubah bis', 'Bis S-01 (Sampit, Mudik Gratis Lebaran 2027)', 'kapasitas: 40 → 35',
+            'Tambah bis', 'Bis S-02 (Sampit, Mudik Gratis Lebaran 2027)', 'kapasitas 5',
         ]);
     }
 

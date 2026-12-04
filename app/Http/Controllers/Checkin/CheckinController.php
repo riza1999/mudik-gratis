@@ -34,7 +34,7 @@ class CheckinController extends Controller
                 ->filter(fn (Rute $rute) => Pembagian::untuk($program, $rute->id)?->diumumkan())
                 ->map(fn (Rute $rute) => [
                     'nama' => $rute->nama,
-                    'bis' => $rute->bisBerurutan()->map(fn (Bis $bis) => [
+                    'bis' => $rute->bisBerurutan($program)->map(fn (Bis $bis) => [
                         'id' => $bis->id,
                         'nomor' => $bis->nomor,
                         'ringkasan' => $this->ringkasan($bis->perKeluarga($program)),
@@ -198,11 +198,11 @@ class CheckinController extends Controller
         ];
     }
 
-    /** Check-in hanya untuk rute yang pembagiannya sudah diumumkan. */
+    /** Check-in hanya untuk bis program aktif, di rute yang pembagiannya sudah diumumkan. */
     private function pastikanDiumumkan(Bis $bis): Program
     {
         $program = Program::aktif();
-        abort_unless($program && Pembagian::untuk($program, $bis->rute_id)?->diumumkan(), 404);
+        abort_unless($program?->id === $bis->program_id && Pembagian::untuk($program, $bis->rute_id)?->diumumkan(), 404);
 
         return $program;
     }

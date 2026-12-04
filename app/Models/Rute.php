@@ -25,26 +25,26 @@ class Rute extends Model
     public $timestamps = false;
 
     /**
-     * Semua rute berurutan, beserta kuota, kursi terpakai, dan orang menunggu di program aktif, atau di program arsip
-     * (kuotanya diambil dari salinan saat diarsipkan).
+     * Semua rute berurutan, beserta kuota, kursi terpakai, dan orang menunggu di satu program (bawaan: program aktif).
+     * Kuota program diarsipkan diambil dari salinan saat diarsipkan.
      *
      * @return Collection<int, Rute>
      */
-    public static function semua(?Program $arsip = null): Collection
+    public static function semua(?Program $program = null): Collection
     {
-        $program = $arsip ?? Program::aktif();
+        $program ??= Program::aktif();
 
         $daftar = self::query()
             ->orderBy('urutan')
-            ->withSum('bis', 'kapasitas')
+            ->withSum(['bis' => fn (Builder $q) => $q->where('program_id', $program?->id)], 'kapasitas')
             ->withCount([
                 'penumpang as kursi_terpakai' => fn (Builder $q) => self::saringBerkursi($q, $program, StatusPendaftaran::Diterima),
                 'penumpang as orang_menunggu' => fn (Builder $q) => self::saringBerkursi($q, $program, StatusPendaftaran::Menunggu),
             ])
             ->get();
 
-        if ($arsip) {
-            $daftar->each(fn (self $rute) => $rute->bis_sum_kapasitas = $arsip->kuota_arsip[$rute->id] ?? 0);
+        if ($program?->diarsipkan()) {
+            $daftar->each(fn (self $rute) => $rute->bis_sum_kapasitas = $program->kuota_arsip[$rute->id] ?? 0);
         }
 
         return $daftar;
@@ -81,13 +81,13 @@ class Rute extends Model
      */
     public function sisaKuotaTerkini(?Program $program): int
     {
-        return $this->kuotaTerkini() - $this->kursiTerpakaiTerkini($program);
+        return $this->kuotaTerkini($program) - $this->kursiTerpakaiTerkini($program);
     }
 
     /** Kuota dihitung langsung dari database (lihat sisaKuotaTerkini). */
-    public function kuotaTerkini(): int
+    public function kuotaTerkini(?Program $program): int
     {
-        return (int) $this->bis()->sum('kapasitas');
+        return (int) $this->bis()->where('program_id', $program?->id)->sum('kapasitas');
     }
 
     /** Kursi terpakai dihitung langsung dari database (lihat sisaKuotaTerkini). */
@@ -114,7 +114,7 @@ class Rute extends Model
             ->where('pendaftaran.status', $status);
     }
 
-    /** Kuota = jumlah kapasitas semua bis di rute ini. Rute harus dimuat lewat semua(). */
+    /** Kuota = jumlah kapasitas semua bis program di rute ini. Rute harus dimuat lewat semua(). */
     public function kuota(): int
     {
         return (int) $this->bis_sum_kapasitas;
@@ -146,13 +146,13 @@ class Rute extends Model
     }
 
     /**
-     * Bis rute ini dalam urutan nomor alami (S-2 sebelum S-10); urutan pengisian pembagian.
+     * Bis rute ini di satu program, dalam urutan nomor alami (S-2 sebelum S-10); urutan pengisian pembagian.
      *
      * @return Collection<int, Bis>
      */
-    public function bisBerurutan(): Collection
+    public function bisBerurutan(?Program $program): Collection
     {
-        return $this->bis()->get()->sortBy('nomor', SORT_NATURAL)->values();
+        return $this->bis()->where('program_id', $program?->id)->get()->sortBy('nomor', SORT_NATURAL)->values();
     }
 
     /** @return HasMany<Bis, $this> */

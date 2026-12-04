@@ -27,7 +27,7 @@ class ManifestController extends Controller
 
         return Inertia::render('admin/manifest', [
             'rute' => ['id' => $rute->id, 'nama' => $rute->nama],
-            'daftarBis' => Manifest::untuk($program, $rute->bisBerurutan())->map(fn (array $m) => [
+            'daftarBis' => Manifest::untuk($program, $rute->bisBerurutan($program))->map(fn (array $m) => [
                 'id' => $m['bis']->id,
                 'nomor' => $m['bis']->nomor,
                 'penumpang' => $m['penumpang'], // NIK sudah disamarkan di Manifest
@@ -39,12 +39,13 @@ class ManifestController extends Controller
     {
         $program = $this->pastikanDiumumkan($rute);
 
-        return $this->unduh($program, $rute, $rute->bisBerurutan(), $format, "Pembagian {$rute->nama}", $rute->nama);
+        return $this->unduh($program, $rute, $rute->bisBerurutan($program), $format, "Pembagian {$rute->nama}", $rute->nama);
     }
 
     public function unduhBis(Bis $bis, string $format = 'pdf'): Response
     {
         $program = $this->pastikanDiumumkan($bis->rute);
+        abort_unless($bis->program_id === $program->id, 404);
 
         return $this->unduh($program, $bis->rute, [$bis], $format, $bis->namaDiLog(), "bis {$bis->nomor} {$bis->rute->nama}");
     }

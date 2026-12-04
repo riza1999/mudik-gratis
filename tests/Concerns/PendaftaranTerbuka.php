@@ -28,7 +28,7 @@ trait PendaftaranTerbuka
             'tutup_pada' => '2027-02-28T16:00',
             'tanggal_berangkat' => '2027-03-07',
         ]);
-        $this->post('/admin/bis', ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-01', 'kapasitas' => 40])
+        $this->post($this->urlProgram('/bis'), ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-01', 'kapasitas' => 40])
             ->assertSessionHasNoErrors();
         $this->post('/logout');
 

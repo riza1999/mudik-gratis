@@ -49,7 +49,7 @@ class PembagianController extends Controller
         $program = Program::aktif();
         $diterima = $this->diterima($program, $rute)->get();
         $pembagian = Pembagian::untuk($program, $rute->id);
-        $daftarBis = $rute->bisBerurutan();
+        $daftarBis = $rute->bisBerurutan($program);
 
         return Inertia::render('admin/pembagian', [
             'rute' => ['id' => $rute->id, 'nama' => $rute->nama],
@@ -111,7 +111,7 @@ class PembagianController extends Controller
 
             $diterima = $this->diterima($program, $rute)->get();
             $hasil = PembagianBis::bagi(
-                $rute->bisBerurutan()->map(fn ($bis) => ['id' => $bis->id, 'kapasitas' => $bis->kapasitas])->all(),
+                $rute->bisBerurutan($program)->map(fn ($bis) => ['id' => $bis->id, 'kapasitas' => $bis->kapasitas])->all(),
                 // Waktu daftar = waktu pertama mendaftar; kirim ulang tidak menggesernya.
                 $diterima->map(fn (Pendaftaran $p) => ['id' => $p->id, 'kursi' => $p->kursiTerpakai(), 'waktu_daftar' => $p->created_at])->all(),
             );
@@ -153,7 +153,7 @@ class PembagianController extends Controller
             if ($pendaftaran->status !== StatusPendaftaran::Diterima) {
                 $this->tolak('Hanya pendaftaran diterima yang bisa ditempatkan ke bis.');
             }
-            $bis = Bis::query()->where('rute_id', $rute->id)->find($idBis)
+            $bis = Bis::query()->where('program_id', $program->id)->where('rute_id', $rute->id)->find($idBis)
                 ?? $this->tolak("Bis tujuan harus di rute {$rute->nama}.");
             if ($pendaftaran->bis_id === $bis->id) {
                 return;
@@ -185,7 +185,7 @@ class PembagianController extends Controller
 
             if ($pesan = $this->pesanBlokirUmumkan(
                 // Dibaca ulang setelah dikunci: pembukaan kembali tidak bisa menyalip.
-                Program::findOrFail($program->id), $rute, $rute->bisBerurutan(), $this->diterima($program, $rute)->get(),
+                Program::findOrFail($program->id), $rute, $rute->bisBerurutan($program), $this->diterima($program, $rute)->get(),
             )) {
                 $this->tolak($pesan);
             }

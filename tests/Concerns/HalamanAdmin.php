@@ -39,11 +39,11 @@ trait HalamanAdmin
     }
 
     /** @return array<string, array<string, int>> nama rute => (nomor bis => kapasitas) */
-    protected function bisAdmin(): array
+    protected function bisAdmin(?string $url = null): array
     {
         return array_map(
             fn (array $rute) => array_column($rute['bis'], 'kapasitas', 'nomor'),
-            array_column($this->halamanAdmin('/admin/bis', 'admin/bis')['daftarRute'], null, 'nama'),
+            array_column($this->programAdmin($url)['daftarRute'], null, 'nama'),
         );
     }
 

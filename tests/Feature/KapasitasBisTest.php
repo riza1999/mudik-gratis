@@ -19,7 +19,7 @@ class KapasitasBisTest extends TestCase
 
         $this->siapkanPendaftaranTerbuka();
         $this->actingAs($this->admin)
-            ->post('/admin/bis', ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-02', 'kapasitas' => 5])
+            ->post($this->urlProgram('/bis'), ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-02', 'kapasitas' => 5])
             ->assertSessionHasNoErrors();
         $this->post('/logout');
 

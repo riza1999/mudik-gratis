@@ -146,12 +146,10 @@ class ArsipProgramTest extends TestCase
             ->put("/checkin/penumpang/{$idPenumpang}", ['kehadiran' => 'hadir'])->assertNotFound();
     }
 
-    public function test_nomor_bis_dan_kuota_arsip_tidak_berubah_saat_bis_diubah_kemudian(): void
+    public function test_arsip_dan_halaman_status_tetap_menampilkan_kuota_dan_nomor_bis(): void
     {
         $kode = $this->keluargaDiumumkan();
         $url = $this->arsipkan();
-
-        $this->delete('/admin/bis/'.$this->idBis('S-01'))->assertSessionHasNoErrors();
 
         $this->assertSame([1, 0, 1, 0, 2, 9, 7], $this->ringkasanArsip($url, 'Sampit'));
         $this->assertSame('S-01', $this->halamanAdmin($url, 'admin/arsip')['daftar'][0]['bis']);

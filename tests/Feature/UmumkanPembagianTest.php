@@ -81,7 +81,7 @@ class UmumkanPembagianTest extends TestCase
 
     public function test_bis_tujuan_harus_di_rute_yang_sama(): void
     {
-        $this->actingAs($this->admin)->post('/admin/bis', ['rute_id' => $this->idRute('Buntok'), 'nomor' => 'B-01', 'kapasitas' => 10]);
+        $this->actingAs($this->admin)->post($this->urlProgram('/bis'), ['rute_id' => $this->idRute('Buntok'), 'nomor' => 'B-01', 'kapasitas' => 10]);
         $this->post('/logout');
         $a = $this->daftarKeluarga('Keluarga A', 2);
         $this->terima($a);
@@ -181,7 +181,7 @@ class UmumkanPembagianTest extends TestCase
 
     public function test_umumkan_mengunci_pembagian_rute_itu_saja(): void
     {
-        $this->actingAs($this->admin)->post('/admin/bis', ['rute_id' => $this->idRute('Buntok'), 'nomor' => 'B-01', 'kapasitas' => 10]);
+        $this->actingAs($this->admin)->post($this->urlProgram('/bis'), ['rute_id' => $this->idRute('Buntok'), 'nomor' => 'B-01', 'kapasitas' => 10]);
         $this->post('/logout');
         $a = $this->daftarKeluarga('Keluarga A', 2);
         $this->terima($a);
@@ -222,7 +222,7 @@ class UmumkanPembagianTest extends TestCase
 
     public function test_bis_di_rute_yang_sudah_diumumkan_tidak_bisa_dihapus(): void
     {
-        $this->actingAs($this->admin)->post('/admin/bis', ['rute_id' => $this->idRute('Buntok'), 'nomor' => 'B-01', 'kapasitas' => 10]);
+        $this->actingAs($this->admin)->post($this->urlProgram('/bis'), ['rute_id' => $this->idRute('Buntok'), 'nomor' => 'B-01', 'kapasitas' => 10]);
         $this->post('/logout');
         $this->terima($this->daftarKeluarga('Keluarga A', 2));
         $this->actingAs($this->admin)->post($this->urlRute());   // A → S-01, S-02 kosong

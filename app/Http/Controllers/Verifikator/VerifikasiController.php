@@ -221,7 +221,7 @@ class VerifikasiController extends Controller
         }
 
         // Tanpa bis, pendaftaran berisi balita saja pun tidak bisa ditempatkan.
-        if ($rute->kuotaTerkini() === 0) {
+        if ($rute->kuotaTerkini($terkini->program) === 0) {
             throw ValidationException::withMessages(['pendaftaran' => "Tidak bisa diterima: rute {$rute->nama} belum punya bis."]);
         }
 

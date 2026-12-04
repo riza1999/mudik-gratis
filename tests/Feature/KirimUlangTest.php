@@ -30,7 +30,7 @@ class KirimUlangTest extends TestCase
 
         $this->siapkanPendaftaranTerbuka();
         $this->actingAs($this->admin)
-            ->post('/admin/bis', ['rute_id' => $this->idRute('Buntok'), 'nomor' => 'B-01', 'kapasitas' => 30]);
+            ->post($this->urlProgram('/bis'), ['rute_id' => $this->idRute('Buntok'), 'nomor' => 'B-01', 'kapasitas' => 30]);
         $this->post('/logout');
         $this->verifikator = User::factory()->peran(Peran::Verifikator)->create();
     }

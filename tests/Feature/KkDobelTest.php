@@ -32,7 +32,7 @@ class KkDobelTest extends TestCase
     public function test_nomor_kk_dobel_ditolak_walau_memilih_rute_lain(): void
     {
         $this->actingAs($this->admin)
-            ->post('/admin/bis', ['rute_id' => $this->idRute('Buntok'), 'nomor' => 'B-01', 'kapasitas' => 30]);
+            ->post($this->urlProgram('/bis'), ['rute_id' => $this->idRute('Buntok'), 'nomor' => 'B-01', 'kapasitas' => 30]);
         $this->post('/logout');
 
         $this->daftar(['nomor_kk' => '6271010101090001'])->assertSessionHasNoErrors();

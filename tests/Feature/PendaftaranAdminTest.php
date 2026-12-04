@@ -91,7 +91,7 @@ class PendaftaranAdminTest extends TestCase
     public function test_daftar_pendaftaran_bisa_disaring_dari_dasbor_menurut_rute_dan_status(): void
     {
         $this->actingAs($this->admin)
-            ->post('/admin/bis', ['rute_id' => $this->idRute('Buntok'), 'nomor' => 'B-01', 'kapasitas' => 30]);
+            ->post($this->urlProgram('/bis'), ['rute_id' => $this->idRute('Buntok'), 'nomor' => 'B-01', 'kapasitas' => 30]);
         $this->post('/logout');
         $kodeA = $this->kodeDari($this->daftar(['nomor_kk' => '6271010101090001', 'nama_pendaftar' => 'Pendaftar Sampit']));
         $this->daftar(['nomor_kk' => '6271010101090002', 'nama_pendaftar' => 'Pendaftar Buntok', 'rute_id' => $this->idRute('Buntok')]);

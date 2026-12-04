@@ -38,11 +38,11 @@ class BisTest extends TestCase
 
     private function tambahBis(string $rute, string $nomor, int $kapasitas): void
     {
-        $this->actingAs($this->admin)->post('/admin/bis', [
+        $this->actingAs($this->admin)->post($this->urlProgram('/bis'), [
             'rute_id' => $this->idRute($rute),
             'nomor' => $nomor,
             'kapasitas' => $kapasitas,
-        ])->assertRedirect('/admin/bis')->assertSessionHasNoErrors();
+        ])->assertRedirect($this->urlProgram())->assertSessionHasNoErrors();
     }
 
     private function idBis(string $nomor): int
@@ -89,7 +89,7 @@ class BisTest extends TestCase
         $this->tambahBis('Sampit', 'S-01', 40);
 
         $this->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 45])
-            ->assertRedirect('/admin/bis')->assertSessionHasNoErrors();
+            ->assertRedirect($this->urlProgram())->assertSessionHasNoErrors();
 
         $this->assertKuota('Sampit', 45);
     }
@@ -99,9 +99,9 @@ class BisTest extends TestCase
         $this->tambahBis('Sampit', 'S-01', 40);
         $this->tambahBis('Sampit', 'S-02', 30);
 
-        $this->delete('/admin/bis/'.$this->idBis('S-02'))->assertRedirect('/admin/bis');
+        $this->delete('/admin/bis/'.$this->idBis('S-02'))->assertRedirect($this->urlProgram());
 
-        $this->get('/admin/bis')->assertInertia(fn (AssertableInertia $halaman) => $halaman->where('pesan', 'Bis S-02 dihapus.'));
+        $this->get($this->urlProgram())->assertInertia(fn (AssertableInertia $halaman) => $halaman->where('pesan', 'Bis S-02 dihapus.'));
         $this->assertSame(['S-01' => 40], $this->bisAdmin()['Sampit']);
         $this->assertKuota('Sampit', 40);
     }
@@ -110,7 +110,7 @@ class BisTest extends TestCase
     {
         $this->tambahBis('Sampit', 'S-01', 40);
 
-        $this->post('/admin/bis', ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-01', 'kapasitas' => 30])
+        $this->post($this->urlProgram('/bis'), ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-01', 'kapasitas' => 30])
             ->assertSessionHasErrors('nomor');
 
         $this->tambahBis('Buntok', 'S-01', 30);
@@ -120,7 +120,7 @@ class BisTest extends TestCase
     {
         foreach ([0, -5, 'empat puluh'] as $kapasitas) {
             $this->actingAs($this->admin)
-                ->post('/admin/bis', ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-09', 'kapasitas' => $kapasitas])
+                ->post($this->urlProgram('/bis'), ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-09', 'kapasitas' => $kapasitas])
                 ->assertSessionHasErrors('kapasitas');
         }
     }

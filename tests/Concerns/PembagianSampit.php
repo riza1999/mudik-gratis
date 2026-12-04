@@ -23,7 +23,7 @@ trait PembagianSampit
         $this->siapkanPendaftaranTerbuka();
         $this->actingAs($this->admin)
             ->put('/admin/bis/'.Bis::where('nomor', 'S-01')->value('id'), ['nomor' => 'S-01', 'kapasitas' => 5]);
-        $this->post('/admin/bis', ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-02', 'kapasitas' => 4]);
+        $this->post($this->urlProgram('/bis'), ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-02', 'kapasitas' => 4]);
         $this->post('/logout');
         $this->verifikator = User::factory()->peran(Peran::Verifikator)->create();
     }

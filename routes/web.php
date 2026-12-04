@@ -51,8 +51,7 @@ Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->gro
     Route::post('/program/{program}/tutup', [ProgramController::class, 'tutup']);
     Route::post('/program/{program}/buka-kembali', [ProgramController::class, 'bukaKembali']);
     Route::post('/program/{program}/arsip', [ProgramController::class, 'arsipkan']);
-    Route::get('/bis', [BisController::class, 'index']);
-    Route::post('/bis', [BisController::class, 'store']);
+    Route::post('/program/{program}/bis', [BisController::class, 'store']);
     Route::put('/bis/{bis}', [BisController::class, 'update']);
     Route::delete('/bis/{bis}', [BisController::class, 'destroy']);
     Route::get('/log', [LogAuditController::class, 'index']);

@@ -46,6 +46,14 @@ class ProgramController extends Controller
         $jadwal = $program->statusJadwal();
 
         return Inertia::render('admin/program', [
+            'daftarRute' => Rute::semua($program)->map(fn (Rute $rute) => [
+                'id' => $rute->id,
+                'nama' => $rute->nama,
+                'kuota' => $rute->kuota(),
+                'bis' => $rute->bisBerurutan($program)
+                    ->map(fn (Bis $bis) => ['id' => $bis->id, 'nomor' => $bis->nomor, 'kapasitas' => $bis->kapasitas]),
+            ])->values(),
+            'kapasitasMaks' => Bis::KAPASITAS_MAKS,
             'program' => [
                 'id' => $program->id,
                 // Isian formulir, dalam format input datetime-local dan date.
@@ -136,7 +144,7 @@ class ProgramController extends Controller
             // Dibaca ulang setelah kunci: tutup manual bisa berubah sejak model dimuat.
             $program->refresh();
             $kursiSemula = $daftarRute->mapWithKeys(fn (Rute $rute) => [$rute->id => $rute->kursiTerpakaiTerkini($program)]);
-            $daftarBis = Bis::query()->with('rute')->get()->filter(fn (Bis $bis) => $bis->sudahDiumumkanKePendaftar($program));
+            $daftarBis = Bis::query()->with('rute')->where('program_id', $program->id)->get()->filter(fn (Bis $bis) => $bis->sudahDiumumkanKePendaftar($program));
             $terisiSemula = $daftarBis->mapWithKeys(fn (Bis $bis) => [$bis->id => $bis->kursiTerisi($program)]);
 
             $program->update($data);
@@ -226,7 +234,7 @@ class ProgramController extends Controller
         $kelebihan = [];
         foreach ($daftarRute as $rute) {
             $terpakai = $rute->kursiTerpakaiTerkini($program);
-            $lebih = $terpakai - $rute->kuotaTerkini();
+            $lebih = $terpakai - $rute->kuotaTerkini($program);
             if ($lebih > 0 && $terpakai > $kursiSemula[$rute->id]) {
                 $kelebihan[] = "rute {$rute->nama} kelebihan {$lebih} kursi";
             }

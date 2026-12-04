@@ -15,48 +15,36 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
-use Inertia\Response;
 
-/** Admin mengatur bis per rute. Kuota rute mengikuti jumlah kapasitas bisnya. */
+/** Admin mengatur bis per rute di halaman program. Kuota rute mengikuti jumlah kapasitas bisnya di program itu. */
 class BisController extends Controller
 {
-    public function index(): Response
+    public function store(Request $request, Program $program): RedirectResponse
     {
-        return Inertia::render('admin/bis', [
-            'daftarRute' => Rute::semua()->load('bis')->map(fn (Rute $rute) => [
-                'id' => $rute->id,
-                'nama' => $rute->nama,
-                'kuota' => $rute->kuota(),
-                'bis' => $rute->bis->sortBy('nomor', SORT_NATURAL)->values()
-                    ->map(fn (Bis $bis) => ['id' => $bis->id, 'nomor' => $bis->nomor, 'kapasitas' => $bis->kapasitas]),
-            ])->values(),
-            'kapasitasMaks' => Bis::KAPASITAS_MAKS,
-        ]);
-    }
-
-    public function store(Request $request): RedirectResponse
-    {
+        abort_if($program->diarsipkan(), 404);
         $data = $request->validate([
             'rute_id' => ['required', 'integer', 'exists:rute,id'],
-            ...$this->aturanBis(Rule::unique('bis')->where('rute_id', $request->integer('rute_id'))),
+            ...$this->aturanBis(Rule::unique('bis')->where('program_id', $program->id)->where('rute_id', $request->integer('rute_id'))),
         ], $this->pesan());
 
-        DB::transaction(function () use ($data) {
-            $bis = Bis::create($data);
+        DB::transaction(function () use ($program, $data) {
+            Program::kunciBelumDiarsipkan($program->id);
+            $bis = Bis::create([...$data, 'program_id' => $program->id]);
             Audit::catat(AksiAudit::TambahBis, $bis->namaDiLog(), "kapasitas {$bis->kapasitas}");
         });
 
-        return redirect('/admin/bis')->with('pesan', "Bis {$data['nomor']} ditambahkan.");
+        return $this->keProgram($program->id, "Bis {$data['nomor']} ditambahkan.");
     }
 
     public function update(Request $request, Bis $bis): RedirectResponse
     {
+        abort_if($bis->program->diarsipkan(), 404);
         $data = $request->validate([
-            ...$this->aturanBis(Rule::unique('bis')->where('rute_id', $bis->rute_id)->ignore($bis)),
+            ...$this->aturanBis(Rule::unique('bis')->where('program_id', $bis->program_id)->where('rute_id', $bis->rute_id)->ignore($bis)),
         ], $this->pesan());
 
         DB::transaction(function () use ($bis, $data) {
+            Program::kunciBelumDiarsipkan($bis->program_id);
             $this->pastikanKuotaCukup($bis, (int) $data['kapasitas'], 'kapasitas', 'Kapasitas tidak bisa dikurangi');
             $this->pastikanPengumumanTetapBerlaku($bis, $data['nomor'], (int) $data['kapasitas']);
             $bis->update($data);
@@ -66,15 +54,17 @@ class BisController extends Controller
             }
         });
 
-        return redirect('/admin/bis')->with('pesan', "Bis {$bis->nomor} diubah.");
+        return $this->keProgram($bis->program_id, "Bis {$bis->nomor} diubah.");
     }
 
     public function destroy(Bis $bis): RedirectResponse
     {
+        abort_if($bis->program->diarsipkan(), 404);
         DB::transaction(function () use ($bis) {
+            Program::kunciBelumDiarsipkan($bis->program_id);
             $this->pastikanKuotaCukup($bis, 0, 'bis', "Bis {$bis->nomor} tidak bisa dihapus");
             // Diperiksa setelah rute dikunci oleh pastikanKuotaCukup, supaya pengumuman tidak menyalip.
-            if (Pembagian::untuk(Program::aktif(), $bis->rute_id)?->diumumkan()) {
+            if (Pembagian::untuk($bis->program, $bis->rute_id)?->diumumkan()) {
                 throw ValidationException::withMessages([
                     'bis' => "Bis {$bis->nomor} tidak bisa dihapus: pembagian rute {$bis->rute->nama} sudah diumumkan.",
                 ]);
@@ -83,7 +73,12 @@ class BisController extends Controller
             Audit::catat(AksiAudit::HapusBis, $bis->namaDiLog(), "kapasitas {$bis->kapasitas}");
         });
 
-        return redirect('/admin/bis')->with('pesan', "Bis {$bis->nomor} dihapus.");
+        return $this->keProgram($bis->program_id, "Bis {$bis->nomor} dihapus.");
+    }
+
+    private function keProgram(int $idProgram, string $pesan): RedirectResponse
+    {
+        return redirect("/admin/program/{$idProgram}")->with('pesan', $pesan);
     }
 
     /**
@@ -94,8 +89,8 @@ class BisController extends Controller
     {
         $rute = Rute::query()->lockForUpdate()->findOrFail($bis->rute_id);
         $bis->refresh(); // kapasitas terkini, dibaca setelah kunci
-        $kuotaBaru = $rute->kuotaTerkini() - $bis->kapasitas + $kapasitasBaru;
-        $kursiTerpakai = $rute->kursiTerpakaiTerkini(Program::aktif());
+        $kuotaBaru = $rute->kuotaTerkini($bis->program) - $bis->kapasitas + $kapasitasBaru;
+        $kursiTerpakai = $rute->kursiTerpakaiTerkini($bis->program);
 
         if ($kuotaBaru < $kursiTerpakai) {
             $kurang = $kursiTerpakai - $kuotaBaru;
@@ -110,7 +105,7 @@ class BisController extends Controller
      */
     private function pastikanPengumumanTetapBerlaku(Bis $bis, string $nomorBaru, int $kapasitasBaru): void
     {
-        $program = Program::aktif();
+        $program = $bis->program;
         if (! $bis->sudahDiumumkanKePendaftar($program)) {
             return;
         }
@@ -125,7 +120,7 @@ class BisController extends Controller
     }
 
     /**
-     * Nomor unik dalam satu rute; kapasitas 1 sampai Bis::KAPASITAS_MAKS kursi.
+     * Nomor unik per rute dalam satu program; kapasitas 1 sampai Bis::KAPASITAS_MAKS kursi.
      *
      * @return array<string, list<mixed>>
      */

@@ -10,7 +10,6 @@ const MENU = [
     { href: '/admin', label: 'Dasbor' },
     { href: '/admin/pendaftaran', label: 'Pendaftaran' },
     { href: '/admin/program', label: 'Program' },
-    { href: '/admin/bis', label: 'Bis dan kuota' },
     { href: '/admin/pembagian', label: 'Pembagian bis' },
     { href: '/admin/log', label: 'Log audit' },
     { href: '/admin/akun', label: 'Akun petugas' },

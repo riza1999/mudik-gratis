@@ -1,16 +1,14 @@
-import { Head, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Galat, Isian } from '@/components/isian';
 import { Konfirmasi } from '@/components/konfirmasi';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import LayoutAdmin from '@/layouts/layout-admin';
 import { useBersihkanGalat } from '@/lib/use-bersihkan-galat';
 
 type Bis = { id: number; nomor: string; kapasitas: number };
-type Rute = { id: number; nama: string; kuota: number; bis: Bis[] };
-type Props = { daftarRute: Rute[]; kapasitasMaks: number };
+export type Rute = { id: number; nama: string; kuota: number; bis: Bis[] };
 
 const BARIS = 'grid items-start gap-2 sm:grid-cols-[1fr_8rem_auto_auto]';
 // Tombol sejajar dengan isian, di bawah baris label.
@@ -60,14 +58,14 @@ function BarisBis({ bis, kapasitasMaks }: { bis: Bis; kapasitasMaks: number }) {
     );
 }
 
-function TambahBis({ rute, kapasitasMaks }: { rute: Rute; kapasitasMaks: number }) {
+function TambahBis({ programId, rute, kapasitasMaks }: { programId: number; rute: Rute; kapasitasMaks: number }) {
     const { data, setData, post, processing, errors, reset, clearErrors } = useForm({ rute_id: rute.id, nomor: '', kapasitas: '' });
 
     useBersihkanGalat({ clearErrors: () => clearErrors() });
 
     function kirim(e: FormEvent) {
         e.preventDefault();
-        post('/admin/bis', { preserveScroll: 'errors', onSuccess: () => reset() });
+        post(`/admin/program/${programId}/bis`, { preserveScroll: 'errors', onSuccess: () => reset() });
     }
 
     return (
@@ -92,34 +90,34 @@ function TambahBis({ rute, kapasitasMaks }: { rute: Rute; kapasitasMaks: number 
     );
 }
 
-export default function HalamanBis({ daftarRute, kapasitasMaks }: Props) {
+/** Bis dan kuota satu program, per rute. */
+export default function BisProgram({ programId, daftarRute, kapasitasMaks }: { programId: number; daftarRute: Rute[]; kapasitasMaks: number }) {
     return (
-        <LayoutAdmin>
-            <Head title="Bis dan kuota" />
+        <section aria-labelledby="judul-bis" className="space-y-4">
+            <h2 id="judul-bis" className="text-xl font-bold">
+                Bis dan kuota per rute
+            </h2>
 
-            <div className="max-w-3xl space-y-4">
-                <h1 className="text-2xl font-bold">Bis dan kuota per rute</h1>
-
-                {daftarRute.map((rute) => (
-                    <Card key={rute.id}>
-                        <CardContent>
-                            <h2 className="text-lg font-bold">
-                                Palangkaraya → {rute.nama} <span className="text-muted-foreground text-base font-normal">(kuota {rute.kuota} kursi)</span>
-                            </h2>
-                            {rute.bis.length === 0 ? (
-                                <p className="py-3">Belum ada bis.</p>
-                            ) : (
-                                <ul className="divide-y">
-                                    {rute.bis.map((bis) => (
-                                        <BarisBis key={bis.id} bis={bis} kapasitasMaks={kapasitasMaks} />
-                                    ))}
-                                </ul>
-                            )}
-                            <TambahBis rute={rute} kapasitasMaks={kapasitasMaks} />
-                        </CardContent>
-                    </Card>
-                ))}
-            </div>
-        </LayoutAdmin>
+            {daftarRute.map((rute) => (
+                <Card key={rute.id}>
+                    <CardContent>
+                        <h3 className="text-lg font-bold">
+                            Palangkaraya → {rute.nama} <span className="text-muted-foreground text-base font-normal">(kuota {rute.kuota} kursi)</span>
+                        </h3>
+                        {rute.bis.length === 0 ? (
+                            <p className="py-3">Belum ada bis.</p>
+                        ) : (
+                            <ul className="divide-y">
+                                {rute.bis.map((bis) => (
+                                    <BarisBis key={bis.id} bis={bis} kapasitasMaks={kapasitasMaks} />
+                                ))}
+                            </ul>
+                        )}
+                        {/* key: isian dimuat ulang saat pindah program */}
+                        <TambahBis key={programId} programId={programId} rute={rute} kapasitasMaks={kapasitasMaks} />
+                    </CardContent>
+                </Card>
+            ))}
+        </section>
     );
 }

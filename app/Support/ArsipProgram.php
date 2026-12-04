@@ -38,7 +38,7 @@ final class ArsipProgram
 
             $program->forceFill([
                 'diarsipkan_pada' => now(),
-                'kuota_arsip' => Rute::query()->get()->mapWithKeys(fn (Rute $rute) => [$rute->id => $rute->kuotaTerkini()])->all(),
+                'kuota_arsip' => Rute::query()->get()->mapWithKeys(fn (Rute $rute) => [$rute->id => $rute->kuotaTerkini($program)])->all(),
             ])->save();
             Audit::catat(AksiAudit::ArsipProgram, $program->namaDiLog(), "{$jumlahFile} file KK dihapus");
         });

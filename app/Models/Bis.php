@@ -9,10 +9,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * Kendaraan milik satu program, melayani satu rute.
+ *
+ * @property int $program_id
  * @property int $rute_id
  * @property string $nomor
  * @property int $kapasitas
  * @property-read Rute $rute
+ * @property-read Program $program
  */
 class Bis extends Model
 {
@@ -21,7 +25,7 @@ class Bis extends Model
 
     protected $table = 'bis';
 
-    protected $fillable = ['rute_id', 'nomor', 'kapasitas'];
+    protected $fillable = ['program_id', 'rute_id', 'nomor', 'kapasitas'];
 
     /** Kursi terpakai semua pendaftaran diterima yang ditempatkan di bis ini pada program tersebut. */
     public function kursiTerisi(?Program $program): int
@@ -61,7 +65,13 @@ class Bis extends Model
     /** Nama objek di log audit. */
     public function namaDiLog(): string
     {
-        return "Bis {$this->nomor} ({$this->rute->nama})";
+        return "Bis {$this->nomor} ({$this->rute->nama}, {$this->program->nama})";
+    }
+
+    /** @return BelongsTo<Program, $this> */
+    public function program(): BelongsTo
+    {
+        return $this->belongsTo(Program::class);
     }
 
     /** @return BelongsTo<Rute, $this> */
