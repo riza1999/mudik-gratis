@@ -32,7 +32,7 @@
 - **Status pendaftaran**: `menunggu`, `diterima`, `ditolak`. Hanya diterima yang mengurangi kuota. Di halaman status, `menunggu` tampil sebagai "Menunggu verifikasi".
 - **Peran**: jenis akun berlogin: `admin`, `verifikator`, atau `petugas check-in`. Setiap peran hanya membuka halamannya sendiri (`/admin`, `/verifikator`, `/checkin`).
 - **Akun**: login milik satu orang dengan satu peran. Admin membuat, menonaktifkan, dan mengganti kata sandi akun verifikator dan petugas check-in. Akun admin pertama dibuat dengan perintah `admin:buat`.
-- **Admin**: mengatur program, bis, akun, dan pembagian.
+- **Admin**: mengatur program, rute, bis, akun, dan pembagian.
 - **Verifikator**: memeriksa KK dan memutuskan terima atau tolak (alasan wajib), dan boleh mengoreksi usia penumpang. Terima ditolak kalau rute belum punya bis atau sisa kuotanya tidak cukup untuk kursi pendaftaran itu. Halaman antrean dan detail menampilkan sisa kuota rute.
 - **Antrean**: pendaftaran berstatus menunggu di program aktif, per rute, dari yang paling lama **diajukan** (pertama kali atau kirim ulang terakhir; kirim ulang masuk ke belakang). Urutan ini tidak dipaksakan: verifikator boleh memutuskan yang mana saja.
 - **Kirim ulang**: pendaftar memperbaiki pendaftaran yang ditolak (data, penumpang, rute, file KK) dari halaman status, selama pendaftaran buka. Status kembali menunggu, kuota dan aturan satu KK dicek lagi, dan usia koreksi lama hilang karena penumpang diganti. Nomor KK, NIK, dan WhatsApp harus diketik ulang; yang lama hanya ditampilkan tersamar.

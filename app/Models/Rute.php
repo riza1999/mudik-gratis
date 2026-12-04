@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Tujuan dari Palangkaraya, dalam satu daftar induk; empat rute awal diisi oleh migrasi.
+ * Tujuan dari Palangkaraya, dalam satu daftar induk; empat rute awal diisi oleh migrasi, sisanya diatur admin.
  * Setiap program memilih rute yang dilayaninya.
  *
  * @property string $nama
@@ -25,6 +25,22 @@ class Rute extends Model
     protected $table = 'rute';
 
     public $timestamps = false;
+
+    protected $fillable = ['nama', 'urutan'];
+
+    /** Nama objek di log audit. */
+    public function namaDiLog(): string
+    {
+        return "Rute {$this->nama}";
+    }
+
+    /** Dipilih program, punya bis, atau punya pendaftaran: tidak bisa dihapus. */
+    public function dipakai(): bool
+    {
+        return DB::table('program_rute')->where('rute_id', $this->id)->exists()
+            || $this->bis()->exists()
+            || Pendaftaran::query()->where('rute_id', $this->id)->exists();
+    }
 
     /**
      * Rute yang dilayani program ini, berurutan; kosong tanpa program.
