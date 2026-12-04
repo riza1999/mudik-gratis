@@ -21,12 +21,13 @@ class BisTest extends TestCase
         parent::setUp();
 
         $this->admin = User::factory()->peran(Peran::Admin)->create();
-        $this->actingAs($this->admin)->post('/admin/program', [
+        $this->actingAs($this->admin);
+        $this->buatProgramAktif([
             'nama' => 'Mudik Gratis Lebaran 2027',
             'buka_pada' => '2027-02-01T08:00',
             'tutup_pada' => '2027-02-28T16:00',
             'tanggal_berangkat' => '2027-03-07',
-        ])->assertSessionHasNoErrors();
+        ]);
     }
 
     /** Id hanya dipakai untuk menyusun URL; perilaku diperiksa lewat halaman. */

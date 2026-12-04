@@ -25,7 +25,7 @@ export default function Dasbor({ program, daftarStatus, daftarRute }: Props) {
                     <p>
                         Belum ada program aktif.{' '}
                         <a href="/admin/program" className="text-primary underline">
-                            Buat program
+                            Buka daftar program
                         </a>
                         .
                     </p>

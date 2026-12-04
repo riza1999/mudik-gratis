@@ -37,7 +37,7 @@ class AksiTercatatTest extends TestCase
     {
         $this->lihatDiLog(['Kepala Bidang', 'Buat program', 'Program Mudik Gratis Lebaran 2027', 'buka 2027-02-01 08:00, tutup 2027-02-28 16:00, berangkat 2027-03-07']);
 
-        $this->actingAs($this->admin)->put('/admin/program', [
+        $this->actingAs($this->admin)->put($this->urlProgram(), [
             'nama' => 'Mudik Gratis Lebaran 2027',
             'buka_pada' => '2027-02-01T08:00',
             'tutup_pada' => '2027-02-28T16:00',
@@ -47,10 +47,23 @@ class AksiTercatatTest extends TestCase
         $this->lihatDiLog(['Kepala Bidang', 'Ubah program', 'Program Mudik Gratis Lebaran 2027', 'tanggal keberangkatan: 2027-03-07 → 2027-03-06']);
     }
 
+    public function test_aktivasi_dan_penghapusan_program_tercatat(): void
+    {
+        $this->actingAs($this->admin);
+        $url = $this->buatProgramDisiapkan([
+            'nama' => 'Mudik Gratis Natal 2027', 'buka_pada' => '2027-11-01T08:00',
+            'tutup_pada' => '2027-12-01T16:00', 'tanggal_berangkat' => '2027-12-20',
+        ]);
+        $this->delete($url)->assertSessionHasNoErrors();
+
+        $this->lihatDiLog(['Kepala Bidang', 'Hapus program', 'Program Mudik Gratis Natal 2027']);
+        $this->lihatDiLog(['Kepala Bidang', 'Aktifkan program', 'Program Mudik Gratis Lebaran 2027']);
+    }
+
     public function test_tutup_manual_dan_pembatalannya_tercatat(): void
     {
-        $this->actingAs($this->admin)->post('/admin/program/tutup');
-        $this->post('/admin/program/buka-kembali');
+        $this->actingAs($this->admin)->post($this->urlProgram('/tutup'));
+        $this->post($this->urlProgram('/buka-kembali'));
 
         $this->lihatDiLog(['Batalkan tutup manual', 'Program Mudik Gratis Lebaran 2027', 'Tutup manual', 'Program Mudik Gratis Lebaran 2027']);
     }
@@ -152,7 +165,7 @@ class AksiTercatatTest extends TestCase
         $kode = $this->kodeDari($this->daftar());
         $penumpang = Pendaftaran::where('kode', $kode)->firstOrFail()->penumpang()->value('id');
 
-        $this->actingAs($this->admin)->post('/admin/program/buka-kembali');
+        $this->actingAs($this->admin)->post($this->urlProgram('/buka-kembali'));
         $this->put('/admin/bis/'.Bis::where('nomor', 'S-01')->value('id'), ['nomor' => 'S-01', 'kapasitas' => 40]);
         $this->actingAs($this->verifikator)->post("/verifikator/pendaftaran/{$kode}/penumpang/{$penumpang}/usia", ['usia' => 36]);
         $this->post('/logout');

@@ -1,73 +1,63 @@
-import { Head, useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+import { Head, Link, useForm } from '@inertiajs/react';
 
-import { Galat, Isian } from '@/components/isian';
+import FormProgram, { type IsiProgram } from '@/components/form-program';
+import { Galat } from '@/components/isian';
 import { Konfirmasi } from '@/components/konfirmasi';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import LayoutAdmin from '@/layouts/layout-admin';
 import { useBersihkanGalat } from '@/lib/use-bersihkan-galat';
 
-type Isi = { nama: string; buka_pada: string; tutup_pada: string; tanggal_berangkat: string };
 type Props = {
-    program: (Isi & { jadwal: string; ditutupManual: boolean }) | null;
+    program: IsiProgram & { id: number; status: 'disiapkan' | 'aktif'; jadwal: string; ditutupManual: boolean };
+    bisaAktifkan: boolean;
     bisaTutup: boolean;
     bisaBukaKembali: boolean;
     bisaArsip: boolean;
 };
 
-function FormProgram({ program }: Pick<Props, 'program'>) {
-    const { data, setData, post, put, processing, errors, clearErrors } = useForm<Isi>({
-        nama: program?.nama ?? '',
-        buka_pada: program?.buka_pada ?? '',
-        tutup_pada: program?.tutup_pada ?? '',
-        tanggal_berangkat: program?.tanggal_berangkat ?? '',
-    });
-    useBersihkanGalat({ clearErrors: () => clearErrors() });
-    const isian = (kolom: keyof Isi) => ({
-        id: kolom,
-        value: data[kolom],
-        galat: errors[kolom],
-        onChange: (nilai: string) => setData(kolom, nilai),
-        required: true,
-    });
-
-    function kirim(e: FormEvent) {
-        e.preventDefault();
-        // Galat: tetap di tempat. Berhasil: kembali ke atas, tempat pesannya.
-        (program ? put : post)('/admin/program', { preserveScroll: 'errors' });
-    }
-
-    return (
-        <form onSubmit={kirim} className="space-y-3">
-            <Isian {...isian('nama')} label="Nama program" maxLength={150} />
-            <Isian {...isian('buka_pada')} label="Jadwal buka (WIB)" type="datetime-local" />
-            <Isian {...isian('tutup_pada')} label="Jadwal tutup (WIB)" type="datetime-local" />
-            <Isian {...isian('tanggal_berangkat')} label="Tanggal keberangkatan" type="date" />
-            <Button type="submit" variant="aksi" disabled={processing}>
-                {processing ? 'Menyimpan…' : program ? 'Simpan perubahan' : 'Buat program'}
-            </Button>
-        </form>
-    );
-}
-
-export default function Program({ program, bisaTutup, bisaBukaKembali, bisaArsip }: Props) {
+export default function Program({ program, bisaAktifkan, bisaTutup, bisaBukaKembali, bisaArsip }: Props) {
     // Formulir tanpa isian; galatnya berkunci `program` dan tampil di kartu yang tombolnya ditekan.
     const aksi = useForm<{ program?: string }>({});
-    const arsip = useForm<{ program?: string }>({});
-    useBersihkanGalat(aksi, arsip);
-    const jalankan = (url: string) => aksi.post(url, { preserveScroll: 'errors' });
+    // Hapus (disiapkan) atau arsipkan (aktif).
+    const bahaya = useForm<{ program?: string }>({});
+    useBersihkanGalat(aksi, bahaya);
+    const url = `/admin/program/${program.id}`;
+    const disiapkan = program.status === 'disiapkan';
+    const jalankan = (akhiran: string) => aksi.post(url + akhiran, { preserveScroll: 'errors' });
 
     return (
-        <LayoutAdmin>
-            <Head title="Program" />
+        <LayoutAdmin bagian="/admin/program">
+            <Head title={program.nama} />
 
             <div className="max-w-xl space-y-4">
-                <h1 className="text-2xl font-bold">{program ? 'Program aktif' : 'Buat program'}</h1>
+                <Link href="/admin/program" className="text-primary inline-flex min-h-11 items-center underline">
+                    ← Daftar program
+                </Link>
+                <h1 className="text-2xl font-bold">{program.nama}</h1>
 
-                {program && (
-                    <Card>
-                        <CardContent className="space-y-3">
+                <Card>
+                    <CardContent className="space-y-3">
+                        <p>
+                            Status: <strong>{program.status}</strong>
+                        </p>
+                        {disiapkan ? (
+                            <>
+                                <p className="text-sm">Belum terlihat publik. Setelah diaktifkan, program tidak bisa kembali ke disiapkan.</p>
+                                {bisaAktifkan ? (
+                                    <Konfirmasi
+                                        pemicu="Aktifkan program"
+                                        judul="Aktifkan program ini?"
+                                        akibat="Program tampil di beranda dan pendaftaran mengikuti jadwalnya. Tidak bisa kembali ke disiapkan atau dihapus."
+                                        lanjut="Aktifkan"
+                                        disabled={aksi.processing}
+                                        onLanjut={() => jalankan('/aktifkan')}
+                                    />
+                                ) : (
+                                    <p className="text-sm">Belum bisa diaktifkan: masih ada program aktif lain, atau jadwal tutup sudah lewat.</p>
+                                )}
+                            </>
+                        ) : (
                             <p>
                                 Jadwal pendaftaran:{' '}
                                 <strong>
@@ -75,32 +65,50 @@ export default function Program({ program, bisaTutup, bisaBukaKembali, bisaArsip
                                     {program.ditutupManual && ' (tutup manual)'}
                                 </strong>
                             </p>
-                            {program.ditutupManual && !bisaBukaKembali && <p className="text-sm">Pendaftaran tidak bisa dibuka lagi: sudah ada pembagian yang diumumkan.</p>}
-                            {bisaBukaKembali && (
-                                <Button type="button" variant="outline" disabled={aksi.processing} onClick={() => jalankan('/admin/program/buka-kembali')}>
-                                    Batalkan tutup manual
-                                </Button>
-                            )}
-                            {bisaTutup && (
-                                <Konfirmasi
-                                    pemicu="Tutup pendaftaran sekarang"
-                                    judul="Tutup pendaftaran sekarang?"
-                                    akibat="Pendaftar tidak bisa mengirim atau mengirim ulang formulir. Tutup manual bisa dibatalkan selama belum ada pembagian yang diumumkan."
-                                    lanjut="Tutup pendaftaran"
-                                    disabled={aksi.processing}
-                                    onLanjut={() => jalankan('/admin/program/tutup')}
-                                />
-                            )}
-                            <Galat pesan={aksi.errors.program} />
-                        </CardContent>
-                    </Card>
-                )}
+                        )}
+                        {!disiapkan && program.ditutupManual && !bisaBukaKembali && <p className="text-sm">Pendaftaran tidak bisa dibuka lagi: sudah ada pembagian yang diumumkan.</p>}
+                        {bisaBukaKembali && (
+                            <Button type="button" variant="outline" disabled={aksi.processing} onClick={() => jalankan('/buka-kembali')}>
+                                Batalkan tutup manual
+                            </Button>
+                        )}
+                        {bisaTutup && (
+                            <Konfirmasi
+                                pemicu="Tutup pendaftaran sekarang"
+                                judul="Tutup pendaftaran sekarang?"
+                                akibat="Pendaftar tidak bisa mengirim atau mengirim ulang formulir. Tutup manual bisa dibatalkan selama belum ada pembagian yang diumumkan."
+                                lanjut="Tutup pendaftaran"
+                                disabled={aksi.processing}
+                                onLanjut={() => jalankan('/tutup')}
+                            />
+                        )}
+                        <Galat pesan={aksi.errors.program} />
+                    </CardContent>
+                </Card>
 
                 <Card>
                     <CardContent>
-                        <FormProgram program={program} />
+                        {/* key: isian dimuat ulang saat pindah program */}
+                        <FormProgram key={program.id} program={program} />
                     </CardContent>
                 </Card>
+
+                {disiapkan && (
+                    <Card className="border-bahaya-foreground/40">
+                        <CardContent className="space-y-3">
+                            <h2 className="text-lg font-bold">Hapus program</h2>
+                            <Konfirmasi
+                                pemicu="Hapus program"
+                                judul="Hapus program ini?"
+                                akibat="Program disiapkan ini dihapus permanen."
+                                lanjut="Hapus"
+                                disabled={bahaya.processing}
+                                onLanjut={() => bahaya.delete(url, { preserveScroll: 'errors' })}
+                            />
+                            <Galat pesan={bahaya.errors.program} />
+                        </CardContent>
+                    </Card>
+                )}
 
                 {bisaArsip && (
                     <Card className="border-bahaya-foreground/40">
@@ -112,10 +120,10 @@ export default function Program({ program, bisaTutup, bisaBukaKembali, bisaArsip
                                 judul="Arsipkan program ini?"
                                 akibat="Semua file KK dihapus permanen, program tidak bisa diubah lagi, serta verifikasi dan check-in berhenti. Halaman status tetap bisa dibuka, tanpa QR. Tidak bisa dibatalkan."
                                 lanjut="Arsipkan"
-                                disabled={arsip.processing}
-                                onLanjut={() => arsip.post('/admin/program/arsip', { preserveScroll: 'errors' })}
+                                disabled={bahaya.processing}
+                                onLanjut={() => bahaya.post(`${url}/arsip`, { preserveScroll: 'errors' })}
                             />
-                            <Galat pesan={arsip.errors.program} />
+                            <Galat pesan={bahaya.errors.program} />
                         </CardContent>
                     </Card>
                 )}

@@ -226,7 +226,7 @@ class PendaftaranTest extends TestCase
 
     public function test_formulir_menolak_pengiriman_setelah_tutup_manual(): void
     {
-        $this->actingAs($this->admin)->post('/admin/program/tutup');
+        $this->actingAs($this->admin)->post($this->urlProgram('/tutup'));
         $this->post('/logout');
 
         $this->daftar()->assertSessionHasErrors('formulir');

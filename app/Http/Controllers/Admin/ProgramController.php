@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Illuminate\Support\Facades\DB;
-use App\Support\Audit;
 use App\Enums\AksiAudit;
 use App\Enums\StatusJadwal;
 use App\Http\Controllers\Controller;
@@ -12,46 +10,65 @@ use App\Models\Pembagian;
 use App\Models\Program;
 use App\Models\Rute;
 use App\Support\ArsipProgram;
+use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Admin mengatur satu program aktif dan jadwal pendaftarannya. */
+/** Admin menyiapkan banyak program, mengaktifkan satu, lalu mengarsipkannya. */
 class ProgramController extends Controller
 {
-    public function edit(): Response
+    public function index(): Response
     {
-        $program = Program::aktif();
-        $jadwal = $program?->statusJadwal();
+        return Inertia::render('admin/program-daftar', [
+            'daftar' => Program::query()->orderByDesc('tanggal_berangkat')->orderByDesc('id')->get()
+                ->map(fn (Program $program) => [
+                    'id' => $program->id,
+                    'nama' => $program->nama,
+                    'tanggalBerangkat' => $program->tanggal_berangkat->translatedFormat('j F Y'),
+                    'status' => $program->status(),
+                ]),
+        ]);
+    }
+
+    /** Program diarsipkan tampil sebagai halaman arsip yang hanya-baca. */
+    public function show(Program $program): Response
+    {
+        if ($program->diarsipkan()) {
+            return (new ArsipController)->show($program);
+        }
+
+        $aktif = $program->status() === 'aktif';
+        $jadwal = $program->statusJadwal();
 
         return Inertia::render('admin/program', [
-            'program' => $program ? [
+            'program' => [
+                'id' => $program->id,
                 // Isian formulir, dalam format input datetime-local dan date.
                 'nama' => $program->nama,
                 'buka_pada' => $program->buka_pada->format('Y-m-d\TH:i'),
                 'tutup_pada' => $program->tutup_pada->format('Y-m-d\TH:i'),
                 'tanggal_berangkat' => $program->tanggal_berangkat->format('Y-m-d'),
+                'status' => $program->status(),
                 'jadwal' => $jadwal->label(),
                 'ditutupManual' => $program->ditutup_manual,
-            ] : null,
-            'bisaTutup' => $jadwal === StatusJadwal::Buka,
+            ],
+            'bisaAktifkan' => ! $aktif && ! Program::aktif() && now()->lt($program->tutup_pada),
+            'bisaTutup' => $aktif && $jadwal === StatusJadwal::Buka,
             // Tidak ditawarkan kalau membatalkan tutup manual akan membuka pendaftaran setelah pengumuman.
-            'bisaBukaKembali' => $program && $program->ditutup_manual && (now()->gte($program->tutup_pada) || ! $this->adaPengumuman($program)),
-            'bisaArsip' => $program && $jadwal !== StatusJadwal::Buka,
+            'bisaBukaKembali' => $aktif && $program->ditutup_manual && (now()->gte($program->tutup_pada) || ! $this->adaPengumuman($program)),
+            'bisaArsip' => $aktif && $jadwal !== StatusJadwal::Buka,
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        if (Program::aktif()) {
-            return back()->withErrors(['nama' => 'Sudah ada program aktif. Ubah program itu.']);
-        }
-
         $data = $this->validasi($request);
-        DB::transaction(function () use ($data) {
+        $program = DB::transaction(function () use ($data) {
             $program = Program::create($data);
             Audit::catat(AksiAudit::BuatProgram, $program->namaDiLog(), sprintf(
                 'buka %s, tutup %s, berangkat %s',
@@ -59,14 +76,58 @@ class ProgramController extends Controller
                 $program->tutup_pada->format('Y-m-d H:i'),
                 $program->tanggal_berangkat->format('Y-m-d'),
             ));
+
+            return $program;
         });
 
-        return redirect('/admin/program')->with('pesan', 'Program dibuat.');
+        return $this->keHalaman($program, 'Program dibuat. Aktifkan kalau sudah siap.');
     }
 
-    public function update(Request $request): RedirectResponse
+    /** Disiapkan menjadi aktif; tidak ada jalan kembali. */
+    public function aktifkan(Program $program): RedirectResponse
     {
-        $program = $this->programAktif();
+        DB::transaction(function () use ($program) {
+            // Semua baris program dikunci, supaya dua aktivasi bersamaan tidak sama-sama lolos.
+            $semua = Program::query()->orderBy('id')->lockForUpdate()->get();
+            $terkini = $semua->firstWhere('id', $program->id) ?? abort(404);
+            $lain = $semua->first(fn (Program $p) => $p->status() === 'aktif');
+
+            $penolakan = match (true) {
+                $terkini->status() !== 'disiapkan' => 'Hanya program disiapkan yang bisa diaktifkan.',
+                $lain !== null => "Masih ada program aktif: {$lain->nama}. Arsipkan dulu.",
+                now()->gte($terkini->tutup_pada) => 'Jadwal tutup sudah lewat. Ubah jadwalnya dulu.',
+                default => null,
+            };
+            if ($penolakan) {
+                throw ValidationException::withMessages(['program' => $penolakan]);
+            }
+
+            $terkini->forceFill(['diaktifkan_pada' => now()])->save();
+            Audit::catat(AksiAudit::AktifkanProgram, $terkini->namaDiLog());
+        });
+
+        return $this->keHalaman($program, 'Program diaktifkan.');
+    }
+
+    /** Hanya program disiapkan: program aktif dan diarsipkan menyimpan data pendaftaran. */
+    public function destroy(Program $program): RedirectResponse
+    {
+        DB::transaction(function () use ($program) {
+            // Dibaca dengan kunci: aktivasi bisa mendahului.
+            $terkini = Program::query()->lockForUpdate()->findOrFail($program->id);
+            if ($terkini->status() !== 'disiapkan') {
+                throw ValidationException::withMessages(['program' => 'Hanya program disiapkan yang bisa dihapus.']);
+            }
+            $terkini->delete();
+            Audit::catat(AksiAudit::HapusProgram, $terkini->namaDiLog());
+        });
+
+        return redirect('/admin/program')->with('pesan', "Program {$program->nama} dihapus.");
+    }
+
+    public function update(Request $request, Program $program): RedirectResponse
+    {
+        abort_if($program->diarsipkan(), 404);
         $data = $this->validasi($request);
         DB::transaction(function () use ($program, $data) {
             Program::kunciBelumDiarsipkan($program->id);
@@ -96,13 +157,13 @@ class ProgramController extends Controller
             }
         });
 
-        return redirect('/admin/program')->with('pesan', 'Program diubah.');
+        return $this->keHalaman($program, 'Program diubah.');
     }
 
     /** Tutup manual hanya selama pendaftaran sedang buka. */
-    public function tutup(): RedirectResponse
+    public function tutup(Program $program): RedirectResponse
     {
-        $program = $this->programAktif();
+        $this->pastikanAktif($program);
         if ($program->statusJadwal() !== StatusJadwal::Buka) {
             return back()->withErrors(['program' => 'Pendaftaran sedang tidak buka, jadi tidak bisa ditutup.']);
         }
@@ -114,15 +175,15 @@ class ProgramController extends Controller
             Audit::catat(AksiAudit::TutupManual, $program->namaDiLog());
         });
 
-        return redirect('/admin/program')->with('pesan', 'Pendaftaran ditutup.');
+        return $this->keHalaman($program, 'Pendaftaran ditutup.');
     }
 
     /** Membatalkan tutup manual; setelah itu status kembali mengikuti jadwal. */
-    public function bukaKembali(): RedirectResponse
+    public function bukaKembali(Program $program): RedirectResponse
     {
-        $program = $this->programAktif();
+        $this->pastikanAktif($program);
         if (! $program->ditutup_manual) {
-            return redirect('/admin/program');
+            return redirect("/admin/program/{$program->id}");
         }
 
         DB::transaction(function () use ($program) {
@@ -134,7 +195,7 @@ class ProgramController extends Controller
             Audit::catat(AksiAudit::BatalkanTutupManual, $program->namaDiLog());
         });
 
-        return redirect('/admin/program')->with('pesan', 'Tutup manual dibatalkan. Pendaftaran kembali mengikuti jadwal.');
+        return $this->keHalaman($program, 'Tutup manual dibatalkan. Pendaftaran kembali mengikuti jadwal.');
     }
 
     /**
@@ -202,21 +263,27 @@ class ProgramController extends Controller
     }
 
     /** Hanya-baca dan tidak bisa dibatalkan; file KK ikut dihapus. */
-    public function arsipkan(): RedirectResponse
+    public function arsipkan(Program $program): RedirectResponse
     {
-        $program = $this->programAktif();
+        $this->pastikanAktif($program);
         if ($program->statusJadwal() === StatusJadwal::Buka) {
             return back()->withErrors(['program' => 'Pendaftaran masih buka. Tutup dulu sebelum mengarsipkan program.']);
         }
 
         ArsipProgram::arsipkan($program);
 
-        return redirect("/admin/arsip/{$program->id}")->with('pesan', 'Program diarsipkan dan file KK dihapus.');
+        return $this->keHalaman($program, 'Program diarsipkan dan file KK dihapus.');
     }
 
-    private function programAktif(): Program
+    /** Disiapkan dan diarsipkan tidak punya jadwal berjalan untuk ditutup atau diarsipkan. */
+    private function pastikanAktif(Program $program): void
     {
-        return Program::aktif() ?? abort(404);
+        abort_unless($program->status() === 'aktif', 404);
+    }
+
+    private function keHalaman(Program $program, string $pesan): RedirectResponse
+    {
+        return redirect("/admin/program/{$program->id}")->with('pesan', $pesan);
     }
 
     /** @return array<string, mixed> */

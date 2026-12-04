@@ -65,6 +65,6 @@ trait PembagianSampit
     /** Pengumuman hanya bisa setelah pendaftaran ditutup. Sesudahnya tetap login sebagai admin. */
     protected function tutupPendaftaran(): void
     {
-        $this->actingAs($this->admin)->post('/admin/program/tutup')->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post($this->urlProgram('/tutup'))->assertSessionHasNoErrors();
     }
 }

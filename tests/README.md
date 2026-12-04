@@ -24,11 +24,14 @@ Setiap tes turunan `Tests\TestCase` otomatis mendapat:
   `formulirKirimUlang()`, dan `assertPilihanRute()` (`tests/Concerns/HalamanFormulir.php`); untuk halaman
   verifikator `antreanVerifikator()`, `cariVerifikator()`, dan `detailVerifikator()`
   (`tests/Concerns/HalamanVerifikator.php`); untuk halaman admin `dasborAdmin()`,
-  `daftarPendaftaranAdmin()`, `detailAdmin()`, `programAdmin()`, `bisAdmin()`, `akunAdmin()`,
+  `daftarPendaftaranAdmin()`, `detailAdmin()`, `programAdmin()`, `daftarProgramAdmin()`, `bisAdmin()`, `akunAdmin()`,
   `pembagianAdmin()`, `isiBis()`, dan `tidakMuat()` (`tests/Concerns/HalamanAdmin.php`).
 - **Data pribadi**: `assertTanpaDataPribadi($respons, ...)` memastikan nilai asli tidak ada di respons.
 - **Jam palsu**: `$this->travelTo(Carbon::parse('2027-03-01 08:00'))`, `$this->travel(2)->days()`.
   Kode aplikasi wajib membaca jam lewat `now()`.
+
+Untuk menyiapkan program lewat HTTP (login sebagai admin) ada `buatProgramDisiapkan()`,
+`buatProgramAktif()`, dan `urlProgram()` (`tests/TestCase.php`).
 
 Contoh: `tests/Feature/LoginTest.php` (login per peran), `tests/Feature/HakAksesTest.php`.
 

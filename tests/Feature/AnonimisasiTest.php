@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Program;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\HalamanAdmin;
@@ -58,7 +57,7 @@ class AnonimisasiTest extends TestCase
 
     public function test_hari_ke_90_program_yang_belum_diarsipkan_diarsipkan_dan_dianonimkan(): void
     {
-        $url = '/admin/arsip/'.Program::query()->value('id');
+        $url = $this->urlProgram();
 
         $this->jalankan('2027-06-05 00:30');
 
@@ -73,13 +72,29 @@ class AnonimisasiTest extends TestCase
 
     public function test_program_yang_sudah_diarsipkan_ikut_dianonimkan(): void
     {
-        $this->actingAs($this->admin)->post('/admin/program/tutup');
-        $this->post('/admin/program/arsip')->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post($this->urlProgram('/tutup'));
+        $this->post($this->urlProgram('/arsip'))->assertSessionHasNoErrors();
         $this->post('/logout');
 
         $this->jalankan('2027-06-05 00:30');
 
         $this->assertDianonimkan();
+    }
+
+    public function test_program_disiapkan_tidak_diarsipkan_atau_dianonimkan(): void
+    {
+        $this->actingAs($this->admin);
+        // Tanggal keliru: sudah lebih dari 90 hari saat tugas berjalan.
+        $url = $this->buatProgramDisiapkan([
+            'nama' => 'Rencana', 'buka_pada' => '2027-01-01T08:00',
+            'tutup_pada' => '2027-01-02T08:00', 'tanggal_berangkat' => '2027-01-03',
+        ]);
+        $this->post('/logout');
+
+        $this->jalankan('2027-06-05 00:30');
+
+        $this->actingAs($this->admin);
+        $this->assertSame('disiapkan', $this->programAdmin($url)['program']['status']);
     }
 
     public function test_anonimisasi_tercatat_sekali_di_log_audit(): void

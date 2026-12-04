@@ -111,7 +111,7 @@ class PenumpangTest extends TestCase
     {
         $kode = $this->kodeDari($this->daftar(['penumpang' => [self::IBU, self::TEPAT_DUA_TAHUN]]));
 
-        $this->actingAs($this->admin)->put('/admin/program', [
+        $this->actingAs($this->admin)->put($this->urlProgram(), [
             'nama' => 'Mudik Gratis Lebaran 2027',
             'buka_pada' => '2027-02-01T08:00',
             'tutup_pada' => '2027-02-28T16:00',

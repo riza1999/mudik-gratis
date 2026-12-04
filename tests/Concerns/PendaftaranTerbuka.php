@@ -21,12 +21,13 @@ trait PendaftaranTerbuka
     protected function siapkanPendaftaranTerbuka(): void
     {
         $this->admin = User::factory()->peran(Peran::Admin)->create();
-        $this->actingAs($this->admin)->post('/admin/program', [
+        $this->actingAs($this->admin);
+        $this->buatProgramAktif([
             'nama' => 'Mudik Gratis Lebaran 2027',
             'buka_pada' => '2027-02-01T08:00',
             'tutup_pada' => '2027-02-28T16:00',
             'tanggal_berangkat' => '2027-03-07',
-        ])->assertSessionHasNoErrors();
+        ]);
         $this->post('/admin/bis', ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'S-01', 'kapasitas' => 40])
             ->assertSessionHasNoErrors();
         $this->post('/logout');

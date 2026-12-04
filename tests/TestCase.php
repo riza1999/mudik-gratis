@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Models\Program;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Storage;
@@ -37,6 +38,39 @@ abstract class TestCase extends BaseTestCase
         $this->withoutVite();
         // Aplikasi tidak memakai SSR; tanpa ini, `npm run dev` yang berjalan membuat tes menghubunginya.
         config(['inertia.ssr.enabled' => false]);
+    }
+
+    /** URL halaman atau aksi program pertama yang dibuat dalam tes (id hanya untuk menyusun URL). */
+    protected function urlProgram(string $aksi = ''): string
+    {
+        return '/admin/program/'.Program::query()->min('id').$aksi;
+    }
+
+    /**
+     * Membuat program lewat HTTP seperti admin yang sedang login.
+     *
+     * @param  array<string, string>  $isian
+     * @return string URL halaman program itu
+     */
+    protected function buatProgramDisiapkan(array $isian): string
+    {
+        $respons = $this->post('/admin/program', $isian)->assertSessionHasNoErrors()->assertRedirect();
+
+        return (string) parse_url((string) $respons->headers->get('Location'), PHP_URL_PATH);
+    }
+
+    /**
+     * Membuat lalu mengaktifkan program, lewat HTTP seperti admin yang sedang login.
+     *
+     * @param  array<string, string>  $isian
+     * @return string URL halaman program itu
+     */
+    protected function buatProgramAktif(array $isian): string
+    {
+        $url = $this->buatProgramDisiapkan($isian);
+        $this->post("{$url}/aktifkan")->assertSessionHasNoErrors();
+
+        return $url;
     }
 
     /**

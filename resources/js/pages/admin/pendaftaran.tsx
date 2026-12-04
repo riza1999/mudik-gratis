@@ -28,12 +28,12 @@ const DIHAPUS = '(dihapus)';
 
 export default function Pendaftaran({ pendaftaran, penumpang, ruteId, arsip, tautanWhatsapp, fileKk }: Props) {
     return (
-        <LayoutAdmin bagian={arsip ? '/admin/arsip' : undefined}>
+        <LayoutAdmin bagian={arsip ? '/admin/program' : undefined}>
             <Head title={`Pendaftaran ${pendaftaran.kode}`} />
 
             <div className="space-y-4">
                 {arsip ? (
-                    <Link href={`/admin/arsip/${arsip.id}`} className={KEMBALI}>
+                    <Link href={`/admin/program/${arsip.id}`} className={KEMBALI}>
                         ← Arsip {arsip.nama}
                     </Link>
                 ) : (

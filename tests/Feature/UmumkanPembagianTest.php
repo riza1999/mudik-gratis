@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Pendaftaran;
 use App\Support\QrKode;
 use Illuminate\Support\Carbon;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Concerns\HalamanAdmin;
 use Tests\Concerns\PembagianSampit;
 use Tests\TestCase;
@@ -21,14 +23,14 @@ class UmumkanPembagianTest extends TestCase
         $this->siapkanPembagianSampit();
     }
 
-    /** @return \Illuminate\Testing\TestResponse<\Symfony\Component\HttpFoundation\Response> */
-    private function pindah(string $kode, string $nomorBis): \Illuminate\Testing\TestResponse
+    /** @return TestResponse<Response> */
+    private function pindah(string $kode, string $nomorBis): TestResponse
     {
         return $this->put("/admin/pendaftaran/{$kode}/bis", ['bis_id' => $this->idBis($nomorBis)]);
     }
 
-    /** @return \Illuminate\Testing\TestResponse<\Symfony\Component\HttpFoundation\Response> */
-    private function umumkan(string $rute = 'Sampit'): \Illuminate\Testing\TestResponse
+    /** @return TestResponse<Response> */
+    private function umumkan(string $rute = 'Sampit'): TestResponse
     {
         return $this->post($this->urlRute($rute).'/umumkan');
     }
@@ -152,7 +154,7 @@ class UmumkanPembagianTest extends TestCase
         $pesan = 'Pendaftaran tidak bisa dibuka lagi: sudah ada pembagian yang diumumkan.';
 
         $this->assertFalse($this->programAdmin()['bisaBukaKembali']);
-        $this->post('/admin/program/buka-kembali')->assertSessionHasErrors(['program' => $pesan]);
+        $this->post($this->urlProgram('/buka-kembali'))->assertSessionHasErrors(['program' => $pesan]);
         $program = [
             'nama' => 'Mudik Gratis Lebaran 2027',
             'buka_pada' => '2027-02-15T08:00',   // jadi "belum dibuka"
@@ -160,14 +162,14 @@ class UmumkanPembagianTest extends TestCase
             'tanggal_berangkat' => '2027-03-07',
         ];
         // Tutup manual masih aktif, jadi status tetap ditutup dan perubahan jadwal diterima.
-        $this->put('/admin/program', $program)->assertSessionHasNoErrors();
+        $this->put($this->urlProgram(), $program)->assertSessionHasNoErrors();
 
         // Setelah jadwal tutup lewat, membatalkan tutup manual tidak membuka apa pun.
         $this->travelTo(Carbon::parse('2027-03-01 09:00'));
-        $this->actingAs($this->admin)->post('/admin/program/buka-kembali')->assertSessionHasNoErrors();
-        $this->put('/admin/program', [...$program, 'tutup_pada' => '2027-03-05T16:00'])
+        $this->actingAs($this->admin)->post($this->urlProgram('/buka-kembali'))->assertSessionHasNoErrors();
+        $this->put($this->urlProgram(), [...$program, 'tutup_pada' => '2027-03-05T16:00'])
             ->assertSessionHasErrors(['tutup_pada' => $pesan]);
-        $this->put('/admin/program', [...$program, 'buka_pada' => '2027-03-02T08:00', 'tutup_pada' => '2027-03-05T16:00'])
+        $this->put($this->urlProgram(), [...$program, 'buka_pada' => '2027-03-02T08:00', 'tutup_pada' => '2027-03-05T16:00'])
             ->assertSessionHasErrors(['buka_pada' => $pesan]);
         $this->assertStringNotContainsString('2027-03-05', $this->isiLog());
     }
@@ -306,7 +308,7 @@ class UmumkanPembagianTest extends TestCase
             'tanggal_berangkat' => '2027-06-15',   // balita sudah 2 tahun
         ];
 
-        $this->put('/admin/program', $program)->assertSessionHasErrors([
+        $this->put($this->urlProgram(), $program)->assertSessionHasErrors([
             'tanggal_berangkat' => 'Tanggal keberangkatan tidak bisa diubah: bis yang sudah diumumkan akan kelebihan muatan '
                 .'(S-01 rute Sampit kelebihan 1 kursi). Tambah kapasitas bisnya dulu.',
         ]);
@@ -314,7 +316,7 @@ class UmumkanPembagianTest extends TestCase
         $this->assertStringNotContainsString('tanggal keberangkatan', $this->isiLog());
 
         $this->put('/admin/bis/'.$this->idBis('S-01'), ['nomor' => 'S-01', 'kapasitas' => 4]);
-        $this->put('/admin/program', $program)->assertSessionHasNoErrors();
+        $this->put($this->urlProgram(), $program)->assertSessionHasNoErrors();
         $this->assertNotContains(true, array_column($this->halamanStatus($a)['penumpang'], 'balita'));
     }
 

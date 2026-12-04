@@ -9,11 +9,10 @@ import { cn } from '@/lib/utils';
 const MENU = [
     { href: '/admin', label: 'Dasbor' },
     { href: '/admin/pendaftaran', label: 'Pendaftaran' },
-    { href: '/admin/program', label: 'Program dan jadwal' },
+    { href: '/admin/program', label: 'Program' },
     { href: '/admin/bis', label: 'Bis dan kuota' },
     { href: '/admin/pembagian', label: 'Pembagian bis' },
     { href: '/admin/log', label: 'Log audit' },
-    { href: '/admin/arsip', label: 'Arsip program' },
     { href: '/admin/akun', label: 'Akun petugas' },
 ];
 

@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Admin\AkunController;
-use App\Http\Controllers\Admin\ArsipController;
 use App\Http\Controllers\Admin\BisController;
 use App\Http\Controllers\Admin\DasborController;
 use App\Http\Controllers\Admin\LogAuditController;
@@ -43,14 +42,15 @@ Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')-
 
 Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->group(function () {
     Route::get('/', DasborController::class);
-    Route::get('/program', [ProgramController::class, 'edit']);
+    Route::get('/program', [ProgramController::class, 'index']);
     Route::post('/program', [ProgramController::class, 'store']);
-    Route::put('/program', [ProgramController::class, 'update']);
-    Route::post('/program/tutup', [ProgramController::class, 'tutup']);
-    Route::post('/program/buka-kembali', [ProgramController::class, 'bukaKembali']);
-    Route::post('/program/arsip', [ProgramController::class, 'arsipkan']);
-    Route::get('/arsip', [ArsipController::class, 'index']);
-    Route::get('/arsip/{program}', [ArsipController::class, 'show']);
+    Route::get('/program/{program}', [ProgramController::class, 'show']);
+    Route::put('/program/{program}', [ProgramController::class, 'update']);
+    Route::delete('/program/{program}', [ProgramController::class, 'destroy']);
+    Route::post('/program/{program}/aktifkan', [ProgramController::class, 'aktifkan']);
+    Route::post('/program/{program}/tutup', [ProgramController::class, 'tutup']);
+    Route::post('/program/{program}/buka-kembali', [ProgramController::class, 'bukaKembali']);
+    Route::post('/program/{program}/arsip', [ProgramController::class, 'arsipkan']);
     Route::get('/bis', [BisController::class, 'index']);
     Route::post('/bis', [BisController::class, 'store']);
     Route::put('/bis/{bis}', [BisController::class, 'update']);

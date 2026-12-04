@@ -172,7 +172,7 @@ class KuotaTest extends TestCase
         $this->post('/logout');
         $this->diterimaVerifikator($this->kodeDari($this->daftarKk('6271010101090001', [self::DEWASA_1, self::BALITA])));
 
-        $this->actingAs($this->admin)->put('/admin/program', [
+        $this->actingAs($this->admin)->put($this->urlProgram(), [
             'nama' => 'Mudik Gratis Lebaran 2027',
             'buka_pada' => '2027-02-01T08:00',
             'tutup_pada' => '2027-02-28T16:00',

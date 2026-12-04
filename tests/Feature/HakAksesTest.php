@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Peran;
+use App\Models\Program;
 use App\Models\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -16,6 +17,7 @@ class HakAksesTest extends TestCase
             'admin' => ['/admin'],
             'akun admin' => ['/admin/akun'],
             'program admin' => ['/admin/program'],
+            'satu program admin' => ['/admin/program/1'],
             'bis admin' => ['/admin/bis'],
             'verifikator' => ['/verifikator'],
             'petugas check-in' => ['/checkin'],
@@ -35,6 +37,7 @@ class HakAksesTest extends TestCase
             'verifikator ke admin' => [Peran::Verifikator, '/admin'],
             'verifikator ke akun admin' => [Peran::Verifikator, '/admin/akun'],
             'verifikator ke program admin' => [Peran::Verifikator, '/admin/program'],
+            'verifikator ke satu program' => [Peran::Verifikator, '/admin/program/1'],
             'verifikator ke bis admin' => [Peran::Verifikator, '/admin/bis'],
             'verifikator ke check-in' => [Peran::Verifikator, '/checkin'],
             'petugas check-in ke admin' => [Peran::PetugasCheckin, '/admin'],
@@ -50,6 +53,8 @@ class HakAksesTest extends TestCase
     #[DataProvider('halamanPeranLain')]
     public function test_peran_tidak_bisa_membuka_halaman_peran_lain(Peran $peran, string $halaman): void
     {
+        // Halaman satu program butuh programnya ada, supaya 403 bukan tertutup 404.
+        Program::create(['nama' => 'Uji', 'buka_pada' => '2027-02-01 08:00', 'tutup_pada' => '2027-02-28 16:00', 'tanggal_berangkat' => '2027-03-07']);
         $this->actingAs(User::factory()->peran($peran)->create())
             ->get($halaman)
             ->assertForbidden();

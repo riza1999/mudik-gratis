@@ -26,10 +26,16 @@ trait HalamanAdmin
         return $this->halamanAdmin("/admin/pendaftaran/{$kode}", 'admin/pendaftaran');
     }
 
-    /** @return array<string, mixed> props halaman program dan jadwal */
-    protected function programAdmin(): array
+    /** @return array<string, mixed> props halaman satu program (disiapkan atau aktif) */
+    protected function programAdmin(?string $url = null): array
     {
-        return $this->halamanAdmin('/admin/program', 'admin/program');
+        return $this->halamanAdmin($url ?? $this->urlProgram(), 'admin/program');
+    }
+
+    /** @return list<array<string, mixed>> baris daftar semua program */
+    protected function daftarProgramAdmin(): array
+    {
+        return $this->halamanAdmin('/admin/program', 'admin/program-daftar')['daftar'];
     }
 
     /** @return array<string, array<string, int>> nama rute => (nomor bis => kapasitas) */
@@ -96,7 +102,7 @@ trait HalamanAdmin
     }
 
     /**
-     * Ringkasan satu rute di halaman arsip: pendaftar, menunggu, diterima, ditolak, kursi terpakai, kuota, kuota tersisa.
+     * Ringkasan satu rute di halaman program diarsipkan: pendaftar, menunggu, diterima, ditolak, kursi terpakai, kuota, kuota tersisa.
      *
      * @return list<int>
      */

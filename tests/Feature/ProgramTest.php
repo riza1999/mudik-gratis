@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Peran;
+use App\Models\Program;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -29,10 +30,18 @@ class ProgramTest extends TestCase
         $this->admin = User::factory()->peran(Peran::Admin)->create();
     }
 
+    private const NATAL = [
+        'nama' => 'Mudik Gratis Natal 2027',
+        'buka_pada' => '2027-02-10T08:00',
+        'tutup_pada' => '2027-12-01T16:00',
+        'tanggal_berangkat' => '2027-12-20',
+    ];
+
     /** @param array<string, string> $ubah */
     private function buatProgram(array $ubah = []): void
     {
-        $this->actingAs($this->admin)->post('/admin/program', [...self::PROGRAM, ...$ubah])->assertRedirect('/admin/program')->assertSessionHasNoErrors();
+        $this->actingAs($this->admin);
+        $this->buatProgramAktif([...self::PROGRAM, ...$ubah]);
         $this->post('/logout');
     }
 
@@ -57,26 +66,121 @@ class ProgramTest extends TestCase
         $this->assertSame(['Pangkalan Bun', 'Sampit', 'Buntok', 'Kuala Kurun'], array_column($beranda['rute'], 'nama'));
     }
 
-    public function test_hanya_boleh_ada_satu_program_aktif(): void
+    public function test_program_disiapkan_tidak_terlihat_publik(): void
     {
-        $this->buatProgram();
+        $this->travelTo(Carbon::parse('2027-02-15 12:00'));
+        $this->actingAs($this->admin);
+        $this->buatProgramDisiapkan(self::PROGRAM);
+        $this->post('/logout');
 
-        $this->actingAs($this->admin)->post('/admin/program', [...self::PROGRAM, 'nama' => 'Program Kedua'])
-            ->assertSessionHasErrors('nama');
+        $this->assertNull($this->beranda()['program']);
+        $this->assertNull($this->formulirPendaftaran()['program']);
+        $this->actingAs($this->admin);
+        $this->assertNull($this->dasborAdmin()['program']);
+    }
 
+    public function test_admin_menyiapkan_beberapa_program_juga_saat_ada_program_aktif(): void
+    {
+        $this->actingAs($this->admin);
+        $this->buatProgramAktif(self::PROGRAM);
+        // Jadwal tumpang tindih diterima.
+        $this->buatProgramDisiapkan(self::NATAL);
+        $this->buatProgramDisiapkan([...self::NATAL, 'nama' => 'Mudik Gratis Lebaran 2028', 'tanggal_berangkat' => '2028-03-01']);
+
+        $this->assertSame(
+            ['Mudik Gratis Lebaran 2028' => 'disiapkan', 'Mudik Gratis Natal 2027' => 'disiapkan', 'Mudik Gratis Lebaran 2027' => 'aktif'],
+            array_column($this->daftarProgramAdmin(), 'status', 'nama'),
+        );
         $this->assertSame('Mudik Gratis Lebaran 2027', $this->beranda()['program']['nama']);
+    }
+
+    public function test_aktivasi_ditolak_selama_ada_program_aktif_lain(): void
+    {
+        $this->actingAs($this->admin);
+        $this->buatProgramAktif(self::PROGRAM);
+        $url = $this->buatProgramDisiapkan(self::NATAL);
+
+        $this->assertFalse($this->programAdmin($url)['bisaAktifkan']);
+        $this->post("{$url}/aktifkan")->assertSessionHasErrors([
+            'program' => 'Masih ada program aktif: Mudik Gratis Lebaran 2027. Arsipkan dulu.',
+        ]);
+
+        $this->assertSame('disiapkan', $this->programAdmin($url)['program']['status']);
+        $this->assertSame('Mudik Gratis Lebaran 2027', $this->beranda()['program']['nama']);
+    }
+
+    public function test_aktivasi_ditolak_kalau_jadwal_tutup_sudah_lewat(): void
+    {
+        $this->travelTo(Carbon::parse('2027-02-28 16:00'));
+        $this->actingAs($this->admin);
+        $url = $this->buatProgramDisiapkan(self::PROGRAM);
+
+        $this->post("{$url}/aktifkan")->assertSessionHasErrors('program');
+
+        $this->assertNull($this->beranda()['program']);
+    }
+
+    public function test_program_aktif_tidak_bisa_diaktifkan_lagi_atau_dihapus(): void
+    {
+        $this->actingAs($this->admin);
+        $url = $this->buatProgramAktif(self::PROGRAM);
+
+        $this->post("{$url}/aktifkan")->assertSessionHasErrors('program');
+        $this->delete($url)->assertSessionHasErrors('program');
+
+        $this->assertSame('aktif', $this->programAdmin($url)['program']['status']);
+    }
+
+    public function test_program_diarsipkan_tidak_bisa_diaktifkan_atau_dihapus(): void
+    {
+        $this->actingAs($this->admin);
+        $url = $this->buatProgramAktif(self::PROGRAM);
+        $this->post("{$url}/tutup");
+        $this->post("{$url}/arsip")->assertSessionHasNoErrors();
+
+        $this->post("{$url}/aktifkan")->assertSessionHasErrors('program');
+        $this->delete($url)->assertSessionHasErrors('program');
+
+        $this->assertSame(['diarsipkan'], array_column($this->daftarProgramAdmin(), 'status'));
+    }
+
+    public function test_admin_mengubah_dan_menghapus_program_disiapkan(): void
+    {
+        $this->actingAs($this->admin);
+        $url = $this->buatProgramDisiapkan(self::PROGRAM);
+
+        $this->put($url, [...self::PROGRAM, 'nama' => 'Ganti Nama'])->assertRedirect($url)->assertSessionHasNoErrors();
+        $this->assertSame('Ganti Nama', $this->programAdmin($url)['program']['nama']);
+
+        $this->delete($url)->assertRedirect('/admin/program')->assertSessionHasNoErrors();
+        $this->assertSame([], $this->daftarProgramAdmin());
+        $this->get($url)->assertNotFound();
+    }
+
+    public function test_tutup_buka_kembali_dan_arsip_hanya_untuk_program_aktif(): void
+    {
+        $this->travelTo(Carbon::parse('2027-02-15 12:00'));
+        $this->actingAs($this->admin);
+        $url = $this->buatProgramDisiapkan(self::PROGRAM);
+
+        $this->post("{$url}/tutup")->assertNotFound();
+        $this->post("{$url}/buka-kembali")->assertNotFound();
+        $this->post("{$url}/arsip")->assertNotFound();
+
+        $halaman = $this->programAdmin($url);
+        $this->assertSame([false, false, false, true], [$halaman['bisaTutup'], $halaman['bisaBukaKembali'], $halaman['bisaArsip'], $halaman['bisaAktifkan']]);
     }
 
     public function test_admin_mengubah_program_aktif(): void
     {
         $this->buatProgram();
 
-        $this->actingAs($this->admin)->put('/admin/program', [
+        $this->actingAs($this->admin)->put($this->urlProgram(), [
             'nama' => 'Mudik Gratis Natal 2027',
             'buka_pada' => '2027-11-01T08:00',
             'tutup_pada' => '2027-12-01T16:00',
             'tanggal_berangkat' => '2027-12-20',
-        ])->assertRedirect('/admin/program')->assertSessionHasNoErrors();
+        ])->assertRedirect($this->urlProgram())->assertSessionHasNoErrors();
 
         $program = $this->beranda()['program'];
 
@@ -123,7 +227,7 @@ class ProgramTest extends TestCase
         $this->buatProgram();
         $this->assertStatusJadwal('buka');
 
-        $this->actingAs($this->admin)->post('/admin/program/tutup')->assertRedirect('/admin/program');
+        $this->actingAs($this->admin)->post($this->urlProgram('/tutup'))->assertRedirect($this->urlProgram());
         $this->post('/logout');
 
         $this->assertStatusJadwal('ditutup');
@@ -146,9 +250,9 @@ class ProgramTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2027-02-15 12:00'));
         $this->buatProgram();
-        $this->actingAs($this->admin)->post('/admin/program/tutup');
+        $this->actingAs($this->admin)->post($this->urlProgram('/tutup'));
 
-        $this->post('/admin/program/buka-kembali')->assertRedirect('/admin/program');
+        $this->post($this->urlProgram('/buka-kembali'))->assertRedirect($this->urlProgram());
         $this->post('/logout');
 
         $this->assertStatusJadwal('buka');
@@ -158,17 +262,17 @@ class ProgramTest extends TestCase
     public function test_halaman_program_membawa_isian_dan_aksi_sesuai_jadwal(): void
     {
         $this->actingAs($this->admin);
-        $this->assertNull($this->programAdmin()['program']);
+        $this->assertSame([], $this->daftarProgramAdmin());
 
         $this->travelTo(Carbon::parse('2027-02-15 12:00'));
         $this->buatProgram();
         $this->actingAs($this->admin);
 
         $halaman = $this->programAdmin();
-        $this->assertSame([...self::PROGRAM, 'jadwal' => 'buka', 'ditutupManual' => false], $halaman['program']);
+        $this->assertSame(['id' => Program::query()->value('id'), ...self::PROGRAM, 'status' => 'aktif', 'jadwal' => 'buka', 'ditutupManual' => false], $halaman['program']);
         $this->assertSame([true, false, false], [$halaman['bisaTutup'], $halaman['bisaBukaKembali'], $halaman['bisaArsip']]);
 
-        $this->post('/admin/program/tutup');
+        $this->post($this->urlProgram('/tutup'));
 
         $halaman = $this->programAdmin();
         $this->assertSame('ditutup', $halaman['program']['jadwal']);
@@ -182,7 +286,7 @@ class ProgramTest extends TestCase
 
         $this->actingAs($this->admin);
         $this->assertFalse($this->programAdmin()['bisaTutup']);
-        $this->post('/admin/program/tutup')->assertSessionHasErrors('program');
+        $this->post($this->urlProgram('/tutup'))->assertSessionHasErrors('program');
         $this->post('/logout');
 
         $this->assertStatusJadwal('belum_dibuka');

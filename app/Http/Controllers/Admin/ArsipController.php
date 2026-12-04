@@ -10,25 +10,11 @@ use App\Models\Rute;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Admin membaca program yang sudah diarsipkan. Tidak ada aksi ubah. */
+/** Halaman program yang sudah diarsipkan (dipanggil ProgramController::show). Tidak ada aksi ubah. */
 class ArsipController extends Controller
 {
-    public function index(): Response
-    {
-        return Inertia::render('admin/arsip-daftar', [
-            'daftar' => Program::query()->whereNotNull('diarsipkan_pada')->orderByDesc('tanggal_berangkat')->get()
-                ->map(fn (Program $program) => [
-                    'id' => $program->id,
-                    'nama' => $program->nama,
-                    'tanggalBerangkat' => $program->tanggal_berangkat->translatedFormat('j F Y'),
-                ]),
-        ]);
-    }
-
     public function show(Program $program): Response
     {
-        abort_unless($program->diarsipkan(), 404);
-
         $daftar = Pendaftaran::query()->with('rute')->withCount('penumpang')
             ->where('program_id', $program->id)->orderBy('rute_id')->orderBy('id')->paginate(50);
 

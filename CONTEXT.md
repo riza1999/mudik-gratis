@@ -2,15 +2,17 @@
 
 ## Istilah
 
-- **Program**: satu periode mudik gratis (nama, jadwal buka/tutup pendaftaran, satu tanggal keberangkatan). Hanya satu program aktif. Program lama diarsipkan hanya-baca tanpa file KK.
-- **Arsip**: admin mengarsipkan program aktif setelah pendaftarannya tidak buka; tidak bisa dibatalkan. Semua file KK program itu dihapus, kuota per rute dan nomor bis yang sudah diumumkan disalin, dan verifikasi serta check-in berhenti. Halaman status tetap bisa dibuka (tanpa QR). Setelah itu admin bisa membuat program baru.
-- **Anonimisasi**: tugas harian, 90 hari setelah tanggal keberangkatan. Nama, NIK, nomor KK, nomor WhatsApp, alasan penolakan (seluruhnya), dan file KK dihapus; usia, status, rute, dan kode pendaftaran tetap, sehingga ringkasan per rute tetap ada. Program yang belum diarsipkan ikut diarsipkan.
+- **Program**: satu periode mudik gratis (mis. Mudik Natal 2026) dengan nama, jadwal buka/tutup pendaftaran, satu tanggal keberangkatan, rute yang dilayani, dan bisnya sendiri. Berstatus `disiapkan`, `aktif`, lalu `diarsipkan`.
+- **Program disiapkan**: program yang belum diaktifkan. Boleh lebih dari satu, jadwalnya boleh tumpang tindih, hanya terlihat admin, dan boleh diubah atau dihapus.
+- **Program aktif**: satu-satunya program yang sedang berjalan. Admin mengaktifkannya secara manual kalau tidak ada program aktif lain, jadwal lengkap, jadwal tutup belum lewat, minimal satu rute dipilih, dan setiap rute terpilih punya bis. Tidak bisa kembali ke `disiapkan`.
+- **Arsip**: admin mengarsipkan program aktif setelah pendaftarannya tidak buka; tidak bisa dibatalkan. Semua file KK program itu dihapus, kuota per rute dan nomor bis yang sudah diumumkan disalin, dan verifikasi serta check-in berhenti. Halaman status tetap bisa dibuka (tanpa QR). Setelah itu admin bisa mengaktifkan program berikutnya.
+- **Anonimisasi**: tugas harian, 90 hari setelah tanggal keberangkatan. Nama, NIK, nomor KK, nomor WhatsApp, alasan penolakan (seluruhnya), dan file KK dihapus; usia, status, rute, dan kode pendaftaran tetap, sehingga ringkasan per rute tetap ada. Program aktif yang belum diarsipkan ikut diarsipkan; program disiapkan dilewati.
 - **Jadwal pendaftaran**: rentang jadwal buka (termasuk) sampai jadwal tutup (tidak termasuk) di program aktif. Statusnya `belum dibuka`, `buka`, atau `ditutup`; formulir hanya bisa dikirim saat `buka`. Berbeda dari status pendaftaran.
 - **Tutup manual**: admin menutup pendaftaran sebelum jadwal tutup. Bisa dibatalkan; setelah itu status kembali mengikuti jadwal (lihat batasannya di **Umumkan**).
 - **Beranda**: halaman publik `/` berisi jadwal pendaftaran, tanggal keberangkatan, dan sisa kuota per rute.
-- **Rute**: tujuan dari Palangkaraya. Ada empat rute tetap: Pangkalan Bun, Sampit, Buntok, Kuala Kurun.
-- **Bis**: kendaraan dalam satu rute, dengan kapasitas kursi. Diatur admin.
-- **Kuota**: total kursi semua bis dalam satu rute.
+- **Rute**: tujuan dari Palangkaraya, dalam satu daftar induk yang diatur admin. Setiap program memilih rute yang dilayaninya; rute yang tidak dipilih tidak tampil di program itu. Rute hanya bisa dihapus kalau belum pernah dipakai; ganti nama juga berlaku di arsip. Rute tidak bisa dikeluarkan dari program aktif kalau sudah ada pendaftaran di situ, apa pun statusnya.
+- **Bis**: kendaraan milik satu program, melayani satu rute, dengan kapasitas kursi. Diatur admin. Program baru mulai tanpa bis.
+- **Kuota**: total kursi semua bis satu rute dalam satu program.
 - **Pendaftar**: orang yang mengisi formulir. Tidak punya akun.
 - **Pendaftaran**: satu pengajuan per nomor KK (satu nomor KK hanya boleh punya satu pendaftaran menunggu atau diterima per program, di rute mana pun; NIK tidak dicek dobel), berisi pendaftar, nomor WhatsApp, file KK, rute, dan 1 sampai 5 penumpang. Diidentifikasi dengan **kode pendaftaran**.
 - **Kode pendaftaran**: 8 karakter acak (tanpa 0/O/1/I/L) yang menjadi satu-satunya akses pendaftar ke **halaman status**. Tidak berurutan dan tidak bisa ditebak.

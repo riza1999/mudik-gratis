@@ -38,26 +38,26 @@ class ArsipProgramTest extends TestCase
 
     private function arsipkan(): string
     {
-        $url = '/admin/arsip/'.Program::query()->value('id');
-        $this->actingAs($this->admin)->post('/admin/program/arsip')->assertSessionHasNoErrors()->assertRedirect($url);
+        $url = $this->urlProgram();
+        $this->actingAs($this->admin)->post($this->urlProgram('/arsip'))->assertSessionHasNoErrors()->assertRedirect($url);
 
         return $url;
     }
 
     public function test_program_yang_pendaftarannya_masih_buka_tidak_bisa_diarsipkan(): void
     {
-        $this->actingAs($this->admin)->post('/admin/program/arsip')->assertSessionHasErrors('program');
+        $this->actingAs($this->admin)->post($this->urlProgram('/arsip'))->assertSessionHasErrors('program');
 
         $this->assertSame('Mudik Gratis Lebaran 2027', $this->programAdmin()['program']['nama']);
-        $this->assertSame([], $this->halamanAdmin('/admin/arsip', 'admin/arsip-daftar')['daftar']);
+        $this->assertSame(['aktif'], array_column($this->daftarProgramAdmin(), 'status'));
     }
 
     public function test_mengarsipkan_mengalihkan_ke_halaman_arsip_dengan_pesan(): void
     {
-        $this->actingAs($this->admin)->post('/admin/program/tutup');
-        $url = '/admin/arsip/'.Program::query()->value('id');
+        $this->actingAs($this->admin)->post($this->urlProgram('/tutup'));
+        $url = $this->urlProgram();
 
-        $this->post('/admin/program/arsip', [], ['X-Inertia' => 'true'])->assertRedirect($url);
+        $this->post($this->urlProgram('/arsip'), [], ['X-Inertia' => 'true'])->assertRedirect($url);
 
         $this->assertSame('Program diarsipkan dan file KK dihapus.', $this->halamanAdmin($url, 'admin/arsip')['pesan']);
     }
@@ -69,8 +69,8 @@ class ArsipProgramTest extends TestCase
         $url = $this->arsipkan();
 
         $this->assertSame(
-            [['id' => Program::query()->value('id'), 'nama' => 'Mudik Gratis Lebaran 2027', 'tanggalBerangkat' => '7 Maret 2027']],
-            $this->halamanAdmin('/admin/arsip', 'admin/arsip-daftar')['daftar'],
+            [['id' => Program::query()->value('id'), 'nama' => 'Mudik Gratis Lebaran 2027', 'tanggalBerangkat' => '7 Maret 2027', 'status' => 'diarsipkan']],
+            $this->daftarProgramAdmin(),
         );
         // Pendaftar 1, menunggu 0, diterima 1, ditolak 0, kursi 2, kuota 9, tersisa 7.
         $this->assertSame([1, 0, 1, 0, 2, 9, 7], $this->ringkasanArsip($url, 'Sampit'));
@@ -109,17 +109,17 @@ class ArsipProgramTest extends TestCase
         $this->keluargaDiumumkan();
         $this->arsipkan();
 
-        $this->put('/admin/program', [
+        $this->put($this->urlProgram(), [
             'nama' => 'Diganti', 'buka_pada' => '2027-02-01T08:00',
             'tutup_pada' => '2027-02-28T16:00', 'tanggal_berangkat' => '2027-03-07',
         ])->assertNotFound();
-        $this->post('/admin/program/buka-kembali')->assertNotFound();
+        $this->post($this->urlProgram('/buka-kembali'))->assertNotFound();
     }
 
     public function test_verifikator_tidak_bisa_memutuskan_pendaftaran_di_arsip(): void
     {
         $kode = $this->daftarKeluarga('Keluarga B', 1);
-        $this->actingAs($this->admin)->post('/admin/program/tutup');
+        $this->actingAs($this->admin)->post($this->urlProgram('/tutup'));
         $this->arsipkan();
 
         $this->actingAs($this->verifikator);
@@ -161,15 +161,15 @@ class ArsipProgramTest extends TestCase
         $this->assertNull($status['qr']);
     }
 
-    public function test_setelah_arsip_admin_membuat_program_baru(): void
+    public function test_setelah_arsip_admin_mengaktifkan_program_berikutnya(): void
     {
         $this->keluargaDiumumkan();
         $this->arsipkan();
 
-        $this->post('/admin/program', [
+        $this->buatProgramAktif([
             'nama' => 'Mudik Gratis Natal 2027', 'buka_pada' => '2027-11-01T08:00',
             'tutup_pada' => '2027-12-01T16:00', 'tanggal_berangkat' => '2027-12-20',
-        ])->assertSessionHasNoErrors();
+        ]);
 
         $this->assertSame('Mudik Gratis Natal 2027', $this->beranda()['program']['nama']);
         $this->assertSame([], $this->daftarPendaftaranAdmin());
@@ -187,7 +187,7 @@ class ArsipProgramTest extends TestCase
     {
         $this->actingAs(User::factory()->peran(Peran::Verifikator)->create());
 
-        $this->post('/admin/program/arsip')->assertForbidden();
-        $this->get('/admin/arsip')->assertForbidden();
+        $this->post($this->urlProgram('/arsip'))->assertForbidden();
+        $this->get($this->urlProgram())->assertForbidden();
     }
 }

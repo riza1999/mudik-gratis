@@ -16,7 +16,9 @@ class AnonimkanProgram extends Command
     public function handle(): int
     {
         $hasil = self::SUCCESS;
+        // Program disiapkan dilewati: tidak punya data pribadi, dan tidak boleh terkunci sebagai arsip.
         Program::query()
+            ->whereNotNull('diaktifkan_pada')
             ->whereNull('dianonimkan_pada')
             ->whereDate('tanggal_berangkat', '<=', now()->subDays(ArsipProgram::HARI_RETENSI)->toDateString())
             ->get()

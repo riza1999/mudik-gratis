@@ -8,13 +8,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Satu periode mudik gratis. Hanya satu program aktif (belum diarsipkan).
+ * Satu periode mudik gratis: disiapkan, lalu aktif (hanya satu), lalu diarsipkan.
  *
  * @property string $nama
  * @property Carbon $buka_pada
  * @property Carbon $tutup_pada
  * @property Carbon $tanggal_berangkat
  * @property bool $ditutup_manual
+ * @property Carbon|null $diaktifkan_pada
  * @property Carbon|null $diarsipkan_pada
  * @property array<int, int>|null $kuota_arsip rute_id => kuota saat diarsipkan
  * @property Carbon|null $dianonimkan_pada
@@ -33,7 +34,17 @@ class Program extends Model
 
     public static function aktif(): ?self
     {
-        return self::query()->whereNull('diarsipkan_pada')->first();
+        return self::query()->whereNotNull('diaktifkan_pada')->whereNull('diarsipkan_pada')->first();
+    }
+
+    /** `disiapkan`, `aktif`, atau `diarsipkan`. */
+    public function status(): string
+    {
+        return match (true) {
+            $this->diarsipkan() => 'diarsipkan',
+            $this->diaktifkan_pada !== null => 'aktif',
+            default => 'disiapkan',
+        };
     }
 
     /** Program arsip hanya-baca dan tanpa file KK. */
@@ -95,6 +106,7 @@ class Program extends Model
             'tutup_pada' => 'datetime',
             'tanggal_berangkat' => 'date',
             'ditutup_manual' => 'boolean',
+            'diaktifkan_pada' => 'datetime',
             'diarsipkan_pada' => 'datetime',
             'kuota_arsip' => 'array',
             'dianonimkan_pada' => 'datetime',

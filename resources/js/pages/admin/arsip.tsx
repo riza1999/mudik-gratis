@@ -22,12 +22,12 @@ type Props = {
 
 export default function Arsip({ program, daftarStatus, daftarRute, daftar, halaman }: Props) {
     return (
-        <LayoutAdmin bagian="/admin/arsip">
+        <LayoutAdmin bagian="/admin/program">
             <Head title={`Arsip ${program.nama}`} />
 
             <div className="space-y-4">
-                <Link href="/admin/arsip" className="text-primary inline-flex min-h-11 items-center underline">
-                    ← Arsip program
+                <Link href="/admin/program" className="text-primary inline-flex min-h-11 items-center underline">
+                    ← Daftar program
                 </Link>
                 <h1 className="text-2xl font-bold">{program.nama}</h1>
                 <p>
