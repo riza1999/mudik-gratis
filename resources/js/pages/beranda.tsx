@@ -76,7 +76,7 @@ function Hero({ program }: { program: Program | null }) {
                     </div>
                 </div>
                 <img
-                    src="/img/gubwagub.png"
+                    src="/img/gubwagub2.png"
                     alt="Gubernur Kalimantan Tengah H. Agustiar Sabran dan Wakil Gubernur H. Edy Pratowo"
                     width={860}
                     height={658}
