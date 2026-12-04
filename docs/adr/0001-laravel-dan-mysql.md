@@ -13,6 +13,7 @@ Spec meminta satu aplikasi web monolit dengan tampilan dirender server, dibangun
 - Kerangka kerja: **Laravel** (versi 13) dengan tampilan Blade tanpa langkah build JavaScript.
 - Database produksi: **MySQL 8** (InnoDB). Kuota dicek dengan `lockForUpdate()` pada baris rute di dalam transaksi.
 - Pengembangan lokal dan tes memakai **SQLite**. Tes memakai SQLite di memori lewat `RefreshDatabase`.
+- Simulasi dev/staging boleh memakai MySQL 8.4 dan object storage S3 lewat `compose.yaml`; disk `kk` berpindah ke S3 dengan `KK_DRIVER=s3` (bawaan disk lokal; produksi memakai S3, lihat ADR 0002).
 - Tes memakai PHPUnit. Seam HTTP diuji di `tests/Feature`, modul logika murni di `tests/Unit`.
 - Jam selalu dibaca lewat `now()`, supaya tes bisa mengatur waktu dengan `travelTo()`.
 - Zona waktu aplikasi tetap `Asia/Jakarta` (WIB, zona Palangkaraya), ditulis langsung di `config/app.php`. Jadwal disimpan dan ditampilkan dalam WIB.

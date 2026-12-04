@@ -1,0 +1,46 @@
+# Layanan pendukung untuk simulasi staging/dev di OrbStack: MySQL 8.4 + object storage S3.
+# Kredensial di bawah hanya untuk lokal, jangan dipakai di server mana pun.
+# Port hanya dibuka di 127.0.0.1.
+name: mudik-gratis
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: mudik_gratis
+      MYSQL_USER: mudik
+      MYSQL_PASSWORD: mudik-lokal
+      MYSQL_ROOT_PASSWORD: root-lokal
+      TZ: Asia/Jakarta
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # lewat TCP, supaya server sementara saat inisialisasi tidak dianggap sehat
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot-lokal"]
+      interval: 5s
+      retries: 30
+
+  # SeaweedFS: server S3-compatible satu kontainer; bucket dibuat otomatis saat start.
+  storage:
+    image: chrislusf/seaweedfs:4.56
+    restart: unless-stopped
+    command: ["mini", "-dir=/data", "-admin.ui=false"]
+    environment:
+      AWS_ACCESS_KEY_ID: mudik
+      AWS_SECRET_ACCESS_KEY: mudik-lokal-secret
+      S3_BUCKET: mudik-gratis
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8333"]
+      interval: 5s
+      retries: 30
+
+volumes:
+  mysql-data:
+  storage-data:
