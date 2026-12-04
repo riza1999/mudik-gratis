@@ -22,7 +22,7 @@ Setiap tes turunan `Tests\TestCase` otomatis mendapat:
   untuk halaman status `halamanStatus()`, `assertStatusPendaftaran()`, dan `assertPenumpangDiStatus()`
   (`tests/Concerns/HalamanStatus.php`); untuk formulir pendaftaran dan kirim ulang `formulirPendaftaran()`,
   `formulirKirimUlang()`, dan `assertPilihanRute()` (`tests/Concerns/HalamanFormulir.php`); untuk halaman
-  verifikator `antreanVerifikator()`, `cariVerifikator()`, dan `detailVerifikator()`
+  verifikator `antreanVerifikator()`, `antreanRute()`, `cariVerifikator()`, dan `detailVerifikator()`
   (`tests/Concerns/HalamanVerifikator.php`); untuk halaman admin `dasborAdmin()`,
   `daftarPendaftaranAdmin()`, `detailAdmin()`, `programAdmin()`, `daftarProgramAdmin()`, `bisAdmin()`, `akunAdmin()`,
   `pembagianAdmin()`, `isiBis()`, dan `tidakMuat()` (`tests/Concerns/HalamanAdmin.php`).

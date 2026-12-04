@@ -21,6 +21,7 @@ type Props = {
         menunggu: boolean;
         usiaBisaDikoreksi: boolean;
         rute: string;
+        ruteId: number;
         sisaKuota: number;
         nomorKk: string;
         whatsapp: string;
@@ -171,8 +172,8 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, fil
             <Head title={`Pendaftaran ${pendaftaran.kode}`} />
 
             <div className="space-y-4">
-                <Link href="/verifikator" className="text-primary inline-flex min-h-11 items-center underline">
-                    ← Antrean
+                <Link href={`/verifikator/rute/${pendaftaran.ruteId}`} className="text-primary inline-flex min-h-11 items-center underline">
+                    ← Antrean {pendaftaran.rute}
                 </Link>
                 <h1 className="text-2xl font-bold">
                     {pendaftaran.nama} <span className="text-muted-foreground font-mono text-base font-normal">{pendaftaran.kode}</span>
