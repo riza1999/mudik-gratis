@@ -146,7 +146,7 @@ function Keputusan({ pendaftaran, pilihanAlasan }: Pick<Props, 'pendaftaran' | '
                                 onChange={(e) => tolak.setData('catatan', e.target.value)}
                                 aria-invalid={!!tolak.errors.catatan}
                                 aria-describedby={tolak.errors.catatan ? 'galat-catatan' : undefined}
-                                className={ISIAN}
+                                className={`${ISIAN} min-h-24`}
                             />
                             <Galat id="galat-catatan" pesan={tolak.errors.catatan} />
                         </div>
