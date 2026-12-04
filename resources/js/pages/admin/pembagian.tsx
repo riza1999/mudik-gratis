@@ -2,11 +2,13 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
 import type { FormEvent } from 'react';
 
-import { ISIAN } from '@/components/isian';
+import { ISIAN, LABEL } from '@/components/isian';
 import { Konfirmasi } from '@/components/konfirmasi';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import LayoutAdmin from '@/layouts/layout-admin';
 
 type Pendaftaran = { kode: string; nama: string; kursi: number; penumpang: number };
@@ -32,16 +34,16 @@ function Pindah({ pendaftaran, bisKini, pilihan }: { pendaftaran: Pendaftaran; b
 
     return (
         <form onSubmit={kirim} className="flex flex-wrap items-end gap-2">
-                <label className="text-sm font-semibold">
+                <Label className={`${LABEL} text-sm`}>
                     {bisKini ? 'Pindah ke bis' : 'Tempatkan di bis'}
-                    <select value={data.bis_id} onChange={(e) => setData('bis_id', Number(e.target.value))} className={`${ISIAN} block`}>
+                    <NativeSelect value={data.bis_id} onChange={(e) => setData('bis_id', Number(e.target.value))} className={ISIAN}>
                         {pilihan.map((bis) => (
                             <option key={bis.id} value={bis.id}>
                                 {bis.nomor} (sisa {Math.max(0, bis.kapasitas - bis.terisi)})
                             </option>
                         ))}
-                    </select>
-                </label>
+                    </NativeSelect>
+                </Label>
                 <Button type="submit" variant="outline" disabled={processing || data.bis_id === bisKini || pilihan.length === 0} aria-label={`Pindahkan ${pendaftaran.kode}`}>
                     {processing ? 'Memindahkan…' : 'Pindahkan'}
                 </Button>

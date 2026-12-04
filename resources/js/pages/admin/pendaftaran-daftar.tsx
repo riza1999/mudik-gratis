@@ -2,8 +2,11 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 
 import { BADAN, BARIS, JUDUL_BARIS, KEPALA, SEL, TABEL, TAUTAN_SEL } from '@/components/tabel-kartu';
+import { ISIAN, LABEL } from '@/components/isian';
 import NavigasiHalaman, { type Halaman } from '@/components/navigasi-halaman';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import LayoutAdmin from '@/layouts/layout-admin';
 
 type Saringan = { rute: number | null; status: string | null };
@@ -14,8 +17,6 @@ type Props = {
     daftar: { kode: string; nama: string; rute: string; jumlahPenumpang: number; status: string }[];
     halaman: Halaman;
 };
-
-const PILIHAN = 'border-input bg-card min-h-11 w-full rounded-md border px-3 text-lg';
 
 function Saring({ saringan, pilihanRute, pilihanStatus }: Pick<Props, 'saringan' | 'pilihanRute' | 'pilihanStatus'>) {
     const [rute, setRute] = useState(String(saringan.rute ?? ''));
@@ -31,28 +32,28 @@ function Saring({ saringan, pilihanRute, pilihanStatus }: Pick<Props, 'saringan'
 
     return (
         <form onSubmit={kirim} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto] lg:max-w-2xl">
-            <label className="font-semibold">
+            <Label className={LABEL}>
                 Rute
-                <select value={rute} onChange={(e) => setRute(e.target.value)} className={PILIHAN}>
+                <NativeSelect value={rute} onChange={(e) => setRute(e.target.value)} className={ISIAN}>
                     <option value="">Semua</option>
                     {pilihanRute.map((p) => (
                         <option key={p.id} value={p.id}>
                             {p.nama}
                         </option>
                     ))}
-                </select>
-            </label>
-            <label className="font-semibold">
+                </NativeSelect>
+            </Label>
+            <Label className={LABEL}>
                 Status
-                <select value={status} onChange={(e) => setStatus(e.target.value)} className={PILIHAN}>
+                <NativeSelect value={status} onChange={(e) => setStatus(e.target.value)} className={ISIAN}>
                     <option value="">Semua</option>
                     {pilihanStatus.map((p) => (
                         <option key={p.nilai} value={p.nilai}>
                             {p.label}
                         </option>
                     ))}
-                </select>
-            </label>
+                </NativeSelect>
+            </Label>
             <Button type="submit" variant="aksi" disabled={sibuk}>
                 {sibuk ? 'Menyaring…' : 'Saring'}
             </Button>

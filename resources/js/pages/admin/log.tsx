@@ -1,10 +1,12 @@
 import { Head, router } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 
-import { Galat, ISIAN, Isian } from '@/components/isian';
+import { Galat, ISIAN, Isian, LABEL } from '@/components/isian';
 import NavigasiHalaman, { type Halaman } from '@/components/navigasi-halaman';
 import { BADAN, BARIS, JUDUL_BARIS, KEPALA, SEL, TABEL } from '@/components/tabel-kartu';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import LayoutAdmin from '@/layouts/layout-admin';
 
 type NamaSaringan = 'pengguna' | 'aksi' | 'dari' | 'sampai';
@@ -36,10 +38,10 @@ function Saring({ saringan, galatSaring, pilihanPengguna, pilihanAksi }: Omit<Pr
 
     const pilihan = (nama: 'pengguna' | 'aksi', label: string, daftar: { nilai: string; label: string }[]) => (
         <div className="space-y-1">
-            <label htmlFor={nama} className="block font-semibold">
+            <Label htmlFor={nama} className={LABEL}>
                 {label}
-            </label>
-            <select
+            </Label>
+            <NativeSelect
                 id={nama}
                 value={isian[nama]}
                 onChange={(e) => ubah(nama)(e.target.value)}
@@ -53,7 +55,7 @@ function Saring({ saringan, galatSaring, pilihanPengguna, pilihanAksi }: Omit<Pr
                         {p.label}
                     </option>
                 ))}
-            </select>
+            </NativeSelect>
             <Galat id={`galat-${nama}`} pesan={galatSaring[nama]} />
         </div>
     );

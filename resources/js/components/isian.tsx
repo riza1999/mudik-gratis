@@ -1,8 +1,12 @@
 import type { ComponentProps } from 'react';
 
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
-export const ISIAN = 'border-input bg-card min-h-11 w-full rounded-md border px-3 text-lg';
+/** Penyesuaian komponen shadcn: sasaran sentuh minimal 44px dan huruf besar. */
+export const ISIAN = 'bg-card h-auto min-h-11 text-lg md:text-lg';
+export const LABEL = 'block text-base leading-normal font-semibold';
 
 export function Galat({ id, pesan }: { id?: string; pesan?: string }) {
     return (
@@ -20,10 +24,10 @@ type Props = Omit<ComponentProps<'input'>, 'onChange'> & { id: string; label: st
 export function Isian({ id, label, galat, onChange, className, ...props }: Props) {
     return (
         <div className={cn('space-y-1', className)}>
-            <label htmlFor={id} className="block font-semibold">
+            <Label htmlFor={id} className={LABEL}>
                 {label}
-            </label>
-            <input
+            </Label>
+            <Input
                 id={id}
                 {...props}
                 onChange={(e) => onChange(e.target.value)}
