@@ -49,6 +49,15 @@ class KuotaTest extends TestCase
         return $this->daftar(['nomor_kk' => $nomorKk, 'penumpang' => $penumpang]);
     }
 
+    public function test_beranda_membawa_total_kuota_per_rute(): void
+    {
+        $this->diterimaVerifikator($this->kodeDari($this->daftarKk('6271010101090001', [self::DEWASA_1])));
+
+        // Total kuota tidak berkurang oleh kursi yang sudah terpakai.
+        $this->assertSame(3, array_column($this->beranda()['rute'], 'kuota', 'nama')['Sampit']);
+        $this->assertKuota('Sampit', 2);
+    }
+
     public function test_pendaftaran_yang_butuh_lebih_dari_sisa_kuota_ditolak(): void
     {
         $this->diterimaVerifikator($this->kodeDari($this->daftarKk('6271010101090001', [self::DEWASA_1, self::DEWASA_2])));

@@ -25,6 +25,7 @@ class HalamanDepanController extends Controller
             ] : null,
             'rute' => $program ? Rute::semua()->map(fn (Rute $rute) => [
                 'nama' => $rute->nama,
+                'kuota' => $rute->kuota(),
                 'sisaKuota' => $rute->sisaKuota(),
                 'orangMenunggu' => (int) $rute->orang_menunggu,
             ])->all() : [],

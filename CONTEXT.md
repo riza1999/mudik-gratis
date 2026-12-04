@@ -9,7 +9,7 @@
 - **Anonimisasi**: tugas harian, 90 hari setelah tanggal keberangkatan. Nama, NIK, nomor KK, nomor WhatsApp, alasan penolakan (seluruhnya), dan file KK dihapus; usia, status, rute, dan kode pendaftaran tetap, sehingga ringkasan per rute tetap ada. Program aktif yang belum diarsipkan ikut diarsipkan; program disiapkan dilewati.
 - **Jadwal pendaftaran**: rentang jadwal buka (termasuk) sampai jadwal tutup (tidak termasuk) di program aktif. Statusnya `belum dibuka`, `buka`, atau `ditutup`; formulir hanya bisa dikirim saat `buka`. Berbeda dari status pendaftaran.
 - **Tutup manual**: admin menutup pendaftaran sebelum jadwal tutup. Bisa dibatalkan; setelah itu status kembali mengikuti jadwal (lihat batasannya di **Umumkan**).
-- **Beranda**: halaman publik `/` berisi jadwal pendaftaran, tanggal keberangkatan, dan sisa kuota per rute.
+- **Beranda**: halaman publik `/` berisi jadwal pendaftaran, tanggal keberangkatan, serta sisa kuota dan total kuota per rute.
 - **Rute**: tujuan dari Palangkaraya, dalam satu daftar induk yang diatur admin. Setiap program memilih rute yang dilayaninya; rute yang tidak dipilih tidak tampil di program itu. Rute hanya bisa dihapus kalau belum pernah dipakai; ganti nama juga berlaku di arsip. Rute tidak bisa dikeluarkan dari program aktif kalau sudah ada pendaftaran di situ, apa pun statusnya.
 - **Bis**: kendaraan milik satu program, melayani satu rute, dengan kapasitas kursi. Diatur admin. Program baru mulai tanpa bis.
 - **Kuota**: total kursi semua bis satu rute dalam satu program.

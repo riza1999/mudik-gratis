@@ -1,9 +1,12 @@
 import { Head } from '@inertiajs/react';
 import { CalendarClock, CircleCheck, CircleX, Search } from 'lucide-react';
+import { Fragment } from 'react';
 
 import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemSeparator, ItemTitle } from '@/components/ui/item';
 import LayoutPublik from '@/layouts/layout-publik';
 
 type Program = {
@@ -14,7 +17,7 @@ type Program = {
     tanggalBerangkat: string;
 };
 
-type Rute = { nama: string; sisaKuota: number; orangMenunggu: number };
+type Rute = { nama: string; kuota: number; sisaKuota: number; orangMenunggu: number };
 
 function StatusJadwal({ program }: { program: Program }) {
     switch (program.status) {
@@ -42,32 +45,58 @@ function StatusJadwal({ program }: { program: Program }) {
     }
 }
 
+function Hero({ program }: { program: Program | null }) {
+    return (
+        <section aria-labelledby="judul-program" className="bg-primary text-primary-foreground relative overflow-hidden [&_:focus-visible]:outline-white">
+            {/* Ornamen Dayak: hiasan saja. */}
+            <img src="/img/dayak/ukiran.png" alt="" className="pointer-events-none absolute -top-10 -left-24 w-96 opacity-10" />
+            <img src="/img/dayak/talawang.png" alt="" className="pointer-events-none absolute right-0 bottom-0 w-80 opacity-20 sm:w-[28rem]" />
+
+            <div className="relative mx-auto grid max-w-3xl items-end gap-6 px-4 pt-8 md:grid-cols-2 md:pt-10">
+                <div className="flex flex-col items-start gap-4 md:self-center md:pb-10">
+                    <Badge variant="aksi">Mudik Gratis dari Palangkaraya</Badge>
+                    <h1 id="judul-program" className="text-3xl font-bold text-balance sm:text-4xl">
+                        {program?.nama ?? 'Mudik Gratis'}
+                    </h1>
+                    <p className="text-balance">
+                        {program ? `Berangkat ${program.tanggalBerangkat}.` : 'Belum ada program mudik gratis yang dibuka. Silakan cek lagi nanti.'}
+                    </p>
+                    <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+                        {program?.status === 'buka' && (
+                            <Button asChild variant="aksi" size="lg">
+                                <a href="/daftar">Daftar sekarang</a>
+                            </Button>
+                        )}
+                        <Button asChild variant="secondary" size="lg">
+                            <a href="/status">
+                                <Search aria-hidden data-icon="inline-start" />
+                                Cek status pendaftaran
+                            </a>
+                        </Button>
+                    </div>
+                </div>
+                <img
+                    src="/img/gubwagub.png"
+                    alt="Gubernur Kalimantan Tengah H. Agustiar Sabran dan Wakil Gubernur H. Edy Pratowo"
+                    width={860}
+                    height={658}
+                    className="mx-auto h-auto w-full max-w-md"
+                />
+            </div>
+        </section>
+    );
+}
+
 export default function Beranda({ program, rute }: { program: Program | null; rute: Rute[] }) {
     return (
-        <LayoutPublik>
+        <LayoutPublik hero={<Hero program={program} />}>
             <Head title="Mudik Gratis" />
 
-            <div className="space-y-5">
-                <h1 className="text-2xl font-bold text-balance sm:text-3xl">{program?.nama ?? 'Mudik Gratis dari Palangkaraya'}</h1>
-
-                {program ? <StatusJadwal program={program} /> : <p>Belum ada program mudik gratis yang dibuka. Silakan cek lagi nanti.</p>}
-
-                <div className="flex flex-col gap-3 sm:flex-row">
-                    {program?.status === 'buka' && (
-                        <Button asChild variant="aksi">
-                            <a href="/daftar">Daftar sekarang</a>
-                        </Button>
-                    )}
-                    <Button asChild variant="outline">
-                        <a href="/status">
-                            <Search aria-hidden />
-                            Cek status pendaftaran
-                        </a>
-                    </Button>
-                </div>
-
+            <div className="flex flex-col gap-5">
                 {program && (
                     <>
+                        <StatusJadwal program={program} />
+
                         <Card>
                             <CardContent>
                                 <dl className="grid gap-4 sm:grid-cols-2">
@@ -85,41 +114,41 @@ export default function Beranda({ program, rute }: { program: Program | null; ru
                             </CardContent>
                         </Card>
 
-                        <section aria-labelledby="judul-kuota">
-                            <h2 id="judul-kuota" className="mb-3 text-xl font-bold">
-                                Sisa kuota per rute
-                            </h2>
-                            <Card>
-                                <ul className="divide-y">
-                                    {rute.map((r) => (
-                                        <li key={r.nama} className="flex items-center justify-between gap-4 px-5 py-3">
-                                            <div>
-                                                <p className="font-semibold">
-                                                    <span className="text-muted-foreground block text-sm font-normal">Palangkaraya →</span>
-                                                    {r.nama}
-                                                </p>
-                                            </div>
-                                            <p className="text-right tabular-nums">
-                                                {r.sisaKuota > 0 ? (
-                                                    <>
-                                                        <span className="text-2xl font-bold">{r.sisaKuota}</span> kursi kosong
-                                                    </>
-                                                ) : (
-                                                    <span className="bg-bahaya text-bahaya-foreground inline-block rounded-md px-2 py-0.5 font-bold">
-                                                        Penuh
-                                                    </span>
-                                                )}
-                                                {r.orangMenunggu > 0 && (
-                                                    <span className="text-muted-foreground block text-sm">
-                                                        {r.orangMenunggu} orang menunggu verifikasi
-                                                    </span>
-                                                )}
-                                            </p>
-                                        </li>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle role="heading" aria-level={2}>
+                                    Sisa kuota per rute
+                                </CardTitle>
+                                <CardDescription>Keberangkatan dari Palangkaraya</CardDescription>
+                            </CardHeader>
+                            <CardContent className="px-1 py-2">
+                                <ItemGroup>
+                                    {rute.map((r, i) => (
+                                        <Fragment key={r.nama}>
+                                            {i > 0 && <ItemSeparator />}
+                                            <Item role="listitem" size="sm">
+                                                <ItemContent>
+                                                    <ItemDescription>Palangkaraya →</ItemDescription>
+                                                    <ItemTitle className="text-base font-semibold">{r.nama}</ItemTitle>
+                                                </ItemContent>
+                                                <ItemActions className="flex-col items-end gap-0 tabular-nums">
+                                                    {r.sisaKuota > 0 ? (
+                                                        <p>
+                                                            <span className="text-2xl font-bold">{r.sisaKuota}</span> kursi kosong dari {r.kuota}
+                                                        </p>
+                                                    ) : (
+                                                        <Badge variant="bahaya">Penuh</Badge>
+                                                    )}
+                                                    {r.orangMenunggu > 0 && (
+                                                        <p className="text-muted-foreground">{r.orangMenunggu} orang menunggu verifikasi</p>
+                                                    )}
+                                                </ItemActions>
+                                            </Item>
+                                        </Fragment>
                                     ))}
-                                </ul>
-                            </Card>
-                        </section>
+                                </ItemGroup>
+                            </CardContent>
+                        </Card>
                     </>
                 )}
             </div>
