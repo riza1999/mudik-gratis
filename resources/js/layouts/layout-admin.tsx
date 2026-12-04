@@ -1,10 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Menu } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
-import { Button } from '@/components/ui/button';
+import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, useSidebar } from '@/components/ui/sidebar';
 import LayoutPetugas from '@/layouts/layout-petugas';
-import { cn } from '@/lib/utils';
 
 const MENU = [
     { href: '/admin', label: 'Dasbor' },
@@ -16,43 +14,59 @@ const MENU = [
     { href: '/admin/akun', label: 'Akun petugas' },
 ];
 
+function Menu({ path }: { path: string }) {
+    const { setOpenMobile } = useSidebar();
+
+    return (
+        <SidebarMenu>
+            {MENU.map((item) => {
+                const aktif = item.href === '/admin' ? path === item.href : path === item.href || path.startsWith(`${item.href}/`);
+                return (
+                    <SidebarMenuItem key={item.href}>
+                        <SidebarMenuButton
+                            asChild
+                            isActive={aktif}
+                            className="text-primary data-[active=true]:bg-aksi data-[active=true]:text-aksi-foreground h-auto min-h-11 px-3 text-base font-semibold data-[active=true]:font-semibold"
+                        >
+                            {/* Ditutup juga saat memilih halaman yang sedang dibuka. */}
+                            <Link href={item.href} aria-current={aktif ? 'page' : undefined} onClick={() => setOpenMobile(false)}>
+                                {item.label}
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                );
+            })}
+        </SidebarMenu>
+    );
+}
+
 /**
- * Halaman admin: sidebar di layar lebar, menu yang bisa dibuka di ponsel.
+ * Halaman admin: sidebar yang bisa diciutkan di layar lebar, laci di ponsel.
  * `bagian` menimpa penanda aktif kalau halaman berada di bawah menu lain daripada alamatnya.
  */
 export default function LayoutAdmin({ bagian, children }: { bagian?: string; children: ReactNode }) {
     const url = usePage().url.split('?')[0];
-    const path = bagian ?? url;
-    const [buka, setBuka] = useState(false);
-
-    const menu = (
-        <nav aria-label="Menu admin" className="mb-5 md:sticky md:top-20 md:mb-0">
-            <Button type="button" variant="outline" aria-expanded={buka} aria-controls="menu-admin" onClick={() => setBuka(!buka)} className="w-full md:hidden">
-                <Menu aria-hidden />
-                Menu
-            </Button>
-            <ul id="menu-admin" className={cn('mt-2 space-y-1 md:mt-0 md:block', !buka && 'hidden')}>
-                {MENU.map((item) => {
-                    const aktif = item.href === '/admin' ? path === item.href : path === item.href || path.startsWith(`${item.href}/`);
-                    return (
-                        <li key={item.href}>
-                            <Link
-                                href={item.href}
-                                aria-current={aktif ? 'page' : undefined}
-                                className={cn('flex min-h-11 items-center rounded-md px-3 font-semibold', aktif ? 'bg-aksi text-aksi-foreground' : 'text-primary hover:bg-accent')}
-                            >
-                                {item.label}
-                            </Link>
-                        </li>
-                    );
-                })}
-            </ul>
-        </nav>
-    );
+    // Setiap halaman memasang layout baru, jadi keadaan ciut dibaca lagi dari cookie milik Sidebar.
+    const [terbuka] = useState(() => !document.cookie.includes('sidebar_state=false'));
 
     return (
-        <LayoutPetugas beranda="/admin" lebar samping={menu}>
-            {children}
-        </LayoutPetugas>
+        <SidebarProvider defaultOpen={terbuka} className="block">
+            <LayoutPetugas
+                beranda="/admin"
+                lebar
+                samping={
+                    // Mulai di bawah header petugas (tinggi 3.75rem).
+                    <Sidebar className="top-15 h-[calc(100svh-3.75rem)]">
+                        <SidebarContent className="p-2">
+                            <nav aria-label="Menu admin">
+                                <Menu path={bagian ?? url} />
+                            </nav>
+                        </SidebarContent>
+                    </Sidebar>
+                }
+            >
+                {children}
+            </LayoutPetugas>
+        </SidebarProvider>
     );
 }

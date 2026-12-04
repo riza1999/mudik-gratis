@@ -3,6 +3,7 @@ import { CircleCheck, LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Alert } from '@/components/ui/alert';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 
 type Props = { pengguna: { nama: string; peran: string }; pesan: string | null };
@@ -12,7 +13,7 @@ type PropsLayout = { beranda: string; lebar?: boolean; samping?: ReactNode; chil
 /**
  * Kerangka halaman petugas: nama, peran, dan tombol keluar menempel di atas saat digulir.
  * `beranda` adalah halaman awal peran itu. `lebar` untuk halaman yang dirancang di layar lebar.
- * `samping` adalah menu: di atas isi pada layar kecil, di kiri pada layar lebar.
+ * `samping` adalah `Sidebar` (butuh `SidebarProvider` di luarnya); tombol pembukanya ada di header.
  */
 export default function LayoutPetugas({ beranda, lebar = false, samping, children }: PropsLayout) {
     const { pengguna, pesan } = usePage<Props>().props;
@@ -24,7 +25,8 @@ export default function LayoutPetugas({ beranda, lebar = false, samping, childre
             {/* Cincin fokus bawaan kurang kontras di atas biru. */}
             <header className="bg-primary text-primary-foreground sticky top-0 z-10 [&_:focus-visible]:outline-white">
                 <div className={cn(wadah, 'flex items-center justify-between gap-3 py-2')}>
-                    <a href={beranda} className="flex min-h-11 min-w-0 items-center gap-3">
+                    {samping && <SidebarTrigger className="size-11 shrink-0 hover:bg-white/15 hover:text-white [&_svg:not([class*='size-'])]:size-6" />}
+                    <a href={beranda} className="mr-auto flex min-h-11 min-w-0 items-center gap-3">
                         <img src="/img/logo-dishub.png" alt="Mudik Gratis" width={88} height={30} className="box-content h-7.5 w-auto rounded-md bg-white p-1" />
                         <span className="min-w-0 text-sm leading-tight">
                             <span className="block truncate font-bold">{pengguna.nama}</span>
@@ -42,9 +44,9 @@ export default function LayoutPetugas({ beranda, lebar = false, samping, childre
                 </div>
             </header>
 
-            <div className={cn(wadah, 'py-6', samping && 'md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:items-start md:gap-6')}>
+            <div className="flex">
                 {samping}
-                <main className="min-w-0">
+                <main className={cn(wadah, 'min-w-0 py-6')}>
                     {pesan && (
                         <Alert variant="berhasil" role="status" className="mb-5">
                             <CircleCheck aria-hidden />
