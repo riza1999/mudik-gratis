@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 
 import { BADAN, BARIS, JUDUL_BARIS, KEPALA, SEL, TABEL } from '@/components/tabel-kartu';
 import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LayoutAdmin from '@/layouts/layout-admin';
 
 type Penumpang = { no: number; kode: string; nama: string; usia: number; balita: boolean; nik: string };
@@ -46,42 +47,42 @@ export default function Manifest({ rute, daftarBis }: Props) {
                             <p>Kosong.</p>
                         ) : (
                             <div className="lg:bg-card lg:overflow-x-auto lg:rounded-xl lg:border">
-                                <table role="table" className={TABEL}>
-                                    <thead role="rowgroup" className={KEPALA}>
-                                        <tr role="row">
+                                <Table role="table" className={TABEL}>
+                                    <TableHeader role="rowgroup" className={KEPALA}>
+                                        <TableRow role="row">
                                             {['No', 'Kode', 'Nama', 'Usia', 'Balita', 'NIK'].map((judul) => (
-                                                <th key={judul} role="columnheader" scope="col" className="px-3 py-2">
+                                                <TableHead key={judul} role="columnheader" scope="col" className="h-auto px-3 py-2">
                                                     {judul}
-                                                </th>
+                                                </TableHead>
                                             ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody role="rowgroup" className={BADAN}>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody role="rowgroup" className={BADAN}>
                                         {bis.penumpang.map((p) => (
-                                            <tr key={p.no} role="row" className={BARIS}>
-                                                <th role="rowheader" scope="row" className={JUDUL_BARIS}>
+                                            <TableRow key={p.no} role="row" className={BARIS}>
+                                                <TableHead role="rowheader" scope="row" className={JUDUL_BARIS}>
                                                     <span className="lg:hidden">No </span>
                                                     {p.no}
-                                                </th>
-                                                <td role="cell" data-label="Kode" className={`${SEL} font-mono`}>
+                                                </TableHead>
+                                                <TableCell role="cell" data-label="Kode" className={`${SEL} font-mono`}>
                                                     {p.kode}
-                                                </td>
-                                                <td role="cell" data-label="Nama" className={SEL}>
+                                                </TableCell>
+                                                <TableCell role="cell" data-label="Nama" className={SEL}>
                                                     {p.nama}
-                                                </td>
-                                                <td role="cell" data-label="Usia" className={SEL}>
+                                                </TableCell>
+                                                <TableCell role="cell" data-label="Usia" className={SEL}>
                                                     {p.usia}
-                                                </td>
-                                                <td role="cell" data-label="Balita" className={SEL}>
+                                                </TableCell>
+                                                <TableCell role="cell" data-label="Balita" className={SEL}>
                                                     {p.balita ? 'Balita' : '—'}
-                                                </td>
-                                                <td role="cell" data-label="NIK" className={`${SEL} font-mono`}>
+                                                </TableCell>
+                                                <TableCell role="cell" data-label="NIK" className={`${SEL} font-mono`}>
                                                     {p.nik}
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         ))}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
                         )}
                     </section>

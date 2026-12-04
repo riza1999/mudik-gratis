@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 
 import { BADAN, BARIS, JUDUL_BARIS, KEPALA, SEL, TABEL, TAUTAN_SEL } from '@/components/tabel-kartu';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export type RingkasanRute = {
     id: number;
@@ -36,47 +37,47 @@ export default function TabelRute({ daftarStatus, daftarRute, tautan = false }: 
                 Pendaftar dan kolom status menghitung pendaftaran (satu per KK). Kursi terpakai menghitung penumpang bukan balita dari pendaftaran diterima.
             </p>
             <div className="lg:bg-card lg:overflow-x-auto lg:rounded-xl lg:border">
-                <table role="table" className={TABEL}>
-                    <thead role="rowgroup" className={KEPALA}>
-                        <tr role="row">
+                <Table role="table" className={TABEL}>
+                    <TableHeader role="rowgroup" className={KEPALA}>
+                        <TableRow role="row">
                             {['Rute', 'Pendaftar', ...daftarStatus.map((s) => s.label), 'Kursi terpakai', 'Kuota', 'Kuota tersisa'].map((judul) => (
-                                <th key={judul} role="columnheader" scope="col" className="px-3 py-2">
+                                <TableHead key={judul} role="columnheader" scope="col" className="h-auto px-3 py-2">
                                     {judul}
-                                </th>
+                                </TableHead>
                             ))}
-                        </tr>
-                    </thead>
-                    <tbody role="rowgroup" className={BADAN}>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody role="rowgroup" className={BADAN}>
                         {daftarRute.map((rute) => (
-                            <tr key={rute.id} role="row" className={BARIS}>
-                                <th role="rowheader" scope="row" className={JUDUL_BARIS}>
+                            <TableRow key={rute.id} role="row" className={BARIS}>
+                                <TableHead role="rowheader" scope="row" className={JUDUL_BARIS}>
                                     {rute.nama}
-                                </th>
-                                <td role="cell" data-label="Pendaftar" className={SEL}>
+                                </TableHead>
+                                <TableCell role="cell" data-label="Pendaftar" className={SEL}>
                                     {angka(rute.pendaftar, `/admin/pendaftaran?rute=${rute.id}`, `${rute.pendaftar} pendaftar rute ${rute.nama}`)}
-                                </td>
+                                </TableCell>
                                 {daftarStatus.map((s) => (
-                                    <td key={s.nilai} role="cell" data-label={s.label} className={SEL}>
+                                    <TableCell key={s.nilai} role="cell" data-label={s.label} className={SEL}>
                                         {angka(
                                             rute.status[s.nilai],
                                             `/admin/pendaftaran?rute=${rute.id}&status=${s.nilai}`,
                                             `${rute.status[s.nilai]} ${s.label.toLowerCase()} rute ${rute.nama}`,
                                         )}
-                                    </td>
+                                    </TableCell>
                                 ))}
-                                <td role="cell" data-label="Kursi terpakai" className={SEL}>
+                                <TableCell role="cell" data-label="Kursi terpakai" className={SEL}>
                                     {rute.kursiTerpakai}
-                                </td>
-                                <td role="cell" data-label="Kuota" className={SEL}>
+                                </TableCell>
+                                <TableCell role="cell" data-label="Kuota" className={SEL}>
                                     {rute.kuota}
-                                </td>
-                                <td role="cell" data-label="Kuota tersisa" className={SEL}>
+                                </TableCell>
+                                <TableCell role="cell" data-label="Kuota tersisa" className={SEL}>
                                     {rute.sisaKuota}
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ))}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
         </>
     );
