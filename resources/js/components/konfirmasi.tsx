@@ -41,7 +41,7 @@ export function Konfirmasi({ pemicu, judul, akibat, lanjut, onLanjut, disabled, 
                 <AlertDialogDescription className="text-foreground text-base">{akibat}</AlertDialogDescription>
                 <AlertDialogFooter className="pt-2">
                     <AlertDialogCancel>Batal</AlertDialogCancel>
-                    <AlertDialogAction onClick={onLanjut} className="bg-bahaya-foreground hover:bg-bahaya-foreground/90 text-white">
+                    <AlertDialogAction onClick={onLanjut} className="bg-bahaya-foreground! hover:bg-bahaya-foreground/90!">
                         {lanjut}
                     </AlertDialogAction>
                 </AlertDialogFooter>
