@@ -1,10 +1,12 @@
 import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
-import { Galat, Isian, ISIAN } from '@/components/isian';
+import { Galat, Isian, ISIAN, LABEL } from '@/components/isian';
 import { Konfirmasi } from '@/components/konfirmasi';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import LayoutAdmin from '@/layouts/layout-admin';
 import { useBersihkanGalat } from '@/lib/use-bersihkan-galat';
 
@@ -86,16 +88,16 @@ function BuatAkun({ pilihanPeran }: Pick<Props, 'pilihanPeran'>) {
             <Isian id="name" label="Nama" value={data.name} galat={errors.name} onChange={(v) => setData('name', v)} required maxLength={100} />
             <Isian id="username" label="Username" value={data.username} galat={errors.username} onChange={(v) => setData('username', v)} required maxLength={50} autoComplete="off" />
             <div className="space-y-1">
-                <label htmlFor="peran" className="block font-semibold">
+                <Label htmlFor="peran" className={LABEL}>
                     Peran
-                </label>
-                <select id="peran" value={data.peran} onChange={(e) => setData('peran', e.target.value)} aria-invalid={!!errors.peran} aria-describedby={errors.peran ? 'galat-peran' : undefined} className={ISIAN}>
+                </Label>
+                <NativeSelect id="peran" value={data.peran} onChange={(e) => setData('peran', e.target.value)} aria-invalid={!!errors.peran} aria-describedby={errors.peran ? 'galat-peran' : undefined} className={ISIAN}>
                     {pilihanPeran.map((p) => (
                         <option key={p.nilai} value={p.nilai}>
                             {p.label}
                         </option>
                     ))}
-                </select>
+                </NativeSelect>
                 <Galat id="galat-peran" pesan={errors.peran} />
             </div>
             <Isian
