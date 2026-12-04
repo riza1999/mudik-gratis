@@ -7,7 +7,7 @@ import { Alert } from '@/components/ui/alert';
 type Pengguna = { nama: string; peran: string } | null;
 
 /** Kerangka halaman publik. */
-export default function LayoutPublik({ children }: { children: ReactNode }) {
+export default function LayoutPublik({ children, hero }: { children: ReactNode; hero?: ReactNode }) {
     // Halaman 429 dirender sebelum data bersama dipasang, jadi keduanya bisa tidak ada.
     const {
         component,
@@ -41,6 +41,8 @@ export default function LayoutPublik({ children }: { children: ReactNode }) {
                 </div>
             </header>
 
+            {hero}
+
             <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
                 {pesan && (
                     <Alert variant="berhasil" role="status" className="mb-5">
@@ -51,13 +53,13 @@ export default function LayoutPublik({ children }: { children: ReactNode }) {
                 {children}
             </main>
 
-            {!pengguna && component !== 'auth/masuk' && (
-                <footer className="text-muted-foreground mx-auto w-full max-w-3xl px-4 pb-4 text-sm">
-                    <a href="/login" className="text-primary inline-flex min-h-11 items-center underline">
-                        Masuk (admin, verifikator, petugas check-in)
-                    </a>
-                </footer>
-            )}
+            {/*{!pengguna && component !== 'auth/masuk' && (*/}
+            {/*    <footer className="text-muted-foreground mx-auto w-full max-w-3xl px-4 pb-4 text-sm">*/}
+            {/*        <a href="/login" className="text-primary inline-flex min-h-11 items-center underline">*/}
+            {/*            Masuk (admin, verifikator, petugas check-in)*/}
+            {/*        </a>*/}
+            {/*    </footer>*/}
+            {/*)}*/}
         </div>
     );
 }
