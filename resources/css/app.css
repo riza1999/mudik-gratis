@@ -98,6 +98,11 @@
 }
 
 @layer base {
+    /* Halaman petugas: tombol setinggi isian (44px), termasuk di dialog yang dirender di luar layout. */
+    body:has([data-petugas]) {
+        --tinggi-tombol: 2.75rem;
+    }
+
     * {
         @apply border-border;
     }

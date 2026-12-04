@@ -21,7 +21,7 @@ export default function LayoutPetugas({ beranda, lebar = false, samping, childre
     const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
 
     return (
-        <div className="min-h-dvh">
+        <div data-petugas className="min-h-dvh">
             {/* Cincin fokus bawaan kurang kontras di atas biru. */}
             <header className="bg-primary text-primary-foreground sticky top-0 z-10 [&_:focus-visible]:outline-white">
                 <div className={cn(wadah, 'flex items-center justify-between gap-3 py-2')}>
