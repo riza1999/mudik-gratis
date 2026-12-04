@@ -28,6 +28,7 @@ class BisProgramTest extends TestCase
             'nama' => 'Mudik Gratis Natal 2027', 'buka_pada' => '2027-11-01T08:00',
             'tutup_pada' => '2027-12-01T16:00', 'tanggal_berangkat' => '2027-12-20',
         ]);
+        $this->pilihRute($this->urlNatal, 'Pangkalan Bun', 'Sampit', 'Buntok', 'Kuala Kurun');
     }
 
     private function tambahBisNatal(string $nomor, int $kapasitas): int

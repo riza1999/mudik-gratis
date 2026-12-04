@@ -15,6 +15,8 @@ enum AksiAudit: string
     case AktifkanProgram = 'aktifkan_program';
     case TutupManual = 'tutup_manual';
     case BatalkanTutupManual = 'batalkan_tutup_manual';
+    case TambahRuteProgram = 'tambah_rute_program';
+    case KeluarkanRuteProgram = 'keluarkan_rute_program';
     case TambahBis = 'tambah_bis';
     case UbahBis = 'ubah_bis';
     case HapusBis = 'hapus_bis';
@@ -44,6 +46,8 @@ enum AksiAudit: string
             self::AktifkanProgram => 'Aktifkan program',
             self::TutupManual => 'Tutup manual',
             self::BatalkanTutupManual => 'Batalkan tutup manual',
+            self::TambahRuteProgram => 'Tambah rute program',
+            self::KeluarkanRuteProgram => 'Keluarkan rute program',
             self::TambahBis => 'Tambah bis',
             self::UbahBis => 'Ubah bis',
             self::HapusBis => 'Hapus bis',

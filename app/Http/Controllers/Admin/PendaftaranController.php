@@ -33,7 +33,7 @@ class PendaftaranController extends Controller
 
         return Inertia::render('admin/pendaftaran-daftar', [
             'saringan' => ['rute' => $rute?->id, 'status' => $status?->value],
-            'pilihanRute' => Rute::query()->orderBy('urutan')->get()->map(fn (Rute $r) => ['id' => $r->id, 'nama' => $r->nama])->values(),
+            'pilihanRute' => Rute::dilayani(Program::aktif())->get()->map(fn (Rute $r) => ['id' => $r->id, 'nama' => $r->nama])->values(),
             'pilihanStatus' => StatusPendaftaran::pilihan(),
             'daftar' => collect($daftar->items())->map(fn (Pendaftaran $p) => [
                 'kode' => $p->kode,

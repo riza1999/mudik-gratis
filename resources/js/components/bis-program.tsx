@@ -1,5 +1,5 @@
-import { useForm } from '@inertiajs/react';
-import type { FormEvent } from 'react';
+import { useForm, usePage } from '@inertiajs/react';
+import { useState, type FormEvent } from 'react';
 
 import { Galat, Isian } from '@/components/isian';
 import { Konfirmasi } from '@/components/konfirmasi';
@@ -9,6 +9,7 @@ import { useBersihkanGalat } from '@/lib/use-bersihkan-galat';
 
 type Bis = { id: number; nomor: string; kapasitas: number };
 export type Rute = { id: number; nama: string; kuota: number; bis: Bis[] };
+export type RuteLain = { id: number; nama: string };
 
 const BARIS = 'grid items-start gap-2 sm:grid-cols-[1fr_8rem_auto_auto]';
 // Tombol sejajar dengan isian, di bawah baris label.
@@ -90,13 +91,37 @@ function TambahBis({ programId, rute, kapasitasMaks }: { programId: number; rute
     );
 }
 
-/** Bis dan kuota satu program, per rute. */
-export default function BisProgram({ programId, daftarRute, kapasitasMaks }: { programId: number; daftarRute: Rute[]; kapasitasMaks: number }) {
+type Props = { programId: number; daftarRute: Rute[]; ruteLain: RuteLain[]; kapasitasMaks: number };
+
+/** Rute yang dilayani satu program, beserta bis dan kuotanya. */
+export default function BisProgram({ programId, daftarRute, ruteLain, kapasitasMaks }: Props) {
+    // Galat `rute` tampil di dekat tombol yang ditekan.
+    const aksi = useForm<{ rute_id?: number; rute?: string }>({});
+    const [ditekan, setDitekan] = useState<number>();
+    useBersihkanGalat(aksi);
+    const url = `/admin/program/${programId}/rute`;
+    // Tambah bis di rute yang baru saja dikeluarkan: kartunya sudah hilang, jadi galatnya tampil di sini.
+    const { errors } = usePage().props;
+
+    function tambah(id: number) {
+        setDitekan(id);
+        aksi.transform(() => ({ rute_id: id }));
+        aksi.post(url, { preserveScroll: true });
+    }
+
+    function keluarkan(id: number) {
+        setDitekan(id);
+        aksi.delete(`${url}/${id}`, { preserveScroll: true });
+    }
+
     return (
         <section aria-labelledby="judul-bis" className="space-y-4">
             <h2 id="judul-bis" className="text-xl font-bold">
-                Bis dan kuota per rute
+                Rute, bis, dan kuota
             </h2>
+            <Galat pesan={errors.rute_id} />
+
+            {daftarRute.length === 0 && <p>Belum ada rute dipilih. Program butuh minimal satu rute untuk diaktifkan.</p>}
 
             {daftarRute.map((rute) => (
                 <Card key={rute.id}>
@@ -115,9 +140,35 @@ export default function BisProgram({ programId, daftarRute, kapasitasMaks }: { p
                         )}
                         {/* key: isian dimuat ulang saat pindah program */}
                         <TambahBis key={programId} programId={programId} rute={rute} kapasitasMaks={kapasitasMaks} />
+                        <div className="mt-3 space-y-1 border-t pt-3">
+                            <Konfirmasi
+                                pemicu={`Keluarkan rute ${rute.nama}`}
+                                judul={`Keluarkan rute ${rute.nama} dari program ini?`}
+                                akibat="Semua bis rute ini di program ini, beserta draf pembagiannya, ikut dihapus. Di program aktif ditolak kalau sudah ada pendaftaran di rute ini atau pembagiannya sudah diumumkan."
+                                lanjut="Keluarkan rute"
+                                disabled={aksi.processing}
+                                onLanjut={() => keluarkan(rute.id)}
+                            />
+                            {ditekan === rute.id && <Galat pesan={aksi.errors.rute} />}
+                        </div>
                     </CardContent>
                 </Card>
             ))}
+
+            {ruteLain.length > 0 && (
+                <Card>
+                    <CardContent className="space-y-3">
+                        <h3 className="text-lg font-bold">Rute yang belum dilayani</h3>
+                        <div className="flex flex-wrap gap-2">
+                            {ruteLain.map((rute) => (
+                                <Button key={rute.id} type="button" variant="outline" disabled={aksi.processing} onClick={() => tambah(rute.id)}>
+                                    Layani rute {rute.nama}
+                                </Button>
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
         </section>
     );
 }

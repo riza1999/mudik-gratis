@@ -31,7 +31,7 @@ Setiap tes turunan `Tests\TestCase` otomatis mendapat:
   Kode aplikasi wajib membaca jam lewat `now()`.
 
 Untuk menyiapkan program lewat HTTP (login sebagai admin) ada `buatProgramDisiapkan()`,
-`buatProgramAktif()`, dan `urlProgram()` (`tests/TestCase.php`).
+`buatProgramAktif()` (empat rute, tanpa bis), `pilihRute()`, `idRute()`, dan `urlProgram()` (`tests/TestCase.php`).
 
 Contoh: `tests/Feature/LoginTest.php` (login per peran), `tests/Feature/HakAksesTest.php`.
 

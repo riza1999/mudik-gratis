@@ -81,7 +81,7 @@ class PendaftaranController extends Controller
                 'nama' => $program->nama,
                 'tanggalBerangkat' => $program->tanggal_berangkat->translatedFormat('l, j F Y'),
             ] : null,
-            'rute' => $program ? Rute::semua()->map(fn (Rute $rute) => [
+            'rute' => $program ? Rute::semua($program)->map(fn (Rute $rute) => [
                 'id' => $rute->id,
                 'nama' => $rute->nama,
                 'penuh' => $rute->penuh(),

@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\Peran;
 use App\Models\Bis;
-use App\Models\Rute;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\HalamanAdmin;
@@ -28,12 +27,6 @@ class BisTest extends TestCase
             'tutup_pada' => '2027-02-28T16:00',
             'tanggal_berangkat' => '2027-03-07',
         ]);
-    }
-
-    /** Id hanya dipakai untuk menyusun URL; perilaku diperiksa lewat halaman. */
-    private function idRute(string $nama): int
-    {
-        return Rute::where('nama', $nama)->value('id');
     }
 
     private function tambahBis(string $rute, string $nomor, int $kapasitas): void

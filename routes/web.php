@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\LogAuditController;
 use App\Http\Controllers\Admin\PembagianController;
 use App\Http\Controllers\Admin\PendaftaranController as PendaftaranAdminController;
 use App\Http\Controllers\Admin\ProgramController;
+use App\Http\Controllers\Admin\RuteProgramController;
 use App\Http\Controllers\Checkin\CheckinController;
 use App\Http\Controllers\FileKkController;
 use App\Http\Controllers\HalamanDepanController;
@@ -51,6 +52,8 @@ Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->gro
     Route::post('/program/{program}/tutup', [ProgramController::class, 'tutup']);
     Route::post('/program/{program}/buka-kembali', [ProgramController::class, 'bukaKembali']);
     Route::post('/program/{program}/arsip', [ProgramController::class, 'arsipkan']);
+    Route::post('/program/{program}/rute', [RuteProgramController::class, 'store']);
+    Route::delete('/program/{program}/rute/{rute}', [RuteProgramController::class, 'destroy']);
     Route::post('/program/{program}/bis', [BisController::class, 'store']);
     Route::put('/bis/{bis}', [BisController::class, 'update']);
     Route::delete('/bis/{bis}', [BisController::class, 'destroy']);

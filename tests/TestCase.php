@@ -2,7 +2,9 @@
 
 namespace Tests;
 
+use App\Models\Bis;
 use App\Models\Program;
+use App\Models\Rute;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Storage;
@@ -68,9 +70,30 @@ abstract class TestCase extends BaseTestCase
     protected function buatProgramAktif(array $isian): string
     {
         $url = $this->buatProgramDisiapkan($isian);
+        // Aktivasi butuh bis di setiap rute terpilih: aktifkan dengan Sampit berbis sementara, lalu
+        // buang bisnya dan layani rute lain. Hasilnya program aktif dengan empat rute tanpa bis.
+        $this->pilihRute($url, 'Sampit');
+        $this->post("{$url}/bis", ['rute_id' => $this->idRute('Sampit'), 'nomor' => 'SEMENTARA', 'kapasitas' => 1])
+            ->assertSessionHasNoErrors();
         $this->post("{$url}/aktifkan")->assertSessionHasNoErrors();
+        $this->delete('/admin/bis/'.Bis::query()->where('nomor', 'SEMENTARA')->value('id'))->assertSessionHasNoErrors();
+        $this->pilihRute($url, 'Pangkalan Bun', 'Buntok', 'Kuala Kurun');
 
         return $url;
+    }
+
+    /** Id hanya dipakai untuk menyusun isian formulir; perilaku diperiksa lewat halaman. */
+    protected function idRute(string $nama): int
+    {
+        return Rute::where('nama', $nama)->value('id');
+    }
+
+    /** Menambah rute ke program lewat HTTP seperti admin yang sedang login. */
+    protected function pilihRute(string $url, string ...$daftar): void
+    {
+        foreach ($daftar as $nama) {
+            $this->post("{$url}/rute", ['rute_id' => $this->idRute($nama)])->assertSessionHasNoErrors()->assertRedirect($url);
+        }
     }
 
     /**

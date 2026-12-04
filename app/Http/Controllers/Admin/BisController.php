@@ -29,6 +29,11 @@ class BisController extends Controller
 
         DB::transaction(function () use ($program, $data) {
             Program::kunciBelumDiarsipkan($program->id);
+            // Diperiksa setelah program dikunci: rute bisa sedang dikeluarkan.
+            if (! $program->melayani((int) $data['rute_id'])) {
+                $nama = Rute::query()->findOrFail($data['rute_id'])->nama;
+                throw ValidationException::withMessages(['rute_id' => "Rute {$nama} tidak dilayani program ini."]);
+            }
             $bis = Bis::create([...$data, 'program_id' => $program->id]);
             Audit::catat(AksiAudit::TambahBis, $bis->namaDiLog(), "kapasitas {$bis->kapasitas}");
         });

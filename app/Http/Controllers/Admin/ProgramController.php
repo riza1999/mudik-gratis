@@ -53,6 +53,8 @@ class ProgramController extends Controller
                 'bis' => $rute->bisBerurutan($program)
                     ->map(fn (Bis $bis) => ['id' => $bis->id, 'nomor' => $bis->nomor, 'kapasitas' => $bis->kapasitas]),
             ])->values(),
+            'ruteLain' => Rute::query()->whereKeyNot($program->rute()->pluck('rute.id'))->orderBy('urutan')->get()
+                ->map(fn (Rute $rute) => ['id' => $rute->id, 'nama' => $rute->nama]),
             'kapasitasMaks' => Bis::KAPASITAS_MAKS,
             'program' => [
                 'id' => $program->id,
@@ -104,7 +106,7 @@ class ProgramController extends Controller
                 $terkini->status() !== 'disiapkan' => 'Hanya program disiapkan yang bisa diaktifkan.',
                 $lain !== null => "Masih ada program aktif: {$lain->nama}. Arsipkan dulu.",
                 now()->gte($terkini->tutup_pada) => 'Jadwal tutup sudah lewat. Ubah jadwalnya dulu.',
-                default => null,
+                default => $this->penolakanRute($terkini),
             };
             if ($penolakan) {
                 throw ValidationException::withMessages(['program' => $penolakan]);
@@ -115,6 +117,18 @@ class ProgramController extends Controller
         });
 
         return $this->keHalaman($program, 'Program diaktifkan.');
+    }
+
+    /** Aktivasi butuh minimal satu rute, dan bis di setiap rute terpilih (supaya tidak tampil "Penuh" karena lupa diisi). */
+    private function penolakanRute(Program $program): ?string
+    {
+        $daftar = Rute::semua($program);
+        if ($daftar->isEmpty()) {
+            return 'Pilih minimal satu rute dulu.';
+        }
+        $tanpaBis = $daftar->filter(fn (Rute $rute) => $rute->kuota() === 0)->pluck('nama');
+
+        return $tanpaBis->isEmpty() ? null : "Rute tanpa bis: {$tanpaBis->implode(', ')}. Tambah bisnya atau keluarkan rutenya.";
     }
 
     /** Hanya program disiapkan: program aktif dan diarsipkan menyimpan data pendaftaran. */

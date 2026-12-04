@@ -3,7 +3,6 @@
 namespace Tests\Concerns;
 
 use App\Enums\Peran;
-use App\Models\Rute;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -33,12 +32,6 @@ trait PendaftaranTerbuka
         $this->post('/logout');
 
         $this->travelTo(Carbon::parse('2027-02-10 09:00'));
-    }
-
-    /** Id hanya dipakai untuk menyusun isian formulir; perilaku diperiksa lewat halaman. */
-    protected function idRute(string $nama): int
-    {
-        return Rute::where('nama', $nama)->value('id');
     }
 
     /**

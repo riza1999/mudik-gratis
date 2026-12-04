@@ -30,7 +30,7 @@ class CheckinController extends Controller
         $program = Program::aktif();
 
         return Inertia::render('checkin/beranda', [
-            'daftarRute' => Rute::query()->orderBy('urutan')->get()
+            'daftarRute' => Rute::dilayani($program)->get()
                 ->filter(fn (Rute $rute) => Pembagian::untuk($program, $rute->id)?->diumumkan())
                 ->map(fn (Rute $rute) => [
                     'nama' => $rute->nama,

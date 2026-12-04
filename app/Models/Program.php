@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\StatusJadwal;
 use App\Support\UsiaDariNik;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -25,6 +26,17 @@ class Program extends Model
     protected $table = 'program';
 
     protected $fillable = ['nama', 'buka_pada', 'tutup_pada', 'tanggal_berangkat'];
+
+    /** @return BelongsToMany<Rute, $this> */
+    public function rute(): BelongsToMany
+    {
+        return $this->belongsToMany(Rute::class, 'program_rute');
+    }
+
+    public function melayani(int $idRute): bool
+    {
+        return $this->rute()->whereKey($idRute)->exists();
+    }
 
     /** Nama objek di log audit. */
     public function namaDiLog(): string

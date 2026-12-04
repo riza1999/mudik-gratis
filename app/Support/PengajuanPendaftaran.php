@@ -115,6 +115,9 @@ final class PengajuanPendaftaran
             throw ValidationException::withMessages(['formulir' => 'Pendaftaran sedang tidak dibuka.']);
         }
         $rute = Rute::query()->lockForUpdate()->findOrFail($data['rute_id']);
+        if (! $program->melayani($rute->id)) {
+            throw ValidationException::withMessages(['rute_id' => "Rute {$rute->nama} tidak dilayani program ini."]);
+        }
 
         if ($semula) {
             // Baris pendaftaran ikut dikunci supaya keputusan verifikator

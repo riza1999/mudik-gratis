@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
-import BisProgram, { type Rute } from '@/components/bis-program';
+import BisProgram, { type Rute, type RuteLain } from '@/components/bis-program';
 import FormProgram, { type IsiProgram } from '@/components/form-program';
 import { Galat } from '@/components/isian';
 import { Konfirmasi } from '@/components/konfirmasi';
@@ -16,10 +16,11 @@ type Props = {
     bisaBukaKembali: boolean;
     bisaArsip: boolean;
     daftarRute: Rute[];
+    ruteLain: RuteLain[];
     kapasitasMaks: number;
 };
 
-export default function Program({ program, bisaAktifkan, bisaTutup, bisaBukaKembali, bisaArsip, daftarRute, kapasitasMaks }: Props) {
+export default function Program({ program, bisaAktifkan, bisaTutup, bisaBukaKembali, bisaArsip, daftarRute, ruteLain, kapasitasMaks }: Props) {
     // Formulir tanpa isian; galatnya berkunci `program` dan tampil di kartu yang tombolnya ditekan.
     const aksi = useForm<{ program?: string }>({});
     // Hapus (disiapkan) atau arsipkan (aktif).
@@ -96,7 +97,7 @@ export default function Program({ program, bisaAktifkan, bisaTutup, bisaBukaKemb
                     </CardContent>
                 </Card>
 
-                <BisProgram programId={program.id} daftarRute={daftarRute} kapasitasMaks={kapasitasMaks} />
+                <BisProgram programId={program.id} daftarRute={daftarRute} ruteLain={ruteLain} kapasitasMaks={kapasitasMaks} />
 
                 {disiapkan && (
                     <Card className="border-bahaya-foreground/40">
@@ -105,7 +106,7 @@ export default function Program({ program, bisaAktifkan, bisaTutup, bisaBukaKemb
                             <Konfirmasi
                                 pemicu="Hapus program"
                                 judul="Hapus program ini?"
-                                akibat="Program disiapkan ini beserta bisnya dihapus permanen."
+                                akibat="Program disiapkan ini beserta pilihan rute dan bisnya dihapus permanen."
                                 lanjut="Hapus"
                                 disabled={bahaya.processing}
                                 onLanjut={() => bahaya.delete(url, { preserveScroll: 'errors' })}

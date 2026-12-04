@@ -8,9 +8,11 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Tujuan dari Palangkaraya. Empat rute tetap, diisi oleh migrasi.
+ * Tujuan dari Palangkaraya, dalam satu daftar induk; empat rute awal diisi oleh migrasi.
+ * Setiap program memilih rute yang dilayaninya.
  *
  * @property string $nama
  * @property int|null $bis_sum_kapasitas
@@ -25,7 +27,19 @@ class Rute extends Model
     public $timestamps = false;
 
     /**
-     * Semua rute berurutan, beserta kuota, kursi terpakai, dan orang menunggu di satu program (bawaan: program aktif).
+     * Rute yang dilayani program ini, berurutan; kosong tanpa program.
+     *
+     * @return Builder<Rute>
+     */
+    public static function dilayani(?Program $program): Builder
+    {
+        return self::query()
+            ->whereIn('id', DB::table('program_rute')->where('program_id', $program?->id)->select('rute_id'))
+            ->orderBy('urutan');
+    }
+
+    /**
+     * Rute yang dilayani satu program (bawaan: program aktif), beserta kuota, kursi terpakai, dan orang menunggunya.
      * Kuota program diarsipkan diambil dari salinan saat diarsipkan.
      *
      * @return Collection<int, Rute>
@@ -34,8 +48,7 @@ class Rute extends Model
     {
         $program ??= Program::aktif();
 
-        $daftar = self::query()
-            ->orderBy('urutan')
+        $daftar = self::dilayani($program)
             ->withSum(['bis' => fn (Builder $q) => $q->where('program_id', $program?->id)], 'kapasitas')
             ->withCount([
                 'penumpang as kursi_terpakai' => fn (Builder $q) => self::saringBerkursi($q, $program, StatusPendaftaran::Diterima),

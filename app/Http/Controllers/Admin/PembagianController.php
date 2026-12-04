@@ -33,7 +33,7 @@ class PembagianController extends Controller
         $pembagian = Pembagian::query()->where('program_id', $program?->id)->get()->keyBy('rute_id');
 
         return Inertia::render('admin/pembagian-daftar', [
-            'daftarRute' => Rute::query()->orderBy('urutan')->get()->map(fn (Rute $rute) => [
+            'daftarRute' => Rute::dilayani($program)->get()->map(fn (Rute $rute) => [
                 'id' => $rute->id,
                 'nama' => $rute->nama,
                 'diterima' => $diterima->get($rute->id, 0),
@@ -47,6 +47,7 @@ class PembagianController extends Controller
     public function show(Rute $rute): Response
     {
         $program = Program::aktif();
+        abort_unless((bool) $program?->melayani($rute->id), 404);
         $diterima = $this->diterima($program, $rute)->get();
         $pembagian = Pembagian::untuk($program, $rute->id);
         $daftarBis = $rute->bisBerurutan($program);
@@ -71,7 +72,7 @@ class PembagianController extends Controller
             // Tanpa draf belum ada penempatan, jadi belum ada yang "tidak muat".
             'tidakMuat' => $pembagian ? $this->ringkas($diterima->whereNull('bis_id')) : [],
             'pesanBlokir' => $this->pesanBlokir($program, $rute),
-            'pesanBlokirUmumkan' => $program && $pembagian && ! $pembagian->diumumkan()
+            'pesanBlokirUmumkan' => $pembagian && ! $pembagian->diumumkan()
                 ? $this->pesanBlokirUmumkan($program, $rute, $daftarBis, $diterima) : null,
         ]);
     }
@@ -101,6 +102,7 @@ class PembagianController extends Controller
             Program::kunciBelumDiarsipkan($program->id);
             // Kunci rute seperti saat mendaftar: pendaftaran dan perubahan bis tidak bisa menyalip.
             Rute::query()->lockForUpdate()->findOrFail($rute->id);
+            abort_unless($program->melayani($rute->id), 404);
 
             if (Pembagian::untuk($program, $rute->id)?->diumumkan()) {
                 $this->tolak($this->pesanTerkunci($rute));
@@ -181,6 +183,7 @@ class PembagianController extends Controller
         DB::transaction(function () use ($program, $rute) {
             Program::kunciBelumDiarsipkan($program->id);
             Rute::query()->lockForUpdate()->findOrFail($rute->id);
+            abort_unless($program->melayani($rute->id), 404);
             $pembagian = $this->pastikanBisaDiubah($program, $rute);
 
             if ($pesan = $this->pesanBlokirUmumkan(
