@@ -47,10 +47,10 @@ function StatusJadwal({ program }: { program: Program }) {
 
 function Hero({ program }: { program: Program | null }) {
     return (
-        <section aria-labelledby="judul-program" className="bg-primary text-primary-foreground relative overflow-hidden [&_:focus-visible]:outline-white">
+        <section aria-labelledby="judul-program" className="bg-primary text-primary-foreground relative overflow-hidden **:focus-visible:outline-white">
             {/* Ornamen Dayak: hiasan saja. */}
-            <img src="/img/dayak/ukiran.png" alt="" className="pointer-events-none absolute -top-10 -left-24 w-96 opacity-10" />
-            <img src="/img/dayak/talawang.png" alt="" className="pointer-events-none absolute right-0 bottom-0 w-80 opacity-20 sm:w-[28rem]" />
+            <img src="/img/dayak/ukiran.png" alt="" className="pointer-events-none absolute top-0 left-0 w-96 opacity-10 sm:w-[18rem]"/>
+            <img src="/img/dayak/talawang.png" alt="" className="pointer-events-none absolute right-0 bottom-0 w-80 opacity-20 sm:w-[18rem]" />
 
             <div className="relative mx-auto grid max-w-3xl items-end gap-6 px-4 pt-8 md:grid-cols-2 md:pt-10">
                 <div className="flex flex-col items-start gap-4 md:self-center md:pb-10">
