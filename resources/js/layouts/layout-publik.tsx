@@ -60,6 +60,8 @@ export default function LayoutPublik({ children, hero }: { children: ReactNode; 
             {/*        </a>*/}
             {/*    </footer>*/}
             {/*)}*/}
+
+            <footer className="text-muted-foreground border-t px-4 py-4 text-center text-sm">© {new Date().getFullYear()} Dishub Provinsi Kalimantan Tengah</footer>
         </div>
     );
 }
