@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { CalendarClock, CircleCheck, CircleX, Search } from 'lucide-react';
+import { BookOpen, CalendarClock, CircleCheck, CircleX, Search } from 'lucide-react';
 import { Fragment } from 'react';
 
 import { Alert } from '@/components/ui/alert';
@@ -74,6 +74,10 @@ function Hero({ program }: { program: Program | null }) {
                             </a>
                         </Button>
                     </div>
+                    <a href="/panduan" className="inline-flex min-h-11 items-center font-semibold underline">
+                        <BookOpen aria-hidden className="mr-2 size-5" />
+                        Baca panduan pendaftaran
+                    </a>
                 </div>
                 <img
                     src="/img/gubwagub2.png"

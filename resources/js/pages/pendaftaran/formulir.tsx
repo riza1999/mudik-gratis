@@ -604,6 +604,12 @@ export default function FormulirPendaftaran(props: Props) {
                     {semula ? '← Status pendaftaran' : '← Beranda'}
                 </a>
                 <h1 className="text-2xl font-bold">{semula ? `Perbaiki pendaftaran ${semula.kode}` : 'Formulir pendaftaran'}</h1>
+                <p>
+                    {semula ? 'Belum yakin apa yang perlu diperbaiki? ' : 'Belum siap? '}
+                    <a href={semula ? '/panduan#ditolak' : '/panduan'} className="text-primary font-semibold underline">
+                        Baca panduan pendaftaran
+                    </a>
+                </p>
 
                 {props.program ? (
                     <Formulir {...props} program={props.program} />

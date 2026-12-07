@@ -14,6 +14,7 @@ use App\Http\Controllers\FileKkController;
 use App\Http\Controllers\HalamanDepanController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\ManifestController;
+use App\Http\Controllers\PanduanController;
 use App\Http\Controllers\PendaftaranController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\Verifikator\VerifikasiController;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HalamanDepanController::class);
 Route::get('/daftar', [PendaftaranController::class, 'create']);
+Route::get('/panduan', PanduanController::class);
 
 // /status?kode= hanya mengalihkan, jadi tidak dihitung: satu pencarian = satu hitungan.
 Route::get('/status', [StatusController::class, 'cari']);

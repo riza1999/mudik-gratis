@@ -132,4 +132,7 @@ return [
         'status' => (int) env('PLAFON_IP_STATUS', 300),
     ],
 
+    // Kontak bantuan untuk pendaftar: nomor WhatsApp Dinas Perhubungan, format 62...
+    'kontak_bantuan' => env('KONTAK_BANTUAN', '6285111606665'),
+
 ];
