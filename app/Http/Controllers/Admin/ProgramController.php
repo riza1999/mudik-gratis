@@ -45,11 +45,14 @@ class ProgramController extends Controller
         $aktif = $program->status() === 'aktif';
         $jadwal = $program->statusJadwal();
 
+        $grup = $program->rute()->pluck('program_rute.grup_whatsapp', 'rute.id');
+
         return Inertia::render('admin/program', [
             'daftarRute' => Rute::semua($program)->map(fn (Rute $rute) => [
                 'id' => $rute->id,
                 'nama' => $rute->nama,
                 'kuota' => $rute->kuota(),
+                'grupWhatsapp' => $grup->get($rute->id),
                 'bis' => $rute->bisBerurutan($program)
                     ->map(fn (Bis $bis) => ['id' => $bis->id, 'nomor' => $bis->nomor, 'kapasitas' => $bis->kapasitas]),
             ])->values(),

@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Check, CircleCheck, CircleX, Clock, Copy } from 'lucide-react';
+import { Check, CircleCheck, CircleX, Clock, Copy, MessageCircle } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { Alert } from '@/components/ui/alert';
@@ -14,6 +14,7 @@ type Props = {
     rute: string;
     penumpang: { nama: string; usia: number; balita: boolean }[];
     bis: { nomor: string | null } | null;
+    grupWhatsapp: { link: string | null } | null;
     diarsipkan: boolean;
     qr: string | null;
     bisaDikirimUlang: boolean;
@@ -63,7 +64,7 @@ function Kode({ kode }: { kode: string }) {
     );
 }
 
-export default function LihatStatus({ kode, status, alasanPenolakan, rute, penumpang, bis, diarsipkan, qr, bisaDikirimUlang }: Props) {
+export default function LihatStatus({ kode, status, alasanPenolakan, rute, penumpang, bis, grupWhatsapp, diarsipkan, qr, bisaDikirimUlang }: Props) {
     const { errors } = usePage().props;
     const { variant, Ikon } = TAMPILAN_STATUS[status.nilai];
     const galat = errors?.pendaftaran ?? errors?.formulir;
@@ -126,6 +127,27 @@ export default function LihatStatus({ kode, status, alasanPenolakan, rute, penum
                                     />
                                     <p>Tunjukkan QR ini kepada petugas saat check-in.</p>
                                 </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
+
+                {grupWhatsapp && (
+                    <Card>
+                        <CardContent className="space-y-3">
+                            <h2 className="font-semibold">Grup WhatsApp</h2>
+                            {grupWhatsapp.link ? (
+                                <>
+                                    <p>Gabung grup WhatsApp rute {rute} untuk info keberangkatan.</p>
+                                    <Button asChild variant="aksi" className="w-full sm:w-auto">
+                                        <a href={grupWhatsapp.link} target="_blank" rel="noopener noreferrer">
+                                            <MessageCircle aria-hidden />
+                                            Gabung grup WhatsApp
+                                        </a>
+                                    </Button>
+                                </>
+                            ) : (
+                                <p>Link grup WhatsApp rute {rute} akan dibagikan di halaman ini. Silakan cek kembali nanti.</p>
                             )}
                         </CardContent>
                     </Card>

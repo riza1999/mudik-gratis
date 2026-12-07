@@ -39,7 +39,7 @@ class TanpaPembatalanTest extends TestCase
 
         // Daftar lengkap isi halaman status: tidak ada apa pun untuk membatalkan.
         $this->assertEqualsCanonicalizing(
-            ['errors', 'pengguna', 'pesan', 'kode', 'status', 'alasanPenolakan', 'rute', 'penumpang', 'bis', 'diarsipkan', 'qr', 'bisaDikirimUlang'],
+            ['errors', 'pengguna', 'pesan', 'kode', 'status', 'alasanPenolakan', 'rute', 'penumpang', 'bis', 'grupWhatsapp', 'diarsipkan', 'qr', 'bisaDikirimUlang'],
             array_keys($this->halamanStatus($kode)),
         );
         $this->post("/status/{$kode}/batal")->assertNotFound();

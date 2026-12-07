@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useBersihkanGalat } from '@/lib/use-bersihkan-galat';
 
 type Bis = { id: number; nomor: string; kapasitas: number };
-export type Rute = { id: number; nama: string; kuota: number; bis: Bis[] };
+export type Rute = { id: number; nama: string; kuota: number; grupWhatsapp: string | null; bis: Bis[] };
 export type RuteLain = { id: number; nama: string };
 
 const BARIS = 'grid items-start gap-2 sm:grid-cols-[1fr_8rem_auto_auto]';
@@ -91,6 +91,39 @@ function TambahBis({ programId, rute, kapasitasMaks }: { programId: number; rute
     );
 }
 
+/** Link undangan grup WhatsApp rute ini; tampil di halaman status pendaftaran diterima. Kosongkan untuk menghapus. */
+function GrupWhatsapp({ programId, rute }: { programId: number; rute: Rute }) {
+    const { data, setData, put, processing, errors, clearErrors } = useForm({ link: rute.grupWhatsapp ?? '' });
+    useBersihkanGalat({ clearErrors: () => clearErrors() });
+
+    function simpan(e: FormEvent) {
+        e.preventDefault();
+        put(`/admin/program/${programId}/rute/${rute.id}/grup-whatsapp`, { preserveScroll: true });
+    }
+
+    return (
+        <form onSubmit={simpan} aria-label={`Grup WhatsApp rute ${rute.nama}`} className="mt-3 grid items-start gap-2 border-t pt-3 sm:grid-cols-[1fr_auto]">
+            <div className="space-y-1">
+                <Isian
+                    id={`grup-${rute.id}`}
+                    label="Link grup WhatsApp"
+                    type="url"
+                    inputMode="url"
+                    placeholder="https://chat.whatsapp.com/..."
+                    value={data.link}
+                    galat={errors.link}
+                    onChange={(v) => setData('link', v)}
+                    maxLength={255}
+                />
+                {!rute.grupWhatsapp && <p className="text-peringatan-foreground text-sm font-semibold">Grup WhatsApp belum diisi.</p>}
+            </div>
+            <Button type="submit" variant="outline" disabled={processing} className={TOMBOL}>
+                {processing ? 'Menyimpan…' : 'Simpan link'}
+            </Button>
+        </form>
+    );
+}
+
 type Props = { programId: number; daftarRute: Rute[]; ruteLain: RuteLain[]; kapasitasMaks: number };
 
 /** Rute yang dilayani satu program, beserta bis dan kuotanya. */
@@ -140,6 +173,7 @@ export default function BisProgram({ programId, daftarRute, ruteLain, kapasitasM
                         )}
                         {/* key: isian dimuat ulang saat pindah program */}
                         <TambahBis key={programId} programId={programId} rute={rute} kapasitasMaks={kapasitasMaks} />
+                        <GrupWhatsapp key={`grup-${programId}`} programId={programId} rute={rute} />
                         <div className="mt-3 space-y-1 border-t pt-3">
                             <Konfirmasi
                                 pemicu={`Keluarkan rute ${rute.nama}`}
