@@ -30,12 +30,18 @@ class Program extends Model
     /** @return BelongsToMany<Rute, $this> */
     public function rute(): BelongsToMany
     {
-        return $this->belongsToMany(Rute::class, 'program_rute');
+        return $this->belongsToMany(Rute::class, 'program_rute')->withPivot('grup_whatsapp');
     }
 
     public function melayani(int $idRute): bool
     {
         return $this->rute()->whereKey($idRute)->exists();
+    }
+
+    /** Link grup WhatsApp rute itu di program ini, atau null kalau belum diisi. */
+    public function grupWhatsapp(int $idRute): ?string
+    {
+        return $this->rute()->pluck('program_rute.grup_whatsapp', 'rute.id')->get($idRute);
     }
 
     /** Nama objek di log audit. */

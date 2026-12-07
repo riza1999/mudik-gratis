@@ -189,7 +189,7 @@ export default function Panduan({ pendaftaranBuka, maksPenumpang, batasUsiaBalit
                     </p>
                     <ul className="list-disc space-y-1 pl-5">
                         <li>
-                            <strong>Diterima</strong>: kursi Anda sudah tercatat. Tunggu pengumuman nomor bis.
+                            <strong>Diterima</strong>: kursi Anda sudah tercatat. Gabung grup WhatsApp rute Anda lewat tombol di halaman status untuk info keberangkatan, lalu tunggu pengumuman nomor bis.
                         </li>
                         <li>
                             <strong>Ditolak</strong>: alasannya tertulis di halaman status. Lihat langkah berikutnya.

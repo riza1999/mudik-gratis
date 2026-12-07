@@ -63,4 +63,23 @@ class RuteProgramController extends Controller
 
         return redirect("/admin/program/{$program->id}")->with('pesan', "Rute {$rute->nama} dikeluarkan dari program.");
     }
+
+    /** Link grup WhatsApp boleh diisi, diganti, atau dikosongkan selama program belum diarsipkan. */
+    public function grupWhatsapp(Request $request, Program $program, Rute $rute): RedirectResponse
+    {
+        $data = $request->validate(
+            ['link' => ['nullable', 'string', 'max:255', 'regex:#^https://chat\.whatsapp\.com/[A-Za-z0-9]+(\?[\w=&.-]*)?$#']],
+            ['link.regex' => 'Link harus link undangan grup WhatsApp (https://chat.whatsapp.com/...).'],
+        );
+        $link = $data['link'] ?? null;
+
+        DB::transaction(function () use ($program, $rute, $link) {
+            Program::kunciBelumDiarsipkan($program->id);
+            abort_unless($program->melayani($rute->id), 404);
+            $program->rute()->updateExistingPivot($rute->id, ['grup_whatsapp' => $link]);
+            Audit::catat(AksiAudit::UbahGrupWhatsapp, $program->namaDiLog(), "rute {$rute->nama}: ".($link ?? 'dikosongkan'));
+        });
+
+        return redirect("/admin/program/{$program->id}")->with('pesan', "Grup WhatsApp rute {$rute->nama} disimpan.");
+    }
 }

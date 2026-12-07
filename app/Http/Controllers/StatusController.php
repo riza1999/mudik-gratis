@@ -54,6 +54,10 @@ class StatusController extends Controller
             ])->all(),
             // null kalau belum diterima; nomor null kalau belum diumumkan.
             'bis' => $diterima ? ['nomor' => $nomorBis] : null,
+            // Hanya untuk pendaftaran diterima di program yang belum diarsipkan; link null kalau belum diisi.
+            'grupWhatsapp' => $diterima && ! $diarsipkan
+                ? ['link' => $pendaftaran->program->grupWhatsapp($pendaftaran->rute_id)]
+                : null,
             'diarsipkan' => $diarsipkan,
             'qr' => $nomorBis !== null && ! $diarsipkan ? QrKode::svg($pendaftaran->kode) : null,
             'bisaDikirimUlang' => $pendaftaran->bisaDikirimUlang(),
