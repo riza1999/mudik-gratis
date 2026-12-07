@@ -48,6 +48,14 @@ function StatusJadwal({ program }: { program: Program }) {
 function Hero({ program }: { program: Program | null }) {
     return (
         <section aria-labelledby="judul-program" className="bg-primary text-primary-foreground relative overflow-hidden **:focus-visible:outline-white">
+            {/* Foto pelepasan mudik sebagai latar. Multiply membuat tepi putihnya menyatu dengan warna primer. */}
+            <img
+                src="/img/pelepasan-mudik.webp"
+                alt=""
+                className="pointer-events-none absolute inset-0 size-full object-contain opacity-70 mix-blend-multiply"
+            />
+            <div aria-hidden className="from-primary/90 via-primary/50 pointer-events-none absolute inset-0 bg-linear-to-r to-transparent" />
+
             {/* Ornamen Dayak: hiasan saja. */}
             <img src="/img/dayak/ukiran.png" alt="" className="pointer-events-none absolute top-0 left-0 w-96 opacity-10 sm:w-[18rem]"/>
             <img src="/img/dayak/talawang.png" alt="" className="pointer-events-none absolute right-0 bottom-0 w-80 opacity-20 sm:w-[18rem]" />
