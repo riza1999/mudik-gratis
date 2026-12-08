@@ -6,7 +6,7 @@ Susunan di server:
 
 - **PHP 8.4** (sudah terpasang di VM) + PHP-FPM, di belakang **Nginx**.
 - **MySQL** dipasang langsung di server, hanya mendengar di `127.0.0.1`.
-- **File KK** di bucket S3 privat (`KK_DRIVER=s3`, ADR 0002).
+- **File KK** di bucket S3 privat (`KK_DRIVER=s3`, ADR 0002). Kalau ingin disimpan di disk VM, lihat [Alternatif: file KK di storage lokal](#alternatif-file-kk-di-storage-lokal).
 - **Aset front-end** dibangun di laptop, lalu dikirim ke server. Server tidak menjalankan Node.
 - **Cron** `schedule:run` untuk anonimisasi harian (`program:anonimkan`). Aplikasi tidak memakai queue, jadi tidak perlu worker.
 
@@ -20,7 +20,7 @@ Siapkan dulu:
 
 - [ ] Akses SSH ke VM, dengan user yang bisa `sudo`.
 - [ ] Domain yang DNS-nya (record A) mengarah ke IP publik VM. HTTPS wajib, karena kamera pindai QR tidak jalan tanpanya.
-- [ ] Bucket S3 beserta kredensialnya. Syarat bucket ada di README bagian "File KK di S3": akses publik diblokir, **versioning mati**, tanpa replikasi.
+- [ ] Bucket S3 beserta kredensialnya. Syarat bucket ada di README bagian "File KK di S3": akses publik diblokir, **versioning mati**, tanpa replikasi. Tidak perlu kalau memakai storage lokal.
 - [ ] Kunci widget **Cloudflare Turnstile** untuk domain itu (site key + secret key). Kunci uji di `.env.example` selalu lolos, jadi jangan dipakai di produksi.
 - [ ] Tempat aman di luar server (misalnya password manager) untuk menyimpan `APP_KEY` dan kata sandi database.
 
@@ -314,6 +314,7 @@ SESSION_SECURE_COOKIE=true
 
 Catatan:
 
+- Memakai storage lokal? Ganti baris `KK_DRIVER` dan `AWS_*` seperti di [L.1](#alternatif-file-kk-di-storage-lokal).
 - `AWS_ENDPOINT` dibiarkan kosong untuk AWS S3. Isi hanya untuk penyedia S3-compatible lain.
 - `TRUSTED_PROXIES` dibiarkan kosong, kecuali ada Cloudflare proxy atau load balancer di depan server.
 
@@ -585,7 +586,7 @@ Salin backup ke luar VM secara berkala. Masa simpannya jangan lebih lama dari ya
 
 - [ ] `https://domain-anda.go.id` terbuka dengan gembok HTTPS.
 - [ ] Login di `https://domain-anda.go.id/login` dengan akun admin, lalu `/admin` terbuka.
-- [ ] Buat program uji dengan rute dan bis, aktifkan, lalu kirim satu pendaftaran. Turnstile harus lolos, dan file KK harus muncul di bucket S3 di bawah `kk/`.
+- [ ] Buat program uji dengan rute dan bis, aktifkan, lalu kirim satu pendaftaran. Turnstile harus lolos, dan file KK harus muncul di bucket S3 di bawah `kk/` (storage lokal: `sudo find /var/www/mudik-gratis/storage/app/kk -type f`).
 - [ ] Verifikator bisa membuka file KK pendaftaran itu.
 - [ ] `/checkin` di HP bisa membuka kamera.
 - [ ] Tidak ada error di log:
@@ -595,6 +596,151 @@ tail -n 50 /var/www/mudik-gratis/storage/logs/laravel.log
 ```
 
 Setelah uji selesai, rapikan program uji sebelum membuat program asli.
+
+---
+
+## Alternatif: file KK di storage lokal
+
+Pakai bagian ini kalau file KK disimpan di disk VM, bukan di S3. Tidak ada kode yang perlu diubah. File disimpan di `/var/www/mudik-gratis/storage/app/kk`, tetap terenkripsi dengan `APP_KEY`, dan tidak bisa diakses langsung dari web.
+
+Pada pemasangan baru, ikuti langkah 0–14 seperti biasa dengan perbedaan ini:
+
+| Kapan | Yang dilakukan |
+|---|---|
+| Langkah 0 | Bucket S3 tidak perlu disiapkan |
+| Langkah 6 | `.env` diisi seperti L.1 |
+| Setelah langkah 8 | Siapkan folder (L.2) |
+| Setelah langkah 13 | Tambahkan backup file KK (L.3) |
+
+Karena file ada di satu disk, cara ini hanya cocok untuk **satu server**.
+
+### L.1. `.env`
+
+Di langkah 6.2, ganti baris `KK_DRIVER` dan semua baris `AWS_*` dengan satu baris ini:
+
+```
+KK_DRIVER=local
+```
+
+### L.2. Siapkan folder file KK
+
+Cek dulu ruang disk. Perkiraan terburuk sekitar 7 GB per 1.000 pendaftaran, belum termasuk backup di L.3:
+
+```bash
+df -h /var/www
+```
+
+```bash
+sudo mkdir -p /var/www/mudik-gratis/storage/app/kk
+```
+
+```bash
+sudo chown -R www-data:www-data /var/www/mudik-gratis/storage/app/kk
+```
+
+```bash
+sudo chmod 700 /var/www/mudik-gratis/storage/app/kk
+```
+
+**Cek:**
+
+```bash
+sudo -u www-data touch /var/www/mudik-gratis/storage/app/kk/cek && sudo rm /var/www/mudik-gratis/storage/app/kk/cek && echo OK
+```
+
+Harus mencetak `OK`. Perintah `artisan` yang membuat atau menghapus file KK dijalankan sebagai `www-data` (`sudo -u www-data php artisan ...`).
+
+Folder ini diabaikan git, jadi `git pull` saat update tidak menyentuhnya. **Jangan** menghapus folder `/var/www/mudik-gratis` untuk clone ulang tanpa menyalin `storage/app/kk` dulu.
+
+### L.3. Backup file KK harian
+
+Backup di langkah 13 hanya berisi database. Tambahkan backup untuk file KK:
+
+```bash
+sudo apt install -y rsync
+```
+
+```bash
+sudo nano /etc/cron.d/mudik-backup
+```
+
+Tambahkan baris ini di bawah baris backup database:
+
+```
+30 1 * * * root rsync -a --delete /var/www/mudik-gratis/storage/app/kk/ /var/backups/mudik/kk/
+```
+
+`--delete` wajib: file KK yang sudah dihapus aplikasi (arsip atau anonimisasi pukul 00:30) ikut terhapus dari backup. Jangan menyimpan salinan bertanggal, karena data pribadi yang seharusnya hilang jadi tetap tersimpan.
+
+**Cek:**
+
+```bash
+sudo rsync -a --delete /var/www/mudik-gratis/storage/app/kk/ /var/backups/mudik/kk/ && sudo ls /var/backups/mudik/kk
+```
+
+Tidak boleh ada error. Folder `tahun` baru muncul setelah ada pendaftaran.
+
+Backup di disk yang sama tidak menolong kalau disk VM rusak. Salin `/var/backups/mudik/kk` ke luar VM secara berkala, juga sebagai cermin (file yang sudah dihapus ikut dihapus).
+
+Memulihkan file KK dari backup:
+
+```bash
+sudo rsync -a /var/backups/mudik/kk/ /var/www/mudik-gratis/storage/app/kk/ && sudo chown -R www-data:www-data /var/www/mudik-gratis/storage/app/kk
+```
+
+### L.4. Pindah dari S3 (server yang sudah berjalan)
+
+Lewati kalau ini pemasangan baru. `APP_KEY` **jangan diganti**, karena file yang dipindah tetap terenkripsi dengan kunci itu.
+
+Siapkan folder seperti L.2, lalu pasang AWS CLI dan isi kredensial bucket:
+
+```bash
+sudo snap install aws-cli --classic
+```
+
+```bash
+aws configure
+```
+
+Aktifkan mode maintenance supaya tidak ada unggahan baru selama pemindahan:
+
+```bash
+cd /var/www/mudik-gratis && php artisan down
+```
+
+Unduh file dari bucket. Untuk penyedia selain AWS, tambahkan `--endpoint-url <nilai AWS_ENDPOINT>`:
+
+```bash
+aws s3 sync s3://<nama bucket>/kk/ ~/kk-pindahan/
+```
+
+Pindahkan ke folder aplikasi:
+
+```bash
+sudo rsync -a ~/kk-pindahan/ /var/www/mudik-gratis/storage/app/kk/ && sudo chown -R www-data:www-data /var/www/mudik-gratis/storage/app/kk
+```
+
+Ubah `.env` seperti L.1, lalu:
+
+```bash
+php artisan config:cache && php artisan up
+```
+
+**Cek:** verifikator bisa membuka file KK dari pendaftaran lama dan yang baru. Jumlah file di folder harus sama dengan jumlah objek di bawah `kk/` pada bucket, ditambah unggahan baru:
+
+```bash
+sudo find /var/www/mudik-gratis/storage/app/kk -type f | wc -l
+```
+
+Setelah yakin, pasang backup L.3, lalu hapus salinan sementara:
+
+```bash
+rm -rf ~/kk-pindahan
+```
+
+Hapus juga kredensial yang diisi lewat `aws configure` (`~/.aws/credentials`) kalau tidak dipakai untuk hal lain.
+
+Isi `kk/` di bucket juga harus dihapus, karena berisi data pribadi yang tidak lagi dikelola aplikasi.
 
 ---
 
@@ -690,4 +836,6 @@ Kalau ada langkah yang gagal, situs tetap dalam mode maintenance sampai `php art
 | `SQLSTATE[HY000] [1045] Access denied` | `DB_PASSWORD` di `.env` tidak sama dengan kata sandi langkah 3.3; jalankan `php artisan config:cache` lagi |
 | Upload KK gagal (413) | `client_max_body_size` di Nginx dan `post_max_size` di php.ini (langkah 1.4) |
 | `.env` diubah tapi tidak berefek | `php artisan config:cache` lagi |
+| Storage lokal: upload KK 500 atau file KK tidak bisa dibuka | Pemilik folder `storage/app/kk` harus `www-data` (L.2) |
+| Storage lokal: file KK lama 404 | File belum dipindah dari bucket (L.4) |
 | Kamera QR tidak mau jalan | Situs belum HTTPS (langkah 11) |
