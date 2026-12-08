@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\RuteController;
 use App\Http\Controllers\Admin\RuteProgramController;
 use App\Http\Controllers\Checkin\CheckinController;
 use App\Http\Controllers\FileKkController;
+use App\Http\Controllers\GambarPratinjauController;
 use App\Http\Controllers\HalamanDepanController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\ManifestController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Verifikator\VerifikasiController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HalamanDepanController::class);
+Route::get('/og.jpg', GambarPratinjauController::class);
 Route::get('/daftar', [PendaftaranController::class, 'create']);
 Route::get('/panduan', PanduanController::class);
 
