@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { CircleCheck, LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { TombolWhatsapp } from '@/components/tombol-whatsapp';
 import { Alert } from '@/components/ui/alert';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
@@ -16,7 +17,10 @@ type PropsLayout = { beranda: string; lebar?: boolean; samping?: ReactNode; chil
  * `samping` adalah `Sidebar` (butuh `SidebarProvider` di luarnya); tombol pembukanya ada di header.
  */
 export default function LayoutPetugas({ beranda, lebar = false, samping, children }: PropsLayout) {
-    const { pengguna, pesan } = usePage<Props>().props;
+    const halaman = usePage<Props>();
+    const { pengguna, pesan } = halaman.props;
+    // Hanya setelah verifikator memutuskan.
+    const hubungi = halaman.flash.hubungi as string | undefined;
     const wadah = cn('mx-auto w-full px-4', lebar ? 'max-w-7xl' : 'max-w-3xl');
     const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
 
@@ -50,7 +54,10 @@ export default function LayoutPetugas({ beranda, lebar = false, samping, childre
                     {pesan && (
                         <Alert variant="berhasil" role="status" className="mb-5">
                             <CircleCheck aria-hidden />
-                            <p className="font-semibold">{pesan}</p>
+                            <div className="space-y-2">
+                                <p className="font-semibold">{pesan}</p>
+                                {hubungi && <TombolWhatsapp href={hubungi} />}
+                            </div>
                         </Alert>
                     )}
                     {children}

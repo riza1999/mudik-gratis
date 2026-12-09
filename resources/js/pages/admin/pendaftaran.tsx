@@ -1,6 +1,9 @@
-import { Head, Link } from '@inertiajs/react';
-import { FileText, MessageCircle } from 'lucide-react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { CircleX, FileText } from 'lucide-react';
 
+import { Keputusan, KoreksiUsia } from '@/components/keputusan';
+import { TombolWhatsapp } from '@/components/tombol-whatsapp';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import LayoutAdmin from '@/layouts/layout-admin';
@@ -10,13 +13,18 @@ type Props = {
         kode: string;
         nama: string;
         status: string;
+        menunggu: boolean;
+        usiaBisaDikoreksi: boolean;
+        sisaKuota: number | null;
+        versi: string;
         alasanPenolakan: string | null;
         rute: string;
         nomorKk: string | null;
         whatsapp: string | null;
         diajukan: string;
     };
-    penumpang: { nama: string; nik: string | null; usia: number; balita: boolean; usiaNik: number | null }[];
+    penumpang: { id: number; nama: string; nik: string | null; usia: number; balita: boolean; usiaNik: number | null }[];
+    pilihanAlasan: { nilai: string; label: string }[];
     ruteId: number;
     arsip: { id: number; nama: string } | null;
     tautanWhatsapp: string | null;
@@ -26,7 +34,12 @@ type Props = {
 const KEMBALI = 'text-primary inline-flex min-h-11 items-center underline';
 const DIHAPUS = '(dihapus)';
 
-export default function Pendaftaran({ pendaftaran, penumpang, ruteId, arsip, tautanWhatsapp, fileKk }: Props) {
+export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, ruteId, arsip, tautanWhatsapp, fileKk }: Props) {
+    const { errors } = usePage().props;
+    const url = `/admin/pendaftaran/${pendaftaran.kode}`;
+    // Kalau isian usianya sudah hilang (diputuskan orang lain), galatnya pindah ke atas.
+    const galat = errors.pendaftaran || (!pendaftaran.usiaBisaDikoreksi && errors.usia);
+
     return (
         <LayoutAdmin bagian={arsip ? '/admin/program' : undefined}>
             <Head title={`Pendaftaran ${pendaftaran.kode}`} />
@@ -44,16 +57,15 @@ export default function Pendaftaran({ pendaftaran, penumpang, ruteId, arsip, tau
                 <h1 className="text-2xl font-bold">
                     {pendaftaran.nama} <span className="text-muted-foreground font-mono text-base font-normal">{pendaftaran.kode}</span>
                 </h1>
+                {galat && (
+                    <Alert variant="bahaya" role="alert">
+                        <CircleX aria-hidden />
+                        <p className="font-semibold">{galat}</p>
+                    </Alert>
+                )}
 
                 <div className="flex flex-wrap gap-3">
-                    {tautanWhatsapp && (
-                        <Button asChild variant="aksi">
-                            <a href={tautanWhatsapp} target="_blank" rel="noopener noreferrer">
-                                <MessageCircle aria-hidden />
-                                Hubungi lewat WhatsApp
-                            </a>
-                        </Button>
-                    )}
+                    {tautanWhatsapp && <TombolWhatsapp href={tautanWhatsapp} />}
                     {/* Tidak dimuat otomatis: setiap pembukaan file KK tercatat di log audit. */}
                     {fileKk ? (
                         <Button asChild variant="outline">
@@ -80,7 +92,10 @@ export default function Pendaftaran({ pendaftaran, penumpang, ruteId, arsip, tau
                                     </>
                                 )}
                                 <dt className="text-muted-foreground">Rute</dt>
-                                <dd className="font-semibold">Palangkaraya → {pendaftaran.rute}</dd>
+                                <dd className="font-semibold">
+                                    Palangkaraya → {pendaftaran.rute}
+                                    {pendaftaran.sisaKuota !== null && ` (sisa kuota ${pendaftaran.sisaKuota} kursi)`}
+                                </dd>
                                 <dt className="text-muted-foreground">Nomor KK</dt>
                                 <dd className="font-mono break-all">{pendaftaran.nomorKk ?? DIHAPUS}</dd>
                                 <dt className="text-muted-foreground">Nomor WhatsApp</dt>
@@ -95,8 +110,8 @@ export default function Pendaftaran({ pendaftaran, penumpang, ruteId, arsip, tau
                         <CardContent>
                             <h2 className="text-lg font-bold">Penumpang</h2>
                             <ol className="divide-y">
-                                {penumpang.map((p, i) => (
-                                    <li key={i} className="py-3">
+                                {penumpang.map((p) => (
+                                    <li key={p.id} className="space-y-2 py-3">
                                         <span className="block font-semibold">{p.nama}</span>
                                         <span className="block text-sm">
                                             NIK <span className="font-mono">{p.nik ?? DIHAPUS}</span> · {p.usia} tahun
@@ -105,11 +120,14 @@ export default function Pendaftaran({ pendaftaran, penumpang, ruteId, arsip, tau
                                         {p.usiaNik !== null && (
                                             <span className="text-muted-foreground block text-sm">dikoreksi, hasil hitung NIK {p.usiaNik} tahun</span>
                                         )}
+                                        {pendaftaran.usiaBisaDikoreksi && <KoreksiUsia url={url} penumpang={p} />}
                                     </li>
                                 ))}
                             </ol>
                         </CardContent>
                     </Card>
+
+                    {pendaftaran.menunggu && <Keputusan key={url} url={url} versi={pendaftaran.versi} pilihanAlasan={pilihanAlasan} />}
                 </div>
             </div>
         </LayoutAdmin>

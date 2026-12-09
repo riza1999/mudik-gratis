@@ -1,15 +1,10 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { Check, CircleX, X } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { CircleX } from 'lucide-react';
 
-import { Galat, ISIAN, LABEL } from '@/components/isian';
+import { Keputusan, KoreksiUsia } from '@/components/keputusan';
+import { TombolWhatsapp } from '@/components/tombol-whatsapp';
 import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
-import { Textarea } from '@/components/ui/textarea';
 import LayoutPetugas from '@/layouts/layout-petugas';
 
 type Penumpang = { id: number; nama: string; nik: string; usia: number; balita: boolean; usiaNik: number | null };
@@ -31,139 +26,12 @@ type Props = {
     penumpang: Penumpang[];
     pilihanAlasan: { nilai: string; label: string }[];
     fileKk: string;
+    tautanWhatsapp: string | null;
 };
 
-function KoreksiUsia({ kode, penumpang }: { kode: string; penumpang: Penumpang }) {
-    // Formulir sendiri per penumpang, supaya galat muncul di isian yang dikirim.
-    const { data, setData, post, processing, errors, recentlySuccessful } = useForm({ usia: String(penumpang.usia) });
-    const id = `usia-${penumpang.id}`;
-
-    function kirim(e: FormEvent) {
-        e.preventDefault();
-        post(`/verifikator/pendaftaran/${kode}/penumpang/${penumpang.id}/usia`, { preserveScroll: true });
-    }
-
-    return (
-        <form onSubmit={kirim} noValidate className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-                <Label htmlFor={id} className="text-sm font-normal">
-                    Usia <span className="sr-only">{penumpang.nama}</span>
-                </Label>
-                <Input
-                    id={id}
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    max={120}
-                    value={data.usia}
-                    onChange={(e) => setData('usia', e.target.value)}
-                    aria-invalid={!!errors.usia}
-                    aria-describedby={errors.usia ? `galat-${id}` : undefined}
-                    className={`${ISIAN} w-24`}
-                />
-                <Button type="submit" variant="outline" disabled={processing}>
-                    {processing ? 'Menyimpan…' : 'Koreksi usia'}
-                </Button>
-                {/* Pesan halaman ada di atas; ini yang terlihat di dekat isiannya. */}
-                <span role="status" className="text-berhasil-foreground font-semibold">
-                    {recentlySuccessful && 'Tersimpan'}
-                </span>
-            </div>
-            <Galat id={`galat-${id}`} pesan={errors.usia} />
-        </form>
-    );
-}
-
-function Keputusan({ pendaftaran, pilihanAlasan }: Pick<Props, 'pendaftaran' | 'pilihanAlasan'>) {
-    const url = `/verifikator/pendaftaran/${pendaftaran.kode}`;
-    const terima = useForm({});
-    const tolak = useForm({ alasan: '', catatan: '' });
-    const sibuk = terima.processing || tolak.processing;
-    // Versi data yang sedang dilihat: keputusan ditolak kalau pendaftaran sudah dikirim ulang.
-    const versi = pendaftaran.versi;
-
-    function kirimTerima(e: FormEvent) {
-        e.preventDefault();
-        terima.transform(() => ({ versi }));
-        // Tanpa preserveScroll: galatnya tampil di atas halaman.
-        terima.post(`${url}/terima`);
-    }
-
-    function kirimTolak(e: FormEvent) {
-        e.preventDefault();
-        tolak.transform((data) => ({ ...data, versi }));
-        // Galat isian: tetap di tempat. Galat pendaftaran tampil di atas halaman.
-        tolak.post(`${url}/tolak`, { preserveScroll: (page) => !page.props.errors.pendaftaran });
-    }
-
-    return (
-        <>
-            <Card>
-                <CardContent className="space-y-3">
-                    <h2 className="text-lg font-bold">Terima</h2>
-                    <form onSubmit={kirimTerima}>
-                        <Button type="submit" variant="aksi" disabled={sibuk} className="w-full">
-                            <Check aria-hidden />
-                            {terima.processing ? 'Menyimpan…' : 'Terima pendaftaran'}
-                        </Button>
-                    </form>
-                </CardContent>
-            </Card>
-
-            <Card className="border-bahaya-foreground/40">
-                <CardContent>
-                    <h2 className="mb-3 text-lg font-bold">Tolak</h2>
-                    <form onSubmit={kirimTolak} noValidate className="space-y-3">
-                        <div className="space-y-1">
-                            <Label htmlFor="alasan" className={LABEL}>
-                                Alasan penolakan
-                            </Label>
-                            <NativeSelect
-                                id="alasan"
-                                value={tolak.data.alasan}
-                                onChange={(e) => tolak.setData('alasan', e.target.value)}
-                                aria-invalid={!!tolak.errors.alasan}
-                                aria-describedby={tolak.errors.alasan ? 'galat-alasan' : undefined}
-                                className={ISIAN}
-                            >
-                                <option value="">Pilih alasan</option>
-                                {pilihanAlasan.map((alasan) => (
-                                    <option key={alasan.nilai} value={alasan.nilai}>
-                                        {alasan.label}
-                                    </option>
-                                ))}
-                            </NativeSelect>
-                            <Galat id="galat-alasan" pesan={tolak.errors.alasan} />
-                        </div>
-                        <div className="space-y-1">
-                            <Label htmlFor="catatan" className={LABEL}>
-                                Keterangan untuk pendaftar <span className="font-normal">(wajib kalau memilih Lainnya)</span>
-                            </Label>
-                            <Textarea
-                                id="catatan"
-                                rows={3}
-                                maxLength={500}
-                                value={tolak.data.catatan}
-                                onChange={(e) => tolak.setData('catatan', e.target.value)}
-                                aria-invalid={!!tolak.errors.catatan}
-                                aria-describedby={tolak.errors.catatan ? 'galat-catatan' : undefined}
-                                className={`${ISIAN} min-h-24`}
-                            />
-                            <Galat id="galat-catatan" pesan={tolak.errors.catatan} />
-                        </div>
-                        <Button type="submit" disabled={sibuk} className="bg-bahaya-foreground hover:bg-bahaya-foreground/90 w-full text-white">
-                            <X aria-hidden />
-                            {tolak.processing ? 'Menyimpan…' : 'Tolak pendaftaran'}
-                        </Button>
-                    </form>
-                </CardContent>
-            </Card>
-        </>
-    );
-}
-
-export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, fileKk }: Props) {
+export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, fileKk, tautanWhatsapp }: Props) {
     const { errors } = usePage().props;
+    const url = `/verifikator/pendaftaran/${pendaftaran.kode}`;
     // Kalau isian usianya sudah hilang (diputuskan verifikator lain), galatnya pindah ke atas.
     const galat = errors.pendaftaran || (!pendaftaran.usiaBisaDikoreksi && errors.usia);
 
@@ -178,6 +46,7 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, fil
                 <h1 className="text-2xl font-bold">
                     {pendaftaran.nama} <span className="text-muted-foreground font-mono text-base font-normal">{pendaftaran.kode}</span>
                 </h1>
+                {tautanWhatsapp && <TombolWhatsapp href={tautanWhatsapp} />}
                 {/* Di luar bagian keputusan: tetap tampil kalau statusnya sudah diputuskan orang lain. */}
                 {galat && (
                     <Alert variant="bahaya" role="alert">
@@ -228,7 +97,7 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, fil
                                                     <span className="text-muted-foreground block text-sm">dikoreksi, hasil hitung NIK {p.usiaNik} tahun</span>
                                                 )}
                                             </p>
-                                            {pendaftaran.usiaBisaDikoreksi && <KoreksiUsia kode={pendaftaran.kode} penumpang={p} />}
+                                            {pendaftaran.usiaBisaDikoreksi && <KoreksiUsia url={url} penumpang={p} />}
                                         </li>
                                     ))}
                                 </ol>
@@ -254,7 +123,7 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, fil
 
                     {pendaftaran.menunggu && (
                         <div className="space-y-4">
-                            <Keputusan key={pendaftaran.kode} pendaftaran={pendaftaran} pilihanAlasan={pilihanAlasan} />
+                            <Keputusan key={url} url={url} versi={pendaftaran.versi} pilihanAlasan={pilihanAlasan} />
                         </div>
                     )}
                 </div>

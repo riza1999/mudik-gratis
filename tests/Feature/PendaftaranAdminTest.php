@@ -43,7 +43,7 @@ class PendaftaranAdminTest extends TestCase
         $this->assertSame([], $this->logAdmin('?aksi=buka_file_kk'));
     }
 
-    public function test_tautan_wa_me_tidak_membawa_pesan_otomatis(): void
+    public function test_tautan_wa_me_tidak_membawa_pesan_selama_menunggu(): void
     {
         $kode = $this->kodeDari($this->daftar(['nomor_whatsapp' => '+62 812 3456 7890']));
 
@@ -62,8 +62,8 @@ class PendaftaranAdminTest extends TestCase
         $this->assertTanpaDataPribadi($this->get('/admin/pendaftaran'), '6271010101090001', '6271014505900002', '81234567890');
 
         $detail = $this->detailAdmin($kode);
-        $this->assertSame(['kode', 'nama', 'status', 'alasanPenolakan', 'rute', 'nomorKk', 'whatsapp', 'diajukan'], array_keys($detail['pendaftaran']));
-        $this->assertSame(['nama', 'nik', 'usia', 'balita', 'usiaNik'], array_keys($detail['penumpang'][0]));
+        $this->assertSame(['kode', 'nama', 'status', 'menunggu', 'usiaBisaDikoreksi', 'sisaKuota', 'versi', 'alasanPenolakan', 'rute', 'nomorKk', 'whatsapp', 'diajukan'], array_keys($detail['pendaftaran']));
+        $this->assertSame(['id', 'nama', 'nik', 'usia', 'balita', 'usiaNik'], array_keys($detail['penumpang'][0]));
         $this->assertSame(
             ['id', 'nama', 'pendaftar', 'status', 'kursiTerpakai', 'kuota', 'sisaKuota'],
             array_keys($this->dasborAdmin()['daftarRute'][0]),
@@ -104,7 +104,7 @@ class PendaftaranAdminTest extends TestCase
         $buntok = $this->idRute('Buntok');
 
         $halaman = $this->halamanAdmin("/admin/pendaftaran?rute={$sampit}&status=ditolak", 'admin/pendaftaran-daftar');
-        $this->assertSame(['rute' => $sampit, 'status' => 'ditolak', 'urut' => 'terlama'], $halaman['saringan']);
+        $this->assertSame(['rute' => $sampit, 'status' => 'ditolak', 'urut' => 'terlama', 'cari' => ''], $halaman['saringan']);
         $this->assertSame([$kodeA], array_column($halaman['daftar'], 'kode'));
         $this->assertSame(['Pendaftar Buntok'], $this->daftarPendaftaranAdmin("?rute={$buntok}"));
         $this->assertSame(['Pendaftar Buntok'], $this->daftarPendaftaranAdmin('?status=menunggu'));

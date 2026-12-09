@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AlasanPenolakan;
 use App\Enums\StatusPendaftaran;
 use App\Http\Controllers\Controller;
 use App\Models\Pendaftaran;
@@ -12,7 +13,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Admin melihat pendaftaran di program aktif dan menghubungi pendaftar lewat wa.me. */
+/** Admin melihat pendaftaran di program aktif dan menghubungi pendaftar lewat wa.me. Keputusan: VerifikasiController. */
 class PendaftaranController extends Controller
 {
     public function index(Request $request): Response
@@ -24,19 +25,23 @@ class PendaftaranController extends Controller
         $urut = $request->query('urut') === 'terbaru' ? 'terbaru' : 'terlama';
         $arah = $urut === 'terbaru' ? 'desc' : 'asc';
 
+        $cari = $request->query('cari');
+        $cari = is_string($cari) ? trim($cari) : '';
+
         $daftar = Pendaftaran::query()
             ->with('rute')
             ->withCount('penumpang')
             ->where('program_id', Program::aktif()?->id)
             ->when($rute, fn ($q) => $q->where('rute_id', $rute->id))
             ->when($status, fn ($q) => $q->where('status', $status))
+            ->when($cari !== '', fn ($q) => $q->cocok($cari))
             ->orderBy('created_at', $arah)
             ->orderBy('id', $arah)
             ->paginate(50)
             ->withQueryString();
 
         return Inertia::render('admin/pendaftaran-daftar', [
-            'saringan' => ['rute' => $rute?->id, 'status' => $status?->value, 'urut' => $urut],
+            'saringan' => ['rute' => $rute?->id, 'status' => $status?->value, 'urut' => $urut, 'cari' => $cari],
             'pilihanRute' => Rute::dilayani(Program::aktif())->get()->map(fn (Rute $r) => ['id' => $r->id, 'nama' => $r->nama])->values(),
             'pilihanStatus' => StatusPendaftaran::pilihan(),
             'daftar' => collect($daftar->items())->map(fn (Pendaftaran $p) => [
@@ -63,6 +68,10 @@ class PendaftaranController extends Controller
                 'kode' => $pendaftaran->kode,
                 'nama' => $pendaftaran->nama_pendaftar,
                 'status' => $pendaftaran->status->label(),
+                'menunggu' => ! $arsip && $pendaftaran->status === StatusPendaftaran::Menunggu,
+                'usiaBisaDikoreksi' => ! $arsip && $pendaftaran->aktif(),
+                'sisaKuota' => $arsip ? null : max(0, $pendaftaran->rute->sisaKuotaTerkini($program)),
+                'versi' => $pendaftaran->versi(),
                 'alasanPenolakan' => $pendaftaran->alasan_penolakan,
                 'rute' => $pendaftaran->rute->nama,
                 'nomorKk' => $pendaftaran->nomor_kk ?: null,
@@ -70,6 +79,7 @@ class PendaftaranController extends Controller
                 'diajukan' => $pendaftaran->diajukan_pada->translatedFormat('j F Y H.i'),
             ],
             'penumpang' => $pendaftaran->penumpang->map(fn (Penumpang $p) => [
+                'id' => $p->id,
                 'nama' => $p->nama,
                 'nik' => $p->nik ?: null,
                 'usia' => $p->usiaBerlaku(),
@@ -77,9 +87,10 @@ class PendaftaranController extends Controller
                 // Hanya terisi kalau usianya dikoreksi.
                 'usiaNik' => $p->usia_koreksi === null ? null : $p->usia,
             ])->values(),
+            'pilihanAlasan' => AlasanPenolakan::pilihan(),
             'ruteId' => $pendaftaran->rute_id,
             'arsip' => $arsip ? ['id' => $program->id, 'nama' => $program->nama] : null,
-            // Hanya membuka percakapan; tidak ada pesan yang dikirim otomatis.
+            // Hanya membuka percakapan; tidak ada pesan yang dikirim otomatis (lihat PesanWhatsapp).
             'tautanWhatsapp' => $arsip || ! $pendaftaran->nomor_whatsapp ? null : $pendaftaran->tautanWhatsapp(),
             'fileKk' => $pendaftaran->lokasi_file_kk ? "/kk/{$pendaftaran->kode}" : null,
         ]);

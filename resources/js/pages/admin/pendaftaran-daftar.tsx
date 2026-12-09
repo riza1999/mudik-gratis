@@ -5,12 +5,13 @@ import { BADAN, BARIS, JUDUL_BARIS, KEPALA, SEL, TABEL, TAUTAN_SEL } from '@/com
 import { ISIAN, LABEL } from '@/components/isian';
 import NavigasiHalaman, { type Halaman } from '@/components/navigasi-halaman';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import LayoutAdmin from '@/layouts/layout-admin';
 
-type Saringan = { rute: number | null; status: string | null; urut: 'terlama' | 'terbaru' };
+type Saringan = { rute: number | null; status: string | null; urut: 'terlama' | 'terbaru'; cari: string };
 type Props = {
     saringan: Saringan;
     pilihanRute: { id: number; nama: string }[];
@@ -23,17 +24,22 @@ function Saring({ saringan, pilihanRute, pilihanStatus }: Pick<Props, 'saringan'
     const [rute, setRute] = useState(String(saringan.rute ?? ''));
     const [status, setStatus] = useState(saringan.status ?? '');
     const [urut, setUrut] = useState<string>(saringan.urut);
+    const [cari, setCari] = useState(saringan.cari);
     const [sibuk, setSibuk] = useState(false);
 
     function kirim(e: FormEvent) {
         e.preventDefault();
         // Saringan kosong dan urutan bawaan tidak ikut di URL; halaman kembali ke 1.
-        const isian = Object.fromEntries(Object.entries({ rute, status, urut }).filter(([, nilai]) => nilai !== '' && nilai !== 'terlama'));
+        const isian = Object.fromEntries(Object.entries({ cari, rute, status, urut }).filter(([, nilai]) => nilai !== '' && nilai !== 'terlama'));
         router.get('/admin/pendaftaran', isian, { onStart: () => setSibuk(true), onFinish: () => setSibuk(false) });
     }
 
     return (
         <form onSubmit={kirim} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:max-w-4xl">
+            <Label className={`${LABEL} sm:col-span-2 lg:col-span-4`}>
+                Cari
+                <Input type="search" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Kode, nomor KK, atau nama" className={ISIAN} />
+            </Label>
             <Label className={LABEL}>
                 Rute
                 <NativeSelect value={rute} onChange={(e) => setRute(e.target.value)} className={ISIAN}>
@@ -78,7 +84,7 @@ export default function PendaftaranDaftar({ saringan, pilihanRute, pilihanStatus
             <div className="space-y-4">
                 <h1 className="text-2xl font-bold">Pendaftaran</h1>
                 {/* key: isian ikut berganti saat saringan di URL berganti. */}
-                <Saring key={`${saringan.rute}-${saringan.status}-${saringan.urut}`} saringan={saringan} pilihanRute={pilihanRute} pilihanStatus={pilihanStatus} />
+                <Saring key={`${saringan.rute}-${saringan.status}-${saringan.urut}-${saringan.cari}`} saringan={saringan} pilihanRute={pilihanRute} pilihanStatus={pilihanStatus} />
 
                 {daftar.length === 0 ? (
                     <p>Tidak ada pendaftaran.</p>

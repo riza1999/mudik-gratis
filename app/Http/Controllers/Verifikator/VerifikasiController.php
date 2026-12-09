@@ -11,7 +11,6 @@ use App\Models\Pendaftaran;
 use App\Models\Penumpang;
 use App\Models\Program;
 use App\Models\Rute;
-use App\Support\KodePendaftaran;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -23,7 +22,10 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Verifikator memeriksa pendaftaran menunggu beserta file KK-nya. */
+/**
+ * Verifikator memeriksa pendaftaran menunggu beserta file KK-nya. Terima, tolak, dan koreksi usia
+ * juga dipakai admin lewat rute /admin.
+ */
 class VerifikasiController extends Controller
 {
     /** Ringkasan antrean per rute, atau hasil pencarian kalau ada kata cari. Hanya kolom yang tampil (ADR 0005). */
@@ -117,6 +119,7 @@ class VerifikasiController extends Controller
                 'alasanPenolakan' => $pendaftaran->alasan_penolakan,
                 'versi' => $pendaftaran->versi(),
             ],
+            'tautanWhatsapp' => $pendaftaran->status === StatusPendaftaran::Menunggu ? null : $pendaftaran->tautanWhatsapp(),
             'penumpang' => $pendaftaran->penumpang->map(fn (Penumpang $p) => [
                 'id' => $p->id,
                 'nama' => $p->nama,
@@ -126,7 +129,7 @@ class VerifikasiController extends Controller
                 // Hanya terisi kalau usianya dikoreksi.
                 'usiaNik' => $p->usia_koreksi === null ? null : $p->usia,
             ])->values(),
-            'pilihanAlasan' => array_map(fn (AlasanPenolakan $a) => ['nilai' => $a->value, 'label' => $a->label()], AlasanPenolakan::cases()),
+            'pilihanAlasan' => AlasanPenolakan::pilihan(),
             'fileKk' => "/kk/{$pendaftaran->kode}",
         ]);
     }
@@ -177,7 +180,9 @@ class VerifikasiController extends Controller
             Audit::catat(AksiAudit::KoreksiUsia, $pendaftaran->namaDiLog(), "penumpang {$penumpang->urutan()}: {$usiaSemula} → {$penumpang->usia_koreksi} tahun");
         });
 
-        return redirect("/verifikator/pendaftaran/{$pendaftaran->kode}")
+        $awalan = $request->is('admin/*') ? '/admin' : '/verifikator';
+
+        return redirect("{$awalan}/pendaftaran/{$pendaftaran->kode}")
             ->with('pesan', "Usia {$penumpang->nama} dikoreksi menjadi {$data['usia']} tahun.");
     }
 
@@ -213,26 +218,16 @@ class VerifikasiController extends Controller
     }
 
     /**
-     * Mencari di program aktif lewat kode pendaftaran, nomor KK, nama pendaftar, atau nama penumpang.
+     * Mencari di program aktif.
      *
      * @return Collection<int, Pendaftaran>
      */
     private function cariPendaftaran(string $cari): Collection
     {
-        // LIKE tidak membedakan huruf besar-kecil di SQLite maupun collation bawaan MySQL.
-        // % dan _ dibuang supaya tidak menjadi wildcard (tanda escape LIKE berbeda antar database).
-        $nama = str_replace(['%', '_'], '', $cari);
-        $pola = $nama === '' ? null : '%'.$nama.'%';
-
         return Pendaftaran::query()
             ->with('rute')
             ->where('program_id', Program::aktif()?->id)
-            ->where(fn ($q) => $q
-                ->where('kode', KodePendaftaran::rapikan($cari))
-                ->orWhere('nomor_kk', $cari)
-                ->when($pola, fn ($q) => $q
-                    ->orWhere('nama_pendaftar', 'like', $pola)
-                    ->orWhereHas('penumpang', fn ($p) => $p->where('nama', 'like', $pola))))
+            ->cocok($cari)
             ->orderBy('created_at')
             ->limit(50)
             ->get();
@@ -299,6 +294,16 @@ class VerifikasiController extends Controller
                 : "Status pendaftaran ini sudah berubah menjadi {$pendaftaran->status->label()}. Muat ulang halaman sebelum memutuskan."]);
         }
 
-        return redirect("/verifikator/rute/{$pendaftaran->rute_id}")->with('pesan', "Pendaftaran {$pendaftaran->kode} {$status->label()}.");
+        $pesan = "Pendaftaran {$pendaftaran->kode} {$status->label()}.";
+        // Admin tidak punya antrean, jadi tetap di detail, yang sudah punya tombol WhatsApp.
+        if ($request->is('admin/*')) {
+            return redirect("/admin/pendaftaran/{$pendaftaran->kode}")->with('pesan', $pesan);
+        }
+
+        // Verifikator kembali ke antrean, jadi tombolnya ikut di pesan hasil keputusan. Flash Inertia
+        // hanya sampai ke halaman berikutnya dan tidak tersimpan di riwayat browser.
+        Inertia::flash('hubungi', $pendaftaran->refresh()->tautanWhatsapp());
+
+        return redirect("/verifikator/rute/{$pendaftaran->rute_id}")->with('pesan', $pesan);
     }
 }

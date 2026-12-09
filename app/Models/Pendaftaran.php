@@ -3,6 +3,10 @@
 namespace App\Models;
 
 use App\Enums\StatusPendaftaran;
+use App\Support\KodePendaftaran;
+use App\Support\PesanWhatsapp;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -47,6 +51,27 @@ class Pendaftaran extends Model
 
     public const HANYA_DITOLAK_BISA_DIKIRIM_ULANG = 'Hanya pendaftaran yang ditolak yang bisa diperbaiki dan dikirim ulang.';
 
+    /**
+     * Pencarian petugas: kode pendaftaran, nomor KK, nama pendaftar, atau nama penumpang.
+     *
+     * @param  Builder<Pendaftaran>  $query
+     */
+    #[Scope]
+    protected function cocok(Builder $query, string $cari): void
+    {
+        // LIKE tidak membedakan huruf besar-kecil di SQLite maupun collation bawaan MySQL.
+        // % dan _ dibuang supaya tidak menjadi wildcard (tanda escape LIKE berbeda antar database).
+        $nama = str_replace(['%', '_'], '', $cari);
+        $pola = $nama === '' ? null : '%'.$nama.'%';
+
+        $query->where(fn (Builder $q) => $q
+            ->where('kode', KodePendaftaran::rapikan($cari))
+            ->orWhere('nomor_kk', $cari)
+            ->when($pola, fn (Builder $q) => $q
+                ->orWhere('nama_pendaftar', 'like', $pola)
+                ->orWhereHas('penumpang', fn (Builder $p) => $p->where('nama', 'like', $pola))));
+    }
+
     /** Kirim ulang: hanya pendaftaran ditolak, selama pendaftaran programnya buka. */
     public function bisaDikirimUlang(): bool
     {
@@ -68,12 +93,15 @@ class Pendaftaran extends Model
     }
 
     /**
-     * Tautan wa.me untuk admin: hanya membuka percakapan, tanpa pesan terisi otomatis.
-     * Nomor sudah disimpan dalam bentuk 62... saat pendaftaran.
+     * Tautan wa.me untuk petugas: hanya membuka percakapan; petugas sendiri yang mengirim. Setelah
+     * diputuskan, pesannya terisi dari template. Nomor sudah disimpan dalam bentuk 62... saat pendaftaran.
      */
     public function tautanWhatsapp(): string
     {
-        return 'https://wa.me/'.preg_replace('/\D/', '', $this->nomor_whatsapp);
+        $pesan = PesanWhatsapp::untuk($this);
+
+        return 'https://wa.me/'.preg_replace('/\D/', '', $this->nomor_whatsapp)
+            .($pesan === null ? '' : '?text='.rawurlencode($pesan));
     }
 
     /** Nomor WhatsApp dalam bentuk yang biasa diketik pendaftar (08...). */

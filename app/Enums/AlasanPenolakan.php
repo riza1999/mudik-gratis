@@ -24,6 +24,12 @@ enum AlasanPenolakan: string
         };
     }
 
+    /** @return list<array{nilai: string, label: string}> */
+    public static function pilihan(): array
+    {
+        return array_map(fn (self $a) => ['nilai' => $a->value, 'label' => $a->label()], self::cases());
+    }
+
     /** Teks untuk log audit: label saja, karena keterangan bebas bisa berisi data pribadi. */
     public function teksLog(?string $keterangan): string
     {
