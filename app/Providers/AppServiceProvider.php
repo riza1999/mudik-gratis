@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Enums\Peran;
 use App\Http\Middleware\CookiePerangkat;
 use App\Models\Pendaftaran;
+use App\Models\User;
 use App\Support\KodePendaftaran;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -34,7 +36,7 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('pengiriman', fn (Request $request) => $this->batasPerPerangkat($request, 10, 'pengiriman'));
         RateLimiter::for('status', fn (Request $request) => $this->batasPerPerangkat($request, 30, 'status'));
-        Gate::define('viewPulse', fn ($user) => $user->isAdmin());
+        Gate::define('viewPulse', fn (User $user) => $user->aktif && $user->peran === Peran::Admin);
     }
 
     /**

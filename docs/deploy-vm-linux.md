@@ -876,8 +876,10 @@ php artisan migrate
 Batasi dashboard hanya untuk admin. Di `app/Providers/AppServiceProvider.php`, dalam method `boot()`, tambahkan gate `viewPulse` dan sesuaikan isinya dengan cara aplikasi mengenali admin:
 
 ```php
-Gate::define('viewPulse', fn ($user) => $user->isAdmin());
+Gate::define('viewPulse', fn (User $user) => $user->aktif && $user->peran === Peran::Admin);
 ```
+
+Di `config/pulse.php`, tambahkan `'auth'` dan `'auth.session'` di daftar `middleware` (antara `'web'` dan `Authorize::class`), supaya pengunjung yang belum login diarahkan ke halaman login, bukan 403.
 
 Tanpa gate ini, `/pulse` hanya terbuka di `APP_ENV=local`, jadi di production akan menjawab 403. Commit dan push perubahan itu ke `main`, lalu terapkan ke VM lewat bagian [Update berikutnya](#update-berikutnya), termasuk `php artisan migrate --force`.
 
