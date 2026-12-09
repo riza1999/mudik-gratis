@@ -131,9 +131,10 @@ return [
     |
     */
 
-    // Pulse menyimpan Collection di cache. Hanya kelas ini yang boleh di-unserialize.
+    // Pulse menyimpan Collection berisi stdClass di cache. Hanya kelas ini yang boleh di-unserialize.
     'serializable_classes' => [
         Illuminate\Support\Collection::class,
+        stdClass::class,
     ],
 
 ];
