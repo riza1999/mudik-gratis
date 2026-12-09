@@ -7,6 +7,7 @@ use App\Models\Pendaftaran;
 use App\Support\KodePendaftaran;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('pengiriman', fn (Request $request) => $this->batasPerPerangkat($request, 10, 'pengiriman'));
         RateLimiter::for('status', fn (Request $request) => $this->batasPerPerangkat($request, 30, 'status'));
+        Gate::define('viewPulse', fn ($user) => $user->isAdmin());
     }
 
     /**

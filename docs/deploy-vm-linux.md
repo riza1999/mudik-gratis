@@ -9,6 +9,8 @@ Susunan di server:
 - **File KK** di bucket S3 privat (`KK_DRIVER=s3`, ADR 0002). Kalau ingin disimpan di disk VM, lihat [Alternatif: file KK di storage lokal](#alternatif-file-kk-di-storage-lokal).
 - **Aset front-end** dibangun di laptop, lalu dikirim ke server. Server tidak menjalankan Node.
 - **Cron** `schedule:run` untuk anonimisasi harian (`program:anonimkan`). Aplikasi tidak memakai queue, jadi tidak perlu worker.
+- **Redis** (lokal, hanya `127.0.0.1`) untuk session dan cache, dipasang di [langkah 15](#langkah-15--tuning-untuk-trafik-tinggi) sebelum pendaftaran dibuka.
+- **Supervisor** hanya kalau memasang Laravel Pulse (opsional), di [langkah 16](#langkah-16--pemantauan-dengan-laravel-pulse-opsional).
 
 Tanda `[laptop]` artinya perintah dijalankan di laptop. Selain itu, semua perintah dijalankan di VM lewat SSH. Ganti `domain-anda.go.id` dan `user@IP-VM` dengan nilai milikmu.
 
@@ -599,6 +601,376 @@ Setelah uji selesai, rapikan program uji sebelum membuat program asli.
 
 ---
 
+## Langkah 15 — Tuning untuk trafik tinggi
+
+Kerjakan **sebelum pendaftaran dibuka**. Bawaan Ubuntu dan Laravel cukup untuk puluhan pengunjung, tapi tidak untuk ratusan sampai ribuan yang datang serentak. Urutannya dari yang paling berpengaruh. Kalau perkiraan pendaftar hanya puluhan sampai ratusan, 15.1 dan 15.2 sudah cukup.
+
+Cek dulu spesifikasi VM, karena angka di 15.2 dan 15.5 bergantung padanya:
+
+```bash
+nproc && free -m
+```
+
+### 15.1. Session dan cache di Redis
+
+Bawaan `.env.example` menyimpan session dan cache di MySQL. Artinya setiap pengunjung, dan setiap pengecekan batas permintaan (`throttle`), menulis ke database. Saat ramai, MySQL jadi leher botol pertama. Pindahkan ke Redis:
+
+```bash
+sudo apt install -y redis-server php8.4-redis
+```
+
+```bash
+sudo systemctl enable --now redis-server && sudo systemctl restart php8.4-fpm
+```
+
+Di `.env`, ubah (atau tambahkan) dua baris ini:
+
+```
+SESSION_DRIVER=redis
+CACHE_STORE=redis
+```
+
+```bash
+cd /var/www/mudik-gratis && php artisan config:cache
+```
+
+Semua orang yang sedang login akan keluar sekali. Ini wajar, jadi lakukan sebelum pendaftaran dibuka, bukan saat sedang ramai.
+
+**Cek:**
+
+```bash
+redis-cli ping
+```
+
+```bash
+ss -ltnp | grep 6379
+```
+
+```bash
+cd /var/www/mudik-gratis && sudo -u www-data env HOME=/tmp php artisan tinker --execute="Cache::put('cek', 'ok', 60); echo Cache::get('cek');"
+```
+
+`redis-cli ping` harus menjawab `PONG`, Redis harus mendengar di `127.0.0.1:6379` (bukan `0.0.0.0`), dan perintah terakhir harus mencetak `ok`. `HOME=/tmp` perlu karena home `www-data` (`/var/www`) tidak bisa ditulis, dan Tinker menolak jalan tanpa folder konfigurasi (`Writing to directory /var/www/.config/psysh is not allowed`).
+
+### 15.2. PHP-FPM dan OPcache
+
+Bawaan `pm.max_children` hanya 5, artinya hanya 5 permintaan PHP yang diproses bersamaan. Sisanya antre dan berujung 502 atau timeout. Hitung dari RAM: sisihkan sekitar 1 GB untuk sistem, MySQL, dan Redis, lalu bagi sisanya dengan 60 MB per worker. Contoh: VM 4 GB, (4096 − 1024) / 60 ≈ 50, pakai 40 supaya ada ruang.
+
+```bash
+sudo nano /etc/php/8.4/fpm/pool.d/www.conf
+```
+
+Ubah baris-baris ini (ganti angkanya sesuai hitungan):
+
+```
+pm = dynamic
+pm.max_children = 40
+pm.start_servers = 10
+pm.min_spare_servers = 5
+pm.max_spare_servers = 15
+pm.max_requests = 500
+```
+
+Aktifkan OPcache dengan file terpisah:
+
+```bash
+sudo nano /etc/php/8.4/fpm/conf.d/99-mudik.ini
+```
+
+Isi dengan:
+
+```
+opcache.enable=1
+opcache.memory_consumption=192
+opcache.max_accelerated_files=20000
+opcache.validate_timestamps=0
+```
+
+`validate_timestamps=0` berarti PHP tidak memeriksa perubahan file. Setelah update kode, `systemctl reload php8.4-fpm` wajib dijalankan. Langkah Update di bawah sudah memuatnya.
+
+```bash
+sudo php-fpm8.4 -t && sudo systemctl restart php8.4-fpm
+```
+
+**Cek:**
+
+```bash
+sudo php-fpm8.4 -tt 2>&1 | grep -E "pm.max_children|pm\b"
+```
+
+```bash
+php -i | grep -E "^opcache.enable =>"
+```
+
+Nilainya harus sesuai yang diisi. Setelah situs ramai, kalau di `/var/log/php8.4-fpm.log` muncul `server reached pm.max_children`, naikkan `pm.max_children` selama RAM masih cukup (`free -m`).
+
+### 15.3. Nginx: kompresi dan cache aset
+
+Aset hasil build Vite punya hash di nama filenya, jadi aman di-cache setahun. Buka config site:
+
+```bash
+sudo nano /etc/nginx/sites-available/mudik-gratis
+```
+
+Tambahkan di dalam blok `server`, di atas `location /`. Kalau sudah menjalankan certbot, tambahkan di blok `server` yang memuat `listen 443`:
+
+```nginx
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    location /build/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        access_log off;
+    }
+```
+
+Lalu buka `/etc/nginx/nginx.conf` dan pastikan `worker_processes auto;` dan `worker_connections` minimal `2048` (di blok `events`).
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**Cek:**
+
+```bash
+curl -sI https://domain-anda.go.id/build/manifest.json | head -1
+```
+
+```bash
+curl -sI -H "Accept-Encoding: gzip" https://domain-anda.go.id/ | grep -i content-encoding
+```
+
+Cek juga satu file di `/build/assets/` dari tab Network browser: header `Cache-Control` harus memuat `immutable`. Respons beranda harus memuat `content-encoding: gzip`.
+
+### 15.4. Cloudflare di depan server
+
+Ini langkah paling murah dengan dampak paling besar saat lonjakan: aset dilayani dari cache Cloudflare, dan ada perlindungan DDoS dasar. Paket gratis cukup.
+
+1. Pindahkan DNS domain ke Cloudflare, lalu nyalakan proxy (awan oranye) di record A.
+2. Di Cloudflare, SSL/TLS pilih mode **Full (strict)**. Sertifikat certbot dari langkah 11 sudah memenuhi syaratnya.
+3. Di `.env`, isi `TRUSTED_PROXIES` supaya IP pengunjung tetap terbaca. Tanpa ini, semua pengunjung tampak berasal dari IP Cloudflare dan plafon per IP (15.5) langsung terlampaui:
+
+```
+TRUSTED_PROXIES=*
+```
+
+```bash
+cd /var/www/mudik-gratis && php artisan config:cache
+```
+
+`*` aman **hanya** kalau firewall VM menerima port 80/443 dari Cloudflare saja. Batasi dengan daftar IP Cloudflare di <https://www.cloudflare.com/ips/>, atau di sisi penyedia VM. Kalau tidak dibatasi, pengunjung bisa menembak langsung ke IP VM dan memalsukan IP lewat header.
+
+Jangan menyalakan "Under Attack Mode" atau tantangan CAPTCHA tambahan untuk path `/` tanpa menguji: bisa mengganggu Turnstile di formulir.
+
+**Cek:**
+
+```bash
+curl -sI https://domain-anda.go.id/ | grep -i -E "^server|cf-ray"
+```
+
+Harus ada `server: cloudflare` dan `cf-ray`. Lalu kirim satu pendaftaran uji, dan pastikan di log aplikasi atau tabel audit yang tercatat adalah IP pengunjung, bukan IP Cloudflare (rentang `104.x`, `172.64.x`, `162.158.x`).
+
+### 15.5. Plafon IP dan tuning MySQL
+
+**Plafon IP.** Batas per perangkat sudah ada. Di atasnya ada plafon per alamat IP: 100 pengiriman dan 300 cek status per menit. Banyak pengguna seluler berbagi satu IP (CGNAT operator), jadi kalau pendaftaran dibuka serentak, plafon yang terlalu rendah menolak orang sungguhan. Naikkan lewat `.env` sesuai perkiraan, misalnya:
+
+```
+PLAFON_IP_PENGIRIMAN=300
+PLAFON_IP_STATUS=600
+```
+
+```bash
+cd /var/www/mudik-gratis && php artisan config:cache
+```
+
+**MySQL.** Buat file tuning terpisah:
+
+```bash
+sudo nano /etc/mysql/mysql.conf.d/99-mudik.cnf
+```
+
+Isi dengan (ganti `innodb_buffer_pool_size` menjadi sekitar 50% RAM, dan `max_connections` sedikit di atas `pm.max_children`):
+
+```
+[mysqld]
+innodb_buffer_pool_size = 2G
+max_connections = 100
+```
+
+```bash
+sudo systemctl restart mysql
+```
+
+**Cek:**
+
+```bash
+sudo mysql -e "SHOW VARIABLES WHERE Variable_name IN ('innodb_buffer_pool_size','max_connections');"
+```
+
+Nilainya harus sesuai yang diisi.
+
+### 15.6. Uji beban dan pemantauan
+
+Uji dari laptop, bukan dari VM, supaya hasilnya mewakili pengunjung sungguhan. Pakai `hey` (`brew install hey`) ke beranda dan halaman status. **Jangan** menembak endpoint pendaftaran: itu memicu Turnstile asli dan menulis ke database produksi.
+
+```bash
+hey -z 30s -c 100 https://domain-anda.go.id/
+```
+
+Sambil menunggu, pantau di VM:
+
+```bash
+htop
+```
+
+```bash
+sudo tail -f /var/log/nginx/error.log /var/log/php8.4-fpm.log
+```
+
+Hasil yang baik: tidak ada respons 5xx di ringkasan `hey`, tidak ada `pm.max_children` di log, dan RAM tidak habis (`free -m`). Kalau uji ditembak lewat Cloudflare, plafon IP bisa membalas 429. Itu tanda plafon bekerja, jadi uji dengan jumlah koneksi yang wajar atau beri tahu dulu tim yang menjaga Cloudflare.
+
+Setelah itu pasang:
+
+- Pemantau uptime (misalnya UptimeRobot, gratis) ke `https://domain-anda.go.id/`, dengan notifikasi ke WhatsApp atau email.
+- Peringatan ruang disk. Disk penuh membuat aplikasi mati tanpa gejala awal:
+
+```bash
+df -h /
+```
+
+- Salinan backup di luar VM (lihat langkah 13), atau snapshot dari penyedia VM.
+- Dashboard Laravel Pulse kalau ingin melihat request lambat dan beban server dari dalam aplikasi (langkah 16).
+
+---
+
+## Langkah 16 — Pemantauan dengan Laravel Pulse (opsional)
+
+Pulse menampilkan request lambat, query lambat, dan CPU/memori VM di `/pulse`. Langkah ini opsional. Kerjakan **setelah langkah 15**, karena memakai Redis dari 15.1 supaya pencatatan tidak membebani MySQL saat ramai.
+
+Pulse butuh dua proses yang berjalan terus, jadi dijaga oleh **Supervisor**:
+
+| Proses | Fungsi |
+|---|---|
+| `pulse:work` | Memindahkan data dari Redis ke tabel Pulse di MySQL |
+| `pulse:check` | Mengambil data server (CPU, memori, disk). Hanya satu per server |
+
+### 16.1. Pasang Pulse di proyek
+
+`[laptop]` di folder proyek:
+
+```bash
+composer require laravel/pulse
+```
+
+```bash
+php artisan vendor:publish --provider="Laravel\Pulse\PulseServiceProvider"
+```
+
+```bash
+php artisan migrate
+```
+
+Batasi dashboard hanya untuk admin. Di `app/Providers/AppServiceProvider.php`, dalam method `boot()`, tambahkan gate `viewPulse` dan sesuaikan isinya dengan cara aplikasi mengenali admin:
+
+```php
+Gate::define('viewPulse', fn ($user) => $user->isAdmin());
+```
+
+Tanpa gate ini, `/pulse` hanya terbuka di `APP_ENV=local`, jadi di production akan menjawab 403. Commit dan push perubahan itu ke `main`, lalu terapkan ke VM lewat bagian [Update berikutnya](#update-berikutnya), termasuk `php artisan migrate --force`.
+
+### 16.2. `.env`
+
+Di VM, tambahkan baris ini ke `.env`:
+
+```
+PULSE_INGEST_DRIVER=redis
+```
+
+```bash
+cd /var/www/mudik-gratis && php artisan config:cache
+```
+
+Pulse membersihkan data lama sendiri (disimpan sekitar 7 hari), jadi tidak perlu jadwal purge.
+
+### 16.3. Pasang Supervisor
+
+```bash
+sudo apt install -y supervisor
+```
+
+```bash
+sudo systemctl enable --now supervisor
+```
+
+Buat config untuk kedua proses:
+
+```bash
+sudo nano /etc/supervisor/conf.d/mudik-pulse.conf
+```
+
+Isi dengan:
+
+```ini
+[program:mudik-pulse-work]
+command=/usr/bin/php8.4 /var/www/mudik-gratis/artisan pulse:work
+directory=/var/www/mudik-gratis
+user=www-data
+numprocs=1
+autostart=true
+autorestart=true
+redirect_stderr=true
+stdout_logfile=/var/log/mudik-pulse-work.log
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopwaitsecs=30
+
+[program:mudik-pulse-check]
+command=/usr/bin/php8.4 /var/www/mudik-gratis/artisan pulse:check
+directory=/var/www/mudik-gratis
+user=www-data
+numprocs=1
+autostart=true
+autorestart=true
+redirect_stderr=true
+stdout_logfile=/var/log/mudik-pulse-check.log
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopwaitsecs=30
+```
+
+Kalau `/usr/bin/php8.4` tidak ada, cek lokasinya dengan `which php8.4`. Jangan menaikkan `numprocs` pada `pulse:check`, karena data server akan tercatat ganda.
+
+Muat config dan jalankan prosesnya:
+
+```bash
+sudo supervisorctl reread && sudo supervisorctl update
+```
+
+**Cek:**
+
+```bash
+sudo supervisorctl status
+```
+
+Kedua proses harus berstatus `RUNNING`. Lalu buka `https://domain-anda.go.id/pulse` dengan akun admin. Kartu Servers muncul setelah satu-dua menit. Kalau tidak ada error, log-nya hampir kosong:
+
+```bash
+sudo tail -n 20 /var/log/mudik-pulse-work.log /var/log/mudik-pulse-check.log
+```
+
+Perintah Supervisor yang sering dipakai:
+
+| Perintah | Fungsi |
+|---|---|
+| `sudo supervisorctl status` | Lihat status semua proses |
+| `sudo supervisorctl restart mudik-pulse-work` | Mulai ulang satu proses |
+| `sudo supervisorctl stop mudik-pulse-check` | Hentikan satu proses |
+
+---
+
 ## Alternatif: file KK di storage lokal
 
 Pakai bagian ini kalau file KK disimpan di disk VM, bukan di S3. Tidak ada kode yang perlu diubah. File disimpan di `/var/www/mudik-gratis/storage/app/kk`, tetap terenkripsi dengan `APP_KEY`, dan tidak bisa diakses langsung dari web.
@@ -808,6 +1180,12 @@ sudo systemctl reload php8.4-fpm
 php artisan up
 ```
 
+Kalau Pulse terpasang (langkah 16), mulai ulang prosesnya supaya memakai kode baru:
+
+```bash
+php artisan pulse:restart
+```
+
 **Cek:**
 
 ```bash
@@ -838,4 +1216,8 @@ Kalau ada langkah yang gagal, situs tetap dalam mode maintenance sampai `php art
 | `.env` diubah tapi tidak berefek | `php artisan config:cache` lagi |
 | Storage lokal: upload KK 500 atau file KK tidak bisa dibuka | Pemilik folder `storage/app/kk` harus `www-data` (L.2) |
 | Storage lokal: file KK lama 404 | File belum dipindah dari bucket (L.4) |
+| `Writing to directory /var/www/.config/psysh is not allowed` saat `artisan tinker` sebagai `www-data` | Tambahkan `env HOME=/tmp` setelah `sudo -u www-data` |
 | Kamera QR tidak mau jalan | Situs belum HTTPS (langkah 11) |
+| `/pulse` menjawab 403 | Gate `viewPulse` belum dibuat atau akun bukan admin (16.1) |
+| `/pulse` kosong atau kartu Servers tidak muncul | `sudo supervisorctl status` harus `RUNNING` untuk kedua proses; cek `/var/log/mudik-pulse-*.log`; pastikan `PULSE_INGEST_DRIVER=redis` dan Redis aktif |
+| Pulse tidak memakai kode baru setelah update | Jalankan `php artisan pulse:restart` |
