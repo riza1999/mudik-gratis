@@ -1079,7 +1079,7 @@ aws configure
 Aktifkan mode maintenance supaya tidak ada unggahan baru selama pemindahan:
 
 ```bash
-cd /var/www/mudik-gratis && php artisan down
+cd /var/www/mudik-gratis && php artisan down --render="errors::503"
 ```
 
 Unduh file dari bucket. Untuk penyedia selain AWS, tambahkan `--endpoint-url <nilai AWS_ENDPOINT>`:
@@ -1147,7 +1147,7 @@ sudo sh -c 'mysqldump --single-transaction mudik_gratis | gzip > /var/backups/mu
 ```
 
 ```bash
-php artisan down
+php artisan down --render="errors::503"
 ```
 
 ```bash
