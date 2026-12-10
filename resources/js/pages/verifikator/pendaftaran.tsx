@@ -26,7 +26,7 @@ type Props = {
     penumpang: Penumpang[];
     pilihanAlasan: { nilai: string; label: string }[];
     fileKk: string;
-    tautanWhatsapp: string | null;
+    tautanWhatsapp: string;
 };
 
 export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, fileKk, tautanWhatsapp }: Props) {
@@ -46,7 +46,7 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, fil
                 <h1 className="text-2xl font-bold">
                     {pendaftaran.nama} <span className="text-muted-foreground font-mono text-base font-normal">{pendaftaran.kode}</span>
                 </h1>
-                {tautanWhatsapp && <TombolWhatsapp href={tautanWhatsapp} />}
+                <TombolWhatsapp href={tautanWhatsapp} />
                 {/* Di luar bagian keputusan: tetap tampil kalau statusnya sudah diputuskan orang lain. */}
                 {galat && (
                     <Alert variant="bahaya" role="alert">

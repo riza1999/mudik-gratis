@@ -141,11 +141,11 @@ class PesanWhatsappTest extends TestCase
         );
     }
 
-    public function test_verifikator_mendapat_tautan_hanya_setelah_ada_keputusan(): void
+    public function test_verifikator_mendapat_chat_kosong_selama_menunggu_lalu_pesan_setelah_keputusan(): void
     {
         $this->actingAs(User::factory()->peran(Peran::Verifikator)->create());
         $url = "/verifikator/pendaftaran/{$this->kode}";
-        $this->assertNull($this->detailVerifikator($this->kode)['tautanWhatsapp']);
+        $this->assertSame('https://wa.me/6281234567890', $this->detailVerifikator($this->kode)['tautanWhatsapp']);
 
         $this->post("{$url}/terima")->assertSessionHasNoErrors();
         // Ikut di halaman antrean tujuan, lalu tetap ada di detail.

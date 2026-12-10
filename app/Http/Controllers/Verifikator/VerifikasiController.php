@@ -119,7 +119,7 @@ class VerifikasiController extends Controller
                 'alasanPenolakan' => $pendaftaran->alasan_penolakan,
                 'versi' => $pendaftaran->versi(),
             ],
-            'tautanWhatsapp' => $pendaftaran->status === StatusPendaftaran::Menunggu ? null : $pendaftaran->tautanWhatsapp(),
+            'tautanWhatsapp' => $pendaftaran->tautanWhatsapp(),
             'penumpang' => $pendaftaran->penumpang->map(fn (Penumpang $p) => [
                 'id' => $p->id,
                 'nama' => $p->nama,
