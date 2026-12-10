@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { CircleX, FileText } from 'lucide-react';
 
 import { Keputusan, KoreksiUsia } from '@/components/keputusan';
+import { PratinjauKk } from '@/components/pratinjau-kk';
 import { TombolWhatsapp } from '@/components/tombol-whatsapp';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,8 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, rut
     const url = `/admin/pendaftaran/${pendaftaran.kode}`;
     // Kalau isian usianya sudah hilang (diputuskan orang lain), galatnya pindah ke atas.
     const galat = errors.pendaftaran || (!pendaftaran.usiaBisaDikoreksi && errors.usia);
+    // Dengan pratinjau, kartu lain tetap di kolom kiri.
+    const kiri = fileKk ? 'xl:col-start-1' : undefined;
 
     return (
         <LayoutAdmin bagian={arsip ? '/admin/program' : undefined}>
@@ -66,7 +69,6 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, rut
 
                 <div className="flex flex-wrap gap-3">
                     {tautanWhatsapp && <TombolWhatsapp href={tautanWhatsapp} />}
-                    {/* Tidak dimuat otomatis: setiap pembukaan file KK tercatat di log audit. */}
                     {fileKk ? (
                         <Button asChild variant="outline">
                             <a href={fileKk} target="_blank" rel="noopener">
@@ -79,8 +81,9 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, rut
                     )}
                 </div>
 
-                <div className="grid items-start gap-4 lg:grid-cols-2">
-                    <Card>
+                {/* Layar lebar: file KK di kanan. Layar sempit: data, file KK, lalu keputusan. */}
+                <div className={`grid items-start gap-4 ${fileKk ? 'xl:grid-cols-2 xl:grid-rows-[auto_auto_1fr]' : 'lg:grid-cols-2'}`}>
+                    <Card className={kiri}>
                         <CardContent>
                             <dl className="grid gap-x-4 sm:grid-cols-[auto_1fr] sm:gap-y-2 max-sm:[&_dd]:mb-2">
                                 <dt className="text-muted-foreground">Status</dt>
@@ -106,7 +109,7 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, rut
                         </CardContent>
                     </Card>
 
-                    <Card>
+                    <Card className={kiri}>
                         <CardContent>
                             <h2 className="text-lg font-bold">Penumpang</h2>
                             <ol className="divide-y">
@@ -127,7 +130,18 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, rut
                         </CardContent>
                     </Card>
 
-                    {pendaftaran.menunggu && <Keputusan key={url} url={url} versi={pendaftaran.versi} pilihanAlasan={pilihanAlasan} />}
+                    {fileKk && (
+                        <section aria-labelledby="judul-kk" className="space-y-2 xl:sticky xl:top-20 xl:col-start-2 xl:row-span-3 xl:row-start-1">
+                            {/* key: dimuat ulang kalau pendaftaran dikirim ulang. Setiap pemuatan tercatat di log audit. */}
+                            <PratinjauKk key={`${fileKk}-${pendaftaran.versi}`} src={fileKk} kode={pendaftaran.kode} />
+                        </section>
+                    )}
+
+                    {pendaftaran.menunggu && (
+                        <div className={kiri}>
+                            <Keputusan key={url} url={url} versi={pendaftaran.versi} pilihanAlasan={pilihanAlasan} />
+                        </div>
+                    )}
                 </div>
             </div>
         </LayoutAdmin>

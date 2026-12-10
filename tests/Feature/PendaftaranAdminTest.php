@@ -33,7 +33,8 @@ class PendaftaranAdminTest extends TestCase
         $this->assertNull($detail['arsip']);
     }
 
-    public function test_membuka_detail_tidak_otomatis_membuka_file_kk(): void
+    // Pratinjau di halaman detail memuat /kk/{kode}; pencatatan terjadi di sana, bukan di data halaman.
+    public function test_log_buka_file_kk_dicatat_saat_file_dimuat_bukan_dari_data_detail(): void
     {
         $kode = $this->kodeDari($this->daftar());
 
@@ -41,6 +42,10 @@ class PendaftaranAdminTest extends TestCase
         $this->detailAdmin($kode);
 
         $this->assertSame([], $this->logAdmin('?aksi=buka_file_kk'));
+
+        $this->get("/kk/{$kode}")->assertOk();
+
+        $this->assertCount(1, $this->logAdmin('?aksi=buka_file_kk'));
     }
 
     public function test_tautan_wa_me_tidak_membawa_pesan_selama_menunggu(): void

@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { CircleX } from 'lucide-react';
 
 import { Keputusan, KoreksiUsia } from '@/components/keputusan';
+import { PratinjauKk } from '@/components/pratinjau-kk';
 import { TombolWhatsapp } from '@/components/tombol-whatsapp';
 import { Alert } from '@/components/ui/alert';
 import { Card, CardContent } from '@/components/ui/card';
@@ -106,16 +107,8 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, fil
                     </div>
 
                     <section aria-labelledby="judul-kk" className="space-y-2 min-[900px]:sticky min-[900px]:top-20 min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1">
-                        <h2 id="judul-kk" className="text-lg font-bold">
-                            File KK
-                        </h2>
                         {/* key: dimuat ulang kalau pendaftaran dikirim ulang. Setiap pemuatan tercatat di log audit. */}
-                        <iframe
-                            key={`${fileKk}-${pendaftaran.versi}`}
-                            src={fileKk}
-                            title={`File KK ${pendaftaran.kode}`}
-                            className="bg-card h-[70vh] w-full rounded-lg border"
-                        />
+                        <PratinjauKk key={`${fileKk}-${pendaftaran.versi}`} src={fileKk} kode={pendaftaran.kode} />
                         <a href={fileKk} target="_blank" rel="noopener" className="text-primary inline-flex min-h-11 items-center underline">
                             Buka di tab baru
                         </a>
