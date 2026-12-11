@@ -66,6 +66,7 @@ class PesanWhatsapp
         $ajakan = match (true) {
             ! $pendaftaran->bisaDikirimUlang() => 'Masa pendaftaran sudah ditutup, sehingga pendaftaran tidak bisa dikirim ulang. Anda tetap bisa melihat status di:',
             $kuotaPenuh => "Data Anda tidak bermasalah. Jika berkenan, Anda bisa memilih rute lain yang masih tersedia dan mengirim ulang sebelum {$batas} di:",
+            $program->ruteDitutup($pendaftaran->rute_id) => "Pendaftaran rute {$pendaftaran->rute->nama} sudah ditutup. Anda bisa memilih rute lain, memperbaiki data, dan mengirim ulang sebelum {$batas} di:",
             default => "Anda bisa memperbaiki data dan mengirim ulang sebelum {$batas} di:",
         };
 

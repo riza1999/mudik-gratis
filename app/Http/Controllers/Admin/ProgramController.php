@@ -53,6 +53,7 @@ class ProgramController extends Controller
                 'nama' => $rute->nama,
                 'kuota' => $rute->kuota(),
                 'grupWhatsapp' => $grup->get($rute->id),
+                'ditutup' => (bool) $rute->ditutup,
                 'bis' => $rute->bisBerurutan($program)
                     ->map(fn (Bis $bis) => ['id' => $bis->id, 'nomor' => $bis->nomor, 'kapasitas' => $bis->kapasitas]),
             ])->values(),

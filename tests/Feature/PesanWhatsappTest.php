@@ -141,6 +141,27 @@ class PesanWhatsappTest extends TestCase
         );
     }
 
+    public function test_pesan_ditolak_mengajak_pindah_rute_kalau_rutenya_ditutup(): void
+    {
+        $this->tolak(['alasan' => 'kk_tidak_terbaca']);
+        $this->post($this->urlProgram("/rute/{$this->idRute('Sampit')}/tutup"))->assertSessionHasNoErrors();
+
+        $this->assertStringContainsString(
+            "Pendaftaran rute Sampit sudah ditutup. Anda bisa memilih rute lain, memperbaiki data, dan mengirim ulang sebelum 28 Februari 2027 16.00 WIB di:\n{$this->status}",
+            $this->pesan(),
+        );
+    }
+
+    public function test_pesan_ditolak_tidak_mengajak_kirim_ulang_kalau_semua_rute_ditutup(): void
+    {
+        $this->tolak(['alasan' => 'kk_tidak_terbaca']);
+        foreach (['Sampit', 'Pangkalan Bun', 'Buntok', 'Kuala Kurun'] as $rute) {
+            $this->post($this->urlProgram("/rute/{$this->idRute($rute)}/tutup"))->assertSessionHasNoErrors();
+        }
+
+        $this->assertStringContainsString('Masa pendaftaran sudah ditutup', $this->pesan());
+    }
+
     public function test_verifikator_mendapat_chat_kosong_selama_menunggu_lalu_pesan_setelah_keputusan(): void
     {
         $this->actingAs(User::factory()->peran(Peran::Verifikator)->create());

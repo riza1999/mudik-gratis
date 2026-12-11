@@ -9,7 +9,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import LayoutPublik from '@/layouts/layout-publik';
 import { BATAS_FILE_KK, kompresKk, perluDikompres, ukuran } from '@/lib/kompres-kk';
 
-type Rute = { id: number; nama: string; penuh: boolean; teksKuota: string };
+type Rute = { id: number; nama: string; penuh: boolean; ditutup: boolean; teksKuota: string };
+
+const bisaDipilih = (r: Rute) => !r.penuh && !r.ditutup;
 
 /** Data pendaftaran ditolak yang diperbaiki. Nomor KK, NIK, dan WhatsApp lama sudah disamarkan di server. */
 type Semula = {
@@ -71,7 +73,7 @@ function periksa(langkah: number, data: Isian, rute: Rute[], pakaiCaptcha: boole
         const whatsapp = data.nomor_whatsapp.replace(/\D/g, '').replace(/^0/, '62');
         if (!/^628\d{7,12}$/.test(whatsapp)) galat.nomor_whatsapp = 'Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890.';
     }
-    if (langkah === 1 && !rute.some((r) => r.id === data.rute_id && !r.penuh)) {
+    if (langkah === 1 && !rute.some((r) => r.id === data.rute_id && bisaDipilih(r))) {
         galat.rute_id = 'Pilih satu rute yang masih punya kursi.';
     }
     if (langkah === 2) {
@@ -195,7 +197,7 @@ function Formulir({
     }
 
     function kirim() {
-        // Semua langkah diperiksa lagi: rute bisa penuh setelah pengiriman yang gagal.
+        // Semua langkah diperiksa lagi: rute bisa penuh atau ditutup setelah pengiriman yang gagal.
         for (let i = 0; i <= TERAKHIR; i++) {
             const baru = periksa(i, data, rute, !!kunciCaptcha, !semula);
             if (Object.keys(baru).length > 0) {
@@ -403,21 +405,21 @@ function Formulir({
                                 {rute.map((r) => (
                                     <label
                                         key={r.id}
-                                        className={`flex min-h-11 items-center gap-3 rounded-lg border p-3 ${r.penuh ? 'bg-muted text-muted-foreground' : 'has-checked:border-primary has-checked:bg-accent cursor-pointer'}`}
+                                        className={`flex min-h-11 items-center gap-3 rounded-lg border p-3 ${!bisaDipilih(r) ? 'bg-muted text-muted-foreground' : 'has-checked:border-primary has-checked:bg-accent cursor-pointer'}`}
                                     >
                                         <input
                                             type="radio"
                                             name="rute_id"
                                             className="accent-primary size-5 shrink-0"
-                                            disabled={r.penuh}
-                                            checked={!r.penuh && data.rute_id === r.id}
+                                            disabled={!bisaDipilih(r)}
+                                            checked={bisaDipilih(r) && data.rute_id === r.id}
                                             onChange={() => setData('rute_id', r.id)}
                                         />
                                         <span>
                                             <span className="block font-semibold">Palangkaraya → {r.nama}</span>
                                             <span className="block text-sm">
                                                 {r.teksKuota}
-                                                {r.penuh && ' · tidak bisa dipilih'}
+                                                {!bisaDipilih(r) && ' · tidak bisa dipilih'}
                                             </span>
                                         </span>
                                     </label>

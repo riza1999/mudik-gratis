@@ -19,6 +19,8 @@ enum AksiAudit: string
     case UbahRute = 'ubah_rute';
     case HapusRute = 'hapus_rute';
     case TambahRuteProgram = 'tambah_rute_program';
+    case TutupRute = 'tutup_rute';
+    case BukaRute = 'buka_rute';
     case KeluarkanRuteProgram = 'keluarkan_rute_program';
     case UbahGrupWhatsapp = 'ubah_grup_whatsapp';
     case TambahBis = 'tambah_bis';
@@ -55,6 +57,8 @@ enum AksiAudit: string
             self::UbahRute => 'Ubah rute',
             self::HapusRute => 'Hapus rute',
             self::TambahRuteProgram => 'Tambah rute program',
+            self::TutupRute => 'Tutup rute',
+            self::BukaRute => 'Buka rute',
             self::KeluarkanRuteProgram => 'Keluarkan rute program',
             self::UbahGrupWhatsapp => 'Ubah grup WhatsApp',
             self::TambahBis => 'Tambah bis',

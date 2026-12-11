@@ -64,6 +64,34 @@ class RuteProgramController extends Controller
         return redirect("/admin/program/{$program->id}")->with('pesan', "Rute {$rute->nama} dikeluarkan dari program.");
     }
 
+    /** Tutup rute berdiri sendiri dari jadwal pendaftaran program, jadi boleh diubah selama belum diarsipkan. */
+    public function tutup(Program $program, Rute $rute): RedirectResponse
+    {
+        return $this->aturDitutup($program, $rute, true);
+    }
+
+    public function bukaKembali(Program $program, Rute $rute): RedirectResponse
+    {
+        return $this->aturDitutup($program, $rute, false);
+    }
+
+    private function aturDitutup(Program $program, Rute $rute, bool $ditutup): RedirectResponse
+    {
+        DB::transaction(function () use ($program, $rute, $ditutup) {
+            // Baris program juga dikunci saat mendaftar, jadi pengiriman bersamaan tidak lolos.
+            Program::kunciBelumDiarsipkan($program->id);
+            abort_unless($program->melayani($rute->id), 404);
+            if ($program->ruteDitutup($rute->id) === $ditutup) {
+                return;
+            }
+            $program->rute()->updateExistingPivot($rute->id, ['ditutup' => $ditutup]);
+            Audit::catat($ditutup ? AksiAudit::TutupRute : AksiAudit::BukaRute, $program->namaDiLog(), "rute {$rute->nama}");
+        });
+
+        return redirect("/admin/program/{$program->id}")
+            ->with('pesan', "Pendaftaran rute {$rute->nama} ".($ditutup ? 'ditutup.' : 'dibuka kembali.'));
+    }
+
     /** Link grup WhatsApp boleh diisi, diganti, atau dikosongkan selama program belum diarsipkan. */
     public function grupWhatsapp(Request $request, Program $program, Rute $rute): RedirectResponse
     {

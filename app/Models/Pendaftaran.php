@@ -72,10 +72,10 @@ class Pendaftaran extends Model
                 ->orWhereHas('penumpang', fn (Builder $p) => $p->where('nama', 'like', $pola))));
     }
 
-    /** Kirim ulang: hanya pendaftaran ditolak, selama pendaftaran programnya buka. */
+    /** Kirim ulang: hanya pendaftaran ditolak, selama pendaftaran programnya buka dan masih ada rute yang tidak ditutup. */
     public function bisaDikirimUlang(): bool
     {
-        return $this->status === StatusPendaftaran::Ditolak && $this->programnyaBuka();
+        return $this->status === StatusPendaftaran::Ditolak && $this->programnyaBuka() && $this->program->adaRuteTidakDitutup();
     }
 
     public function programnyaBuka(): bool

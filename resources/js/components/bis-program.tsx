@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useBersihkanGalat } from '@/lib/use-bersihkan-galat';
 
 type Bis = { id: number; nomor: string; kapasitas: number };
-export type Rute = { id: number; nama: string; kuota: number; grupWhatsapp: string | null; bis: Bis[] };
+export type Rute = { id: number; nama: string; kuota: number; grupWhatsapp: string | null; ditutup: boolean; bis: Bis[] };
 export type RuteLain = { id: number; nama: string };
 
 const BARIS = 'grid items-start gap-2 sm:grid-cols-[1fr_8rem_auto_auto]';
@@ -124,6 +124,34 @@ function GrupWhatsapp({ programId, rute }: { programId: number; rute: Rute }) {
     );
 }
 
+/** Tutup atau buka kembali pendaftaran rute ini, terpisah dari jadwal pendaftaran program. */
+function TutupRute({ programId, rute }: { programId: number; rute: Rute }) {
+    const { post, processing } = useForm({});
+    const kirim = (aksi: 'tutup' | 'buka-kembali') => post(`/admin/program/${programId}/rute/${rute.id}/${aksi}`, { preserveScroll: true });
+
+    return (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+            <p>
+                Pendaftaran rute: <strong>{rute.ditutup ? 'ditutup' : 'tidak ditutup'}</strong>
+            </p>
+            {rute.ditutup ? (
+                <Button type="button" variant="outline" disabled={processing} onClick={() => kirim('buka-kembali')}>
+                    Buka kembali rute {rute.nama}
+                </Button>
+            ) : (
+                <Konfirmasi
+                    pemicu={`Tutup rute ${rute.nama}`}
+                    judul={`Tutup pendaftaran rute ${rute.nama}?`}
+                    akibat="Pendaftar tidak bisa mengirim atau mengirim ulang ke rute ini. Pendaftaran yang menunggu tetap diverifikasi. Bisa dibuka lagi kapan saja selama program belum diarsipkan."
+                    lanjut="Tutup rute"
+                    disabled={processing}
+                    onLanjut={() => kirim('tutup')}
+                />
+            )}
+        </div>
+    );
+}
+
 type Props = { programId: number; daftarRute: Rute[]; ruteLain: RuteLain[]; kapasitasMaks: number };
 
 /** Rute yang dilayani satu program, beserta bis dan kuotanya. */
@@ -174,6 +202,7 @@ export default function BisProgram({ programId, daftarRute, ruteLain, kapasitasM
                         {/* key: isian dimuat ulang saat pindah program */}
                         <TambahBis key={programId} programId={programId} rute={rute} kapasitasMaks={kapasitasMaks} />
                         <GrupWhatsapp key={`grup-${programId}`} programId={programId} rute={rute} />
+                        <TutupRute programId={programId} rute={rute} />
                         <div className="mt-3 space-y-1 border-t pt-3">
                             <Konfirmasi
                                 pemicu={`Keluarkan rute ${rute.nama}`}

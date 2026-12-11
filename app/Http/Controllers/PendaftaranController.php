@@ -55,7 +55,7 @@ class PendaftaranController extends Controller
     /** Kirim ulang setelah ditolak: kembali menunggu dan memakai kuota lagi. */
     public function update(Request $request, Pendaftaran $pendaftaran): RedirectResponse
     {
-        if (! $pendaftaran->programnyaBuka()) {
+        if (! $pendaftaran->programnyaBuka() || ! $pendaftaran->program->adaRuteTidakDitutup()) {
             return back()->withErrors(['formulir' => self::TIDAK_BUKA]);
         }
         if ($pendaftaran->status !== StatusPendaftaran::Ditolak) {
@@ -85,6 +85,7 @@ class PendaftaranController extends Controller
                 'id' => $rute->id,
                 'nama' => $rute->nama,
                 'penuh' => $rute->penuh(),
+                'ditutup' => (bool) $rute->ditutup,
                 'teksKuota' => $rute->teksKuota(),
             ])->all() : [],
             'semula' => $semula ? [

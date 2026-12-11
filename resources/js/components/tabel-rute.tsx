@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 
 import { BADAN, BARIS, JUDUL_BARIS, KEPALA, SEL, TABEL, TAUTAN_SEL } from '@/components/tabel-kartu';
+import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export type RingkasanRute = {
@@ -11,6 +12,7 @@ export type RingkasanRute = {
     kursiTerpakai: number;
     kuota: number;
     sisaKuota: number;
+    ditutup: boolean;
 };
 
 type Props = {
@@ -52,6 +54,12 @@ export default function TabelRute({ daftarStatus, daftarRute, tautan = false }: 
                             <TableRow key={rute.id} role="row" className={BARIS}>
                                 <TableHead role="rowheader" scope="row" className={JUDUL_BARIS}>
                                     {rute.nama}
+                                    {/* Hanya program aktif: di arsip tanda ini tidak ada gunanya. */}
+                                    {tautan && rute.ditutup && (
+                                        <Badge variant="bahaya" className="ml-2">
+                                            Ditutup
+                                        </Badge>
+                                    )}
                                 </TableHead>
                                 <TableCell role="cell" data-label="Pendaftar" className={SEL}>
                                     {angka(rute.pendaftar, `/admin/pendaftaran?rute=${rute.id}`, `${rute.pendaftar} pendaftar rute ${rute.nama}`)}
