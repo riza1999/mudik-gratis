@@ -28,6 +28,7 @@ class HalamanDepanController extends Controller
                 'kuota' => $rute->kuota(),
                 'sisaKuota' => $rute->sisaKuota(),
                 'orangMenunggu' => (int) $rute->orang_menunggu,
+                'ditutup' => (bool) $rute->ditutup,
             ])->all() : [],
         ]);
     }

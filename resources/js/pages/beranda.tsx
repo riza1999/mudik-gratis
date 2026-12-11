@@ -17,7 +17,7 @@ type Program = {
     tanggalBerangkat: string;
 };
 
-type Rute = { nama: string; kuota: number; sisaKuota: number; orangMenunggu: number };
+type Rute = { nama: string; kuota: number; sisaKuota: number; orangMenunggu: number; ditutup: boolean };
 
 function StatusJadwal({ program }: { program: Program }) {
     switch (program.status) {
@@ -144,7 +144,9 @@ export default function Beranda({ program, rute }: { program: Program | null; ru
                                                     <ItemTitle className="text-base font-semibold">{r.nama}</ItemTitle>
                                                 </ItemContent>
                                                 <ItemActions className="flex-col items-end gap-0 tabular-nums">
-                                                    {r.sisaKuota > 0 ? (
+                                                    {r.ditutup ? (
+                                                        <Badge variant="bahaya">Ditutup</Badge>
+                                                    ) : r.sisaKuota > 0 ? (
                                                         <p>
                                                             <span className="text-2xl font-bold">{r.sisaKuota}</span> kursi kosong dari {r.kuota}
                                                         </p>

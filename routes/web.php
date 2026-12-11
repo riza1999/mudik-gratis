@@ -59,6 +59,8 @@ Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->gro
     Route::post('/program/{program}/arsip', [ProgramController::class, 'arsipkan']);
     Route::post('/program/{program}/rute', [RuteProgramController::class, 'store']);
     Route::delete('/program/{program}/rute/{rute}', [RuteProgramController::class, 'destroy']);
+    Route::post('/program/{program}/rute/{rute}/tutup', [RuteProgramController::class, 'tutup']);
+    Route::post('/program/{program}/rute/{rute}/buka-kembali', [RuteProgramController::class, 'bukaKembali']);
     Route::put('/program/{program}/rute/{rute}/grup-whatsapp', [RuteProgramController::class, 'grupWhatsapp']);
     Route::post('/program/{program}/bis', [BisController::class, 'store']);
     Route::put('/bis/{bis}', [BisController::class, 'update']);

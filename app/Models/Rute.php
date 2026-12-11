@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
  * @property int|null $bis_sum_kapasitas
  * @property int|null $kursi_terpakai
  * @property int|null $orang_menunggu
+ * @property bool|null $ditutup pendaftarannya ditutup di program yang dimuat
  * @property-read Collection<int, Bis> $bis
  */
 class Rute extends Model
@@ -55,7 +56,7 @@ class Rute extends Model
     }
 
     /**
-     * Rute yang dilayani satu program (bawaan: program aktif), beserta kuota, kursi terpakai, dan orang menunggunya.
+     * Rute yang dilayani satu program (bawaan: program aktif), beserta kuota, kursi terpakai, orang menunggu, dan tanda ditutupnya.
      * Kuota program diarsipkan diambil dari salinan saat diarsipkan.
      *
      * @return Collection<int, Rute>
@@ -72,6 +73,12 @@ class Rute extends Model
             ])
             ->get();
 
+        $ditutup = $program?->rute()->wherePivot('ditutup', true)->pluck('rute.id');
+        // Bukan each(): nilai false dari callback menghentikan perulangannya.
+        foreach ($daftar as $rute) {
+            $rute->ditutup = (bool) $ditutup?->contains($rute->id);
+        }
+
         if ($program?->diarsipkan()) {
             $daftar->each(fn (self $rute) => $rute->bis_sum_kapasitas = $program->kuota_arsip[$rute->id] ?? 0);
         }
@@ -82,7 +89,7 @@ class Rute extends Model
     /**
      * Ringkasan setiap rute untuk tabel admin: program aktif (dasbor), atau program arsip.
      *
-     * @return list<array{id: int, nama: string, pendaftar: int, status: array<string, int>, kursiTerpakai: int, kuota: int, sisaKuota: int}>
+     * @return list<array{id: int, nama: string, pendaftar: int, status: array<string, int>, kursiTerpakai: int, kuota: int, sisaKuota: int, ditutup: bool}>
      */
     public static function ringkasan(?Program $arsip = null): array
     {
@@ -100,6 +107,7 @@ class Rute extends Model
                 'kursiTerpakai' => $rute->kursiTerpakai(),
                 'kuota' => $rute->kuota(),
                 'sisaKuota' => $rute->sisaKuota(),
+                'ditutup' => (bool) $rute->ditutup,
             ];
         })->values()->all();
     }
@@ -169,7 +177,11 @@ class Rute extends Model
     /** Teks kuota untuk formulir (beranda menyusunnya sendiri di React). Rute harus dimuat lewat semua(). */
     public function teksKuota(): string
     {
-        $teks = $this->penuh() ? 'Penuh' : "{$this->sisaKuota()} kursi kosong";
+        $teks = match (true) {
+            (bool) $this->ditutup => 'Ditutup',
+            $this->penuh() => 'Penuh',
+            default => "{$this->sisaKuota()} kursi kosong",
+        };
 
         return $this->orang_menunggu ? "{$teks}, {$this->orang_menunggu} orang menunggu verifikasi" : $teks;
     }

@@ -119,6 +119,10 @@ final class PengajuanPendaftaran
             throw ValidationException::withMessages(['rute_id' => "Rute {$rute->nama} tidak dilayani program ini."]);
         }
 
+        if ($program->ruteDitutup($rute->id)) {
+            throw ValidationException::withMessages(['rute_id' => "Pendaftaran rute {$rute->nama} sudah ditutup."]);
+        }
+
         if ($semula) {
             // Baris pendaftaran ikut dikunci supaya keputusan verifikator
             // yang berjalan bersamaan tidak tertimpa oleh kirim ulang ini.
