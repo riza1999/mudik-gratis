@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $nomor_bis_arsip
  * @property-read Program $program
  * @property string|null $alasan_penolakan
+ * @property bool $penerimaan_dicabut ditolak karena penerimaannya dicabut admin
  * @property Carbon $created_at
  * @property Carbon $diajukan_pada waktu terakhir diajukan (pertama kali atau kirim ulang)
  * @property-read Rute $rute
@@ -46,7 +47,7 @@ class Pendaftaran extends Model
 
     protected $fillable = [
         'program_id', 'rute_id', 'kode', 'status', 'nomor_kk', 'nama_pendaftar',
-        'nomor_whatsapp', 'lokasi_file_kk', 'alasan_penolakan', 'diajukan_pada',
+        'nomor_whatsapp', 'lokasi_file_kk', 'alasan_penolakan', 'penerimaan_dicabut', 'diajukan_pada',
     ];
 
     public const HANYA_DITOLAK_BISA_DIKIRIM_ULANG = 'Hanya pendaftaran yang ditolak yang bisa diperbaiki dan dikirim ulang.';
@@ -193,6 +194,6 @@ class Pendaftaran extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['status' => StatusPendaftaran::class, 'diajukan_pada' => 'datetime'];
+        return ['status' => StatusPendaftaran::class, 'diajukan_pada' => 'datetime', 'penerimaan_dicabut' => 'boolean'];
     }
 }

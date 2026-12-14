@@ -198,7 +198,7 @@ class VerifikasiController extends Controller
         $this->pastikanBelumDiarsipkan($pendaftaran);
 
         $data = $request->validate([
-            'alasan' => ['required', Rule::enum(AlasanPenolakan::class)],
+            'alasan' => ['required', Rule::enum(AlasanPenolakan::class)->only(AlasanPenolakan::untukTolak())],
             'catatan' => ['nullable', 'string', 'max:500', 'required_if:alasan,'.AlasanPenolakan::Lainnya->value],
         ], [
             'alasan.required' => 'Pilih alasan penolakan.',

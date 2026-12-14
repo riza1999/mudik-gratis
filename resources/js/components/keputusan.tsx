@@ -3,6 +3,7 @@ import { Check, X } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 import { Galat, ISIAN, LABEL } from '@/components/isian';
+import { Konfirmasi } from '@/components/konfirmasi';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -135,5 +136,69 @@ export function Keputusan({ url, versi, pilihanAlasan }: { url: string; versi: s
                 </CardContent>
             </Card>
         </>
+    );
+}
+
+/** Khusus admin, untuk pendaftaran diterima. Tidak bisa dipulihkan, jadi selalu dikonfirmasi. */
+export function CabutPenerimaan({ url, pilihanAlasan }: { url: string; pilihanAlasan: { nilai: string; label: string }[] }) {
+    const { data, setData, post, processing, errors } = useForm({ alasan: '', catatan: '' });
+
+    function cabut() {
+        // Galat isian: tetap di tempat. Hasil dan galat pendaftaran tampil di atas halaman.
+        post(`${url}/cabut`, { preserveScroll: (page) => Boolean(page.props.errors.alasan || page.props.errors.catatan) });
+    }
+
+    return (
+        <Card className="border-bahaya-foreground/40">
+            <CardContent className="space-y-3">
+                <h2 className="text-lg font-bold">Cabut penerimaan</h2>
+                <div className="space-y-1">
+                    <Label htmlFor="alasan-cabut" className={LABEL}>
+                        Alasan pencabutan
+                    </Label>
+                    <NativeSelect
+                        id="alasan-cabut"
+                        value={data.alasan}
+                        onChange={(e) => setData('alasan', e.target.value)}
+                        aria-invalid={!!errors.alasan}
+                        aria-describedby={errors.alasan ? 'galat-alasan-cabut' : undefined}
+                        className={ISIAN}
+                    >
+                        <option value="">Pilih alasan</option>
+                        {pilihanAlasan.map((alasan) => (
+                            <option key={alasan.nilai} value={alasan.nilai}>
+                                {alasan.label}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                    <Galat id="galat-alasan-cabut" pesan={errors.alasan} />
+                </div>
+                <div className="space-y-1">
+                    <Label htmlFor="catatan-cabut" className={LABEL}>
+                        Keterangan untuk pendaftar <span className="font-normal">(wajib kalau memilih Lainnya)</span>
+                    </Label>
+                    <Textarea
+                        id="catatan-cabut"
+                        rows={3}
+                        maxLength={500}
+                        value={data.catatan}
+                        onChange={(e) => setData('catatan', e.target.value)}
+                        aria-invalid={!!errors.catatan}
+                        aria-describedby={errors.catatan ? 'galat-catatan-cabut' : undefined}
+                        className={`${ISIAN} min-h-24`}
+                    />
+                    <Galat id="galat-catatan-cabut" pesan={errors.catatan} />
+                </div>
+                <Konfirmasi
+                    pemicu={processing ? 'Menyimpan…' : 'Cabut penerimaan'}
+                    judul="Cabut penerimaan pendaftaran ini?"
+                    akibat="Status menjadi Ditolak, kursinya kembali ke kuota, dan keluarga ini keluar dari bisnya. Penerimaan tidak bisa dipulihkan."
+                    lanjut="Cabut penerimaan"
+                    onLanjut={cabut}
+                    disabled={processing}
+                    className="w-full"
+                />
+            </CardContent>
+        </Card>
     );
 }

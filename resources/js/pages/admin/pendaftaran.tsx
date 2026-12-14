@@ -1,7 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { CircleX, FileText } from 'lucide-react';
 
-import { Keputusan, KoreksiUsia } from '@/components/keputusan';
+import { CabutPenerimaan, Keputusan, KoreksiUsia } from '@/components/keputusan';
 import { PratinjauKk } from '@/components/pratinjau-kk';
 import { TombolWhatsapp } from '@/components/tombol-whatsapp';
 import { Alert } from '@/components/ui/alert';
@@ -15,6 +15,7 @@ type Props = {
         nama: string;
         status: string;
         menunggu: boolean;
+        bisaDicabut: boolean;
         usiaBisaDikoreksi: boolean;
         sisaKuota: number | null;
         versi: string;
@@ -26,6 +27,7 @@ type Props = {
     };
     penumpang: { id: number; nama: string; nik: string | null; usia: number; balita: boolean; usiaNik: number | null }[];
     pilihanAlasan: { nilai: string; label: string }[];
+    pilihanAlasanCabut: { nilai: string; label: string }[];
     ruteId: number;
     arsip: { id: number; nama: string } | null;
     tautanWhatsapp: string | null;
@@ -35,7 +37,7 @@ type Props = {
 const KEMBALI = 'text-primary inline-flex min-h-11 items-center underline';
 const DIHAPUS = '(dihapus)';
 
-export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, ruteId, arsip, tautanWhatsapp, fileKk }: Props) {
+export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, pilihanAlasanCabut, ruteId, arsip, tautanWhatsapp, fileKk }: Props) {
     const { errors } = usePage().props;
     const url = `/admin/pendaftaran/${pendaftaran.kode}`;
     // Kalau isian usianya sudah hilang (diputuskan orang lain), galatnya pindah ke atas.
@@ -140,6 +142,11 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, rut
                     {pendaftaran.menunggu && (
                         <div className={kiri}>
                             <Keputusan key={url} url={url} versi={pendaftaran.versi} pilihanAlasan={pilihanAlasan} />
+                        </div>
+                    )}
+                    {pendaftaran.bisaDicabut && (
+                        <div className={kiri}>
+                            <CabutPenerimaan key={url} url={url} pilihanAlasan={pilihanAlasanCabut} />
                         </div>
                     )}
                 </div>

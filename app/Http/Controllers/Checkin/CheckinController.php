@@ -111,6 +111,8 @@ class CheckinController extends Controller
 
         DB::transaction(function () use ($pendaftaran, $penumpang, $data) {
             Program::kunciBelumDiarsipkan($pendaftaran->program_id);
+            // Dibaca ulang setelah kunci: penerimaannya bisa baru saja dicabut admin.
+            $this->bisCheckin($pendaftaran->refresh());
             $this->catatKehadiran($pendaftaran, $penumpang, Kehadiran::from($data['kehadiran']));
         });
 
@@ -123,6 +125,7 @@ class CheckinController extends Controller
 
         DB::transaction(function () use ($pendaftaran) {
             Program::kunciBelumDiarsipkan($pendaftaran->program_id);
+            $this->bisCheckin($pendaftaran->refresh());
             foreach ($pendaftaran->penumpang as $penumpang) {
                 $this->catatKehadiran($pendaftaran, $penumpang, Kehadiran::Hadir);
             }

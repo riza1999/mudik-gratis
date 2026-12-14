@@ -243,7 +243,11 @@ export default function Panduan({ pendaftaranBuka, maksPenumpang, batasUsiaBalit
                                     Tidak. Pendaftaran yang sudah dikirim tidak bisa dibatalkan, dan pendaftaran yang sudah diterima tidak bisa diubah. Data
                                     hanya bisa diperbaiki kalau pendaftaran ditolak, lewat kirim ulang.
                                 </p>
-                                <p>Kalau keluarga Anda batal berangkat, kursinya tetap tercatat atas nama Anda dan ditandai tidak hadir.</p>
+                                <p>
+                                    Kalau keluarga Anda batal berangkat, hubungi petugas supaya penerimaannya dicabut dan kursinya bisa dipakai
+                                    keluarga lain. Tanpa itu, kursinya tetap tercatat atas nama Anda dan ditandai tidak hadir.
+                                </p>
+                                <HubungiPetugas kontak={kontakBantuan} />
                             </Tanya>
                             <Tanya tanya="Kenapa pendaftaran saya ditolak, dan apa yang harus saya lakukan?">
                                 <p>

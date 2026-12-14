@@ -33,6 +33,7 @@ enum AksiAudit: string
     case UbahPeran = 'ubah_peran';
     case Terima = 'terima';
     case Tolak = 'tolak';
+    case CabutPenerimaan = 'cabut_penerimaan';
     case KoreksiUsia = 'koreksi_usia';
     case BukaFileKk = 'buka_file_kk';
     case BuatPembagian = 'buat_pembagian';
@@ -71,6 +72,7 @@ enum AksiAudit: string
             self::UbahPeran => 'Ubah peran',
             self::Terima => 'Terima pendaftaran',
             self::Tolak => 'Tolak pendaftaran',
+            self::CabutPenerimaan => 'Cabut penerimaan',
             self::KoreksiUsia => 'Koreksi usia',
             self::BukaFileKk => 'Buka file KK',
             self::BuatPembagian => 'Buat pembagian',

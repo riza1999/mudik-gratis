@@ -160,6 +160,7 @@ final class PengajuanPendaftaran
             'rute_id' => $rute->id,
             'status' => StatusPendaftaran::Menunggu,
             'alasan_penolakan' => null,
+            'penerimaan_dicabut' => false,
             'nomor_kk' => $data['nomor_kk'],
             'nama_pendaftar' => $data['nama_pendaftar'],
             'nomor_whatsapp' => $data['nomor_whatsapp'],
