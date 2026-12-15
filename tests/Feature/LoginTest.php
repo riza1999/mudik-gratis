@@ -14,7 +14,7 @@ class LoginTest extends TestCase
     public static function peranDanBerandanya(): array
     {
         return [
-            'admin' => [Peran::Admin, '/admin', 'admin/dasbor'],
+            'admin' => [Peran::Admin, '/admin', 'admin/dashboard'],
             'verifikator' => [Peran::Verifikator, '/verifikator', 'verifikator/antrean'],
             'petugas check-in' => [Peran::PetugasCheckin, '/checkin', 'checkin/beranda'],
         ];

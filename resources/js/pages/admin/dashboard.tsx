@@ -9,13 +9,13 @@ type Props = {
     daftarRute: RingkasanRute[];
 };
 
-export default function Dasbor({ program, daftarStatus, daftarRute }: Props) {
+export default function Dashboard({ program, daftarStatus, daftarRute }: Props) {
     return (
         <LayoutAdmin>
             <Head title="Admin" />
 
             <div className="space-y-4">
-                <h1 className="text-2xl font-bold">Dasbor per rute</h1>
+                <h1 className="text-2xl font-bold">Dashboard per rute</h1>
                 {program ? (
                     <p>
                         <strong>{program.nama}</strong> · jadwal pendaftaran {program.jadwal}

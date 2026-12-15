@@ -9,14 +9,14 @@ use App\Models\Rute;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Dasbor admin: ringkasan setiap rute di program aktif. */
-class DasborController extends Controller
+/** Dashboard admin: ringkasan setiap rute di program aktif. */
+class DashboardController extends Controller
 {
     public function __invoke(): Response
     {
         $program = Program::aktif();
 
-        return Inertia::render('admin/dasbor', [
+        return Inertia::render('admin/dashboard', [
             'program' => $program ? [
                 'nama' => $program->nama,
                 'jadwal' => $program->statusJadwal()->label(),

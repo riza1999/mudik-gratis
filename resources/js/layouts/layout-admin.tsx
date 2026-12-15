@@ -5,7 +5,7 @@ import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuIte
 import LayoutPetugas from '@/layouts/layout-petugas';
 
 const MENU = [
-    { href: '/admin', label: 'Dasbor' },
+    { href: '/admin', label: 'Dashboard' },
     { href: '/admin/pendaftaran', label: 'Pendaftaran' },
     { href: '/admin/program', label: 'Program' },
     { href: '/admin/rute', label: 'Rute' },

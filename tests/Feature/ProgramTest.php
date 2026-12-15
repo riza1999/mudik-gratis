@@ -76,7 +76,7 @@ class ProgramTest extends TestCase
         $this->assertNull($this->beranda()['program']);
         $this->assertNull($this->formulirPendaftaran()['program']);
         $this->actingAs($this->admin);
-        $this->assertNull($this->dasborAdmin()['program']);
+        $this->assertNull($this->dashboardAdmin()['program']);
     }
 
     public function test_admin_menyiapkan_beberapa_program_juga_saat_ada_program_aktif(): void

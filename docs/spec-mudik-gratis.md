@@ -82,7 +82,7 @@ Istilah mengikuti `CONTEXT.md`.
 
 **Admin: pemantauan**
 
-47. Sebagai admin, saya ingin dasbor per rute berisi jumlah pendaftar, menunggu, diterima, ditolak, dan kuota tersisa, supaya saya tahu keadaan setiap rute.
+47. Sebagai admin, saya ingin dashboard per rute berisi jumlah pendaftar, menunggu, diterima, ditolak, dan kuota tersisa, supaya saya tahu keadaan setiap rute.
 48. Sebagai admin, saya ingin membuka tautan wa.me ke nomor WhatsApp pendaftar, supaya bisa menghubungi mereka tanpa menyalin nomor.
 49. Sebagai admin, saya ingin melihat log aksi admin dan verifikator (siapa, kapan, apa), supaya setiap keputusan bisa dipertanggungjawabkan.
 50. Sebagai admin, saya ingin melihat dan mengunduh file KK, supaya saya bisa menangani keberatan pendaftar.
@@ -140,7 +140,7 @@ Istilah mengikuti `CONTEXT.md`.
 - **Pembagian (alur admin)**: draf pembagian per rute dibuat dari modul di atas, bisa dibuat ulang, dan diubah dengan memindahkan satu pendaftaran ke bis lain (ditolak kalau kursi tidak cukup). Mengumumkan hanya bisa setelah pendaftaran ditutup (jadwal atau manual) dan tidak ada pendaftaran menunggu di rute itu, dan sesudahnya pendaftaran program itu tidak bisa dibuka lagi. Tombol umumkan mengunci pembagian; setelah itu halaman status menampilkan nomor bis. Membuat pembagian ditolak selama ada pendaftaran menunggu di rute itu.
 - **Check-in**: status kehadiran per penumpang: belum, hadir, tidak hadir. Penandaan per penumpang atau "hadir semua" per pendaftaran. Hanya bisa setelah pembagian diumumkan. Tidak ada penumpang dadakan; kursi yang tidak hadir dibiarkan kosong.
 - **Ekspor**: manifest per rute dan per bis dalam Excel dan PDF.
-- **Dasbor**: hitungan per rute untuk pendaftar, menunggu, diterima, ditolak, dan kuota tersisa.
+- **Dashboard**: hitungan per rute untuk pendaftar, menunggu, diterima, ditolak, dan kuota tersisa.
 - **Log audit**: setiap aksi admin dan verifikator dicatat (pengguna, waktu, aksi, objek, ringkasan perubahan). Hanya bisa dibaca admin.
 - **Retensi data**: tugas terjadwal yang menghapus file KK dan menganonimkan nama, NIK, serta nomor WhatsApp 90 hari setelah tanggal keberangkatan. Program yang diarsipkan hanya-baca dan tanpa file KK.
 

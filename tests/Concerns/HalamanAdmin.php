@@ -8,10 +8,10 @@ use Inertia\Testing\AssertableInertia;
 /** Memeriksa data yang sampai ke halaman admin, lewat HTTP. Pengguna harus sudah login sebagai admin. */
 trait HalamanAdmin
 {
-    /** @return array<string, mixed> props dasbor */
-    protected function dasborAdmin(): array
+    /** @return array<string, mixed> props dashboard */
+    protected function dashboardAdmin(): array
     {
-        return $this->halamanAdmin('/admin', 'admin/dasbor');
+        return $this->halamanAdmin('/admin', 'admin/dashboard');
     }
 
     /** @return list<string> nama pendaftar di daftar pendaftaran */

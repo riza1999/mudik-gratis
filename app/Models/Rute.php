@@ -87,7 +87,7 @@ class Rute extends Model
     }
 
     /**
-     * Ringkasan setiap rute untuk tabel admin: program aktif (dasbor), atau program arsip.
+     * Ringkasan setiap rute untuk tabel admin: program aktif (dashboard), atau program arsip.
      *
      * @return list<array{id: int, nama: string, pendaftar: int, status: array<string, int>, kursiTerpakai: int, kuota: int, sisaKuota: int, ditutup: bool}>
      */

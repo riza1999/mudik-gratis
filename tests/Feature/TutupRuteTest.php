@@ -122,14 +122,14 @@ class TutupRuteTest extends TestCase
         $this->assertPilihanRute('Buntok', true, 'Ditutup');
     }
 
-    public function test_dasbor_menandai_rute_ditutup(): void
+    public function test_dashboard_menandai_rute_ditutup(): void
     {
         $this->tutupRute();
         $this->actingAs($this->admin);
 
-        $dasbor = array_column($this->dasborAdmin()['daftarRute'], 'ditutup', 'nama');
-        $this->assertTrue($dasbor['Sampit']);
-        $this->assertFalse($dasbor['Buntok']);
+        $dashboard = array_column($this->dashboardAdmin()['daftarRute'], 'ditutup', 'nama');
+        $this->assertTrue($dashboard['Sampit']);
+        $this->assertFalse($dashboard['Buntok']);
     }
 
     private function ditolak(): string

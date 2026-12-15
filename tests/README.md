@@ -23,7 +23,7 @@ Setiap tes turunan `Tests\TestCase` otomatis mendapat:
   (`tests/Concerns/HalamanStatus.php`); untuk formulir pendaftaran dan kirim ulang `formulirPendaftaran()`,
   `formulirKirimUlang()`, dan `assertPilihanRute()` (`tests/Concerns/HalamanFormulir.php`); untuk halaman
   verifikator `antreanVerifikator()`, `antreanRute()`, `cariVerifikator()`, dan `detailVerifikator()`
-  (`tests/Concerns/HalamanVerifikator.php`); untuk halaman admin `dasborAdmin()`,
+  (`tests/Concerns/HalamanVerifikator.php`); untuk halaman admin `dashboardAdmin()`,
   `daftarPendaftaranAdmin()`, `detailAdmin()`, `programAdmin()`, `daftarProgramAdmin()`, `bisAdmin()`, `akunAdmin()`,
   `pembagianAdmin()`, `isiBis()`, dan `tidakMuat()` (`tests/Concerns/HalamanAdmin.php`).
 - **Data pribadi**: `assertTanpaDataPribadi($respons, ...)` memastikan nilai asli tidak ada di respons.

@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\Admin\AkunController;
 use App\Http\Controllers\Admin\BisController;
-use App\Http\Controllers\Admin\DasborController;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LogAuditController;
 use App\Http\Controllers\Admin\PembagianController;
 use App\Http\Controllers\Admin\PendaftaranController as PendaftaranAdminController;
@@ -47,7 +47,7 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->group(function () {
-    Route::get('/', DasborController::class);
+    Route::get('/', DashboardController::class);
     Route::get('/program', [ProgramController::class, 'index']);
     Route::post('/program', [ProgramController::class, 'store']);
     Route::get('/program/{program}', [ProgramController::class, 'show']);

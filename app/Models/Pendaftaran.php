@@ -112,7 +112,7 @@ class Pendaftaran extends Model
     }
 
     /**
-     * Jumlah pendaftaran per rute dan status di satu program, untuk dasbor admin.
+     * Jumlah pendaftaran per rute dan status di satu program, untuk dashboard admin.
      * Skala kurang dari seribu pendaftaran, jadi cukup dihitung di PHP.
      *
      * @return \Illuminate\Support\Collection<array-key, \Illuminate\Support\Collection<array-key, int>> rute_id => (status => jumlah)

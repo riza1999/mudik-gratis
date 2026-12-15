@@ -22,7 +22,7 @@ type Props = {
     tautan?: boolean;
 };
 
-/** Ringkasan per rute, dipakai dasbor (program aktif) dan halaman arsip. */
+/** Ringkasan per rute, dipakai dashboard (program aktif) dan halaman arsip. */
 export default function TabelRute({ daftarStatus, daftarRute, tautan = false }: Props) {
     const angka = (nilai: number, href: string, keterangan: string) =>
         tautan ? (

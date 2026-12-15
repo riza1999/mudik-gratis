@@ -144,7 +144,7 @@ class RuteProgramTest extends TestCase
             $this->keluarkan($this->urlProgram(), $rute)->assertSessionHasNoErrors();
         }
 
-        $this->assertSame(['Sampit'], array_column($this->dasborAdmin()['daftarRute'], 'nama'));
+        $this->assertSame(['Sampit'], array_column($this->dashboardAdmin()['daftarRute'], 'nama'));
         $this->assertSame(['Sampit'], array_column($this->halamanAdmin('/admin/pembagian', 'admin/pembagian-daftar')['daftarRute'], 'nama'));
         $this->assertSame(['Sampit'], array_column($this->halamanAdmin('/admin/pendaftaran', 'admin/pendaftaran-daftar')['pilihanRute'], 'nama'));
         $buntok = $this->urlRute('Buntok');

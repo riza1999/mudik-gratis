@@ -71,7 +71,7 @@ class PendaftaranAdminTest extends TestCase
         $this->assertSame(['id', 'nama', 'nik', 'usia', 'balita', 'usiaNik'], array_keys($detail['penumpang'][0]));
         $this->assertSame(
             ['id', 'nama', 'pendaftar', 'status', 'kursiTerpakai', 'kuota', 'sisaKuota', 'ditutup'],
-            array_keys($this->dasborAdmin()['daftarRute'][0]),
+            array_keys($this->dashboardAdmin()['daftarRute'][0]),
         );
         $this->assertTanpaDataPribadi($this->get('/admin'), 'Siti Aminah', '6271010101090001', '6271014505900002', '81234567890');
     }
@@ -93,7 +93,7 @@ class PendaftaranAdminTest extends TestCase
         $this->assertSame(['Pendaftar 51'], $this->daftarPendaftaranAdmin('?status=menunggu&page=2'));
     }
 
-    public function test_daftar_pendaftaran_bisa_disaring_dari_dasbor_menurut_rute_dan_status(): void
+    public function test_daftar_pendaftaran_bisa_disaring_dari_dashboard_menurut_rute_dan_status(): void
     {
         $this->actingAs($this->admin)
             ->post($this->urlProgram('/bis'), ['rute_id' => $this->idRute('Buntok'), 'nomor' => 'B-01', 'kapasitas' => 30]);
