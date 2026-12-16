@@ -26,7 +26,7 @@ function Menu({ path }: { path: string }) {
                         <SidebarMenuButton
                             asChild
                             isActive={aktif}
-                            className="text-primary data-[active=true]:bg-aksi data-[active=true]:text-aksi-foreground h-auto min-h-11 px-3 text-base font-semibold data-[active=true]:font-semibold"
+                            className="text-primary hover:bg-secondary hover:text-primary active:bg-secondary active:text-primary data-[active=true]:bg-aksi data-[active=true]:text-aksi-foreground h-auto min-h-11 px-3 text-base font-semibold data-[active=true]:font-semibold"
                         >
                             {/* Ditutup juga saat memilih halaman yang sedang dibuka. */}
                             <Link href={item.href} aria-current={aktif ? 'page' : undefined} onClick={() => setOpenMobile(false)}>
@@ -57,7 +57,8 @@ export default function LayoutAdmin({ bagian, children }: { bagian?: string; chi
                 samping={
                     // Mulai di bawah header petugas (tinggi 3.75rem).
                     <Sidebar className="top-15 h-[calc(100svh-3.75rem)]">
-                        <SidebarContent className="p-2">
+                        {/* Di laci ponsel, ruang atas untuk tombol tutup. */}
+                        <SidebarContent className="overscroll-contain p-2 max-md:pt-15">
                             <nav aria-label="Menu admin">
                                 <Menu path={bagian ?? url} />
                             </nav>

@@ -12,7 +12,7 @@ type Props = {
 export default function Dashboard({ program, daftarStatus, daftarRute }: Props) {
     return (
         <LayoutAdmin>
-            <Head title="Admin" />
+            <Head title="Dashboard" />
 
             <div className="space-y-4">
                 <h1 className="text-2xl font-bold">Dashboard per rute</h1>
@@ -30,7 +30,7 @@ export default function Dashboard({ program, daftarStatus, daftarRute }: Props) 
                         .
                     </p>
                 )}
-                <TabelRute daftarStatus={daftarStatus} daftarRute={daftarRute} tautan />
+                {program && <TabelRute daftarStatus={daftarStatus} daftarRute={daftarRute} tautan />}
             </div>
         </LayoutAdmin>
     );

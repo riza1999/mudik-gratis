@@ -26,14 +26,17 @@ export default function LayoutPetugas({ beranda, lebar = false, samping, childre
 
     return (
         <div data-petugas className="min-h-dvh">
+            <a href="#isi" className="bg-card text-primary sr-only font-semibold underline focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-md focus:px-4 focus:py-3">
+                Lewati ke isi
+            </a>
             {/* Cincin fokus bawaan kurang kontras di atas biru. */}
             <header className="bg-primary text-primary-foreground sticky top-0 z-10 [&_:focus-visible]:outline-white">
                 <div className={cn(wadah, 'flex items-center justify-between gap-3 py-2')}>
-                    {samping && <SidebarTrigger className="size-11 shrink-0 hover:bg-white/15 hover:text-white [&_svg:not([class*='size-'])]:size-6" />}
+                    {samping && <SidebarTrigger className="size-11 shrink-0 focus-visible:border-white focus-visible:ring-white hover:bg-white/15 hover:text-white [&_svg:not([class*='size-'])]:size-6" />}
                     <a href={beranda} className="mr-auto flex min-h-11 min-w-0 items-center gap-3">
-                        <img src="/img/logo-dishub.png" alt="Mudik Gratis" width={88} height={30} className="box-content h-7.5 w-auto rounded-md bg-white p-1" />
+                        <img src="/img/logo-dishub.png" alt="Mudik Gratis" width={88} height={30} className="box-content h-7.5 w-auto rounded-md bg-white p-1 max-[359px]:hidden" />
                         <span className="min-w-0 text-sm leading-tight">
-                            <span className="block truncate font-bold">{pengguna.nama}</span>
+                            <span className="block font-bold break-words">{pengguna.nama}</span>
                             <span className="block text-xs">{pengguna.peran}</span>
                         </span>
                     </a>
@@ -41,7 +44,7 @@ export default function LayoutPetugas({ beranda, lebar = false, samping, childre
                     <form method="post" action="/logout">
                         <input type="hidden" name="_token" value={csrf} />
                         <button type="submit" className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold underline">
-                            <LogOut aria-hidden className="size-5" />
+                            <LogOut aria-hidden size={20} strokeWidth={2} absoluteStrokeWidth />
                             Keluar
                         </button>
                     </form>
@@ -50,7 +53,8 @@ export default function LayoutPetugas({ beranda, lebar = false, samping, childre
 
             <div className="flex">
                 {samping}
-                <main className={cn(wadah, 'min-w-0 py-6')}>
+                {/* Bisa difokus supaya tautan lewati dan perpindahan halaman mendarat di sini. */}
+                <main id="isi" tabIndex={-1} className={cn(wadah, 'min-w-0 py-6 focus:outline-none')}>
                     {pesan && (
                         <Alert variant="berhasil" role="status" className="mb-5">
                             <CircleCheck aria-hidden />
