@@ -3,6 +3,7 @@ import { CircleX } from 'lucide-react';
 
 import { Keputusan, KoreksiUsia } from '@/components/keputusan';
 import { PratinjauKk } from '@/components/pratinjau-kk';
+import { RuangVerifikasi } from '@/components/ruang-verifikasi';
 import { TombolWhatsapp } from '@/components/tombol-whatsapp';
 import { Alert } from '@/components/ui/alert';
 import { Card, CardContent } from '@/components/ui/card';
@@ -40,14 +41,16 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, fil
         <LayoutPetugas beranda="/verifikator" lebar>
             <Head title={`Pendaftaran ${pendaftaran.kode}`} />
 
-            <div className="space-y-4">
-                <Link href={`/verifikator/rute/${pendaftaran.ruteId}`} className="text-primary inline-flex min-h-11 items-center underline">
-                    ← Antrean {pendaftaran.rute}
-                </Link>
-                <h1 className="text-2xl font-bold">
-                    {pendaftaran.nama} <span className="text-muted-foreground font-mono text-base font-normal">{pendaftaran.kode}</span>
-                </h1>
-                <TombolWhatsapp href={tautanWhatsapp} />
+            <div className="-my-3 space-y-3">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <Link href={`/verifikator/rute/${pendaftaran.ruteId}`} className="text-primary inline-flex min-h-11 items-center underline">
+                        ← Antrean {pendaftaran.rute}
+                    </Link>
+                    <h1 className="mr-auto text-2xl font-bold">
+                        {pendaftaran.nama} <span className="text-muted-foreground font-mono text-base font-normal">{pendaftaran.kode}</span>
+                    </h1>
+                    <TombolWhatsapp href={tautanWhatsapp} />
+                </div>
                 {/* Di luar bagian keputusan: tetap tampil kalau statusnya sudah diputuskan orang lain. */}
                 {galat && (
                     <Alert variant="bahaya" role="alert">
@@ -56,9 +59,11 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, fil
                     </Alert>
                 )}
 
-                {/* Ponsel: data, file KK, lalu keputusan. Layar lebar: file KK di kanan. */}
-                <div className="grid items-start gap-4 min-[900px]:grid-cols-[minmax(20rem,2fr)_3fr] min-[900px]:grid-rows-[auto_1fr]">
-                    <div className="space-y-4">
+                <RuangVerifikasi
+                    // key: dimuat ulang kalau pendaftaran dikirim ulang. Setiap pemuatan tercatat di log audit.
+                    kk={<PratinjauKk key={`${fileKk}-${pendaftaran.versi}`} src={fileKk} kode={pendaftaran.kode} />}
+                    keputusan={pendaftaran.menunggu && <Keputusan key={url} url={url} versi={pendaftaran.versi} pilihanAlasan={pilihanAlasan} />}
+                >
                         <Card>
                             <CardContent>
                                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
@@ -104,22 +109,7 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, fil
                                 </ol>
                             </CardContent>
                         </Card>
-                    </div>
-
-                    <section aria-labelledby="judul-kk" className="space-y-2 min-[900px]:sticky min-[900px]:top-20 min-[900px]:col-start-2 min-[900px]:row-span-2 min-[900px]:row-start-1">
-                        {/* key: dimuat ulang kalau pendaftaran dikirim ulang. Setiap pemuatan tercatat di log audit. */}
-                        <PratinjauKk key={`${fileKk}-${pendaftaran.versi}`} src={fileKk} kode={pendaftaran.kode} />
-                        <a href={fileKk} target="_blank" rel="noopener" className="text-primary inline-flex min-h-11 items-center underline">
-                            Buka di tab baru
-                        </a>
-                    </section>
-
-                    {pendaftaran.menunggu && (
-                        <div className="space-y-4">
-                            <Keputusan key={url} url={url} versi={pendaftaran.versi} pilihanAlasan={pilihanAlasan} />
-                        </div>
-                    )}
-                </div>
+                </RuangVerifikasi>
             </div>
         </LayoutPetugas>
     );
