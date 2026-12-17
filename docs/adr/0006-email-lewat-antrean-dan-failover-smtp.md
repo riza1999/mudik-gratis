@@ -21,3 +21,7 @@ Aplikasi akan mengirim notifikasi email ke pendaftar. Sebelumnya aplikasi tidak 
 - Domain pengirim harus diverifikasi (DNS) di setiap penyedia yang dipakai.
 - Failover hanya berpindah kalau penyedia menolak atau tidak bisa dihubungi. Email yang sudah diterima penyedia tetapi tidak sampai (mis. bounce) tidak terlacak dari aplikasi.
 - Alamat email dan isi pesan diproses pihak ketiga, bisa di luar Indonesia. Dinas perlu memastikan ini sesuai UU PDP.
+
+## Perubahan 2026-12-17
+
+Untuk Mailtrap (tetap hanya untuk uji coba) dipasang SDK `railsware/mailtrap-php` sebagai mailer `mailtrap-sdk`, menggantikan SMTP. Ini pengecualian dari "tanpa SDK khusus penyedia"; Amazon SES, Resend, dan Mailgun tetap lewat SMTP. Kode aplikasi tetap mengirim lewat `Mail` Laravel.
