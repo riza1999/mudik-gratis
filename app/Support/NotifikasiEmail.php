@@ -20,6 +20,10 @@ final class NotifikasiEmail
         }
 
         try {
+            // Diperiksa saat peristiwanya, jadi yang terlewat tidak menyusul saat saklar dinyalakan lagi.
+            if (! $jenis->aktif()) {
+                return;
+            }
             KirimNotifikasiEmail::dispatch($pendaftaran->id, $jenis, $kirimUlang);
         } catch (\Throwable $e) {
             report($e);

@@ -43,6 +43,7 @@ enum AksiAudit: string
     case UnduhManifest = 'unduh_manifest';
     case ArsipProgram = 'arsip_program';
     case AnonimkanData = 'anonimkan_data';
+    case UbahNotifikasi = 'ubah_notifikasi';
 
     public function label(): string
     {
@@ -82,6 +83,7 @@ enum AksiAudit: string
             self::UnduhManifest => 'Unduh manifest',
             self::ArsipProgram => 'Arsipkan program',
             self::AnonimkanData => 'Anonimkan data',
+            self::UbahNotifikasi => 'Ubah notifikasi email',
         };
     }
 }

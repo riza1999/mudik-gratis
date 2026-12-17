@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AkunController;
 use App\Http\Controllers\Admin\BisController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LogAuditController;
+use App\Http\Controllers\Admin\NotifikasiController;
 use App\Http\Controllers\Admin\PembagianController;
 use App\Http\Controllers\Admin\PendaftaranController as PendaftaranAdminController;
 use App\Http\Controllers\Admin\ProgramController;
@@ -69,6 +70,8 @@ Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->gro
     Route::post('/rute', [RuteController::class, 'store']);
     Route::put('/rute/{rute}', [RuteController::class, 'update']);
     Route::delete('/rute/{rute}', [RuteController::class, 'destroy']);
+    Route::get('/notifikasi', [NotifikasiController::class, 'index']);
+    Route::put('/notifikasi/{jenis}', [NotifikasiController::class, 'update']);
     Route::get('/log', [LogAuditController::class, 'index']);
     Route::get('/pembagian', [PembagianController::class, 'index']);
     Route::get('/pembagian/{rute}', [PembagianController::class, 'show']);

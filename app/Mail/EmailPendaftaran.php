@@ -27,7 +27,7 @@ class EmailPendaftaran extends Mailable
 
     public function content(): Content
     {
-        return new Content(markdown: "mail.{$this->jenis->value}", with: [
+        return new Content(markdown: 'mail.'.str_replace('_', '-', $this->jenis->value), with: [
             // Diketik pendaftar: baris baru di dalamnya bisa membuat paragraf atau judul sendiri.
             'nama' => Str::squish($this->pendaftaran->nama_pendaftar),
             'program' => $this->pendaftaran->program->nama,

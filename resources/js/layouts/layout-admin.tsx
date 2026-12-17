@@ -10,6 +10,7 @@ const MENU = [
     { href: '/admin/program', label: 'Program' },
     { href: '/admin/rute', label: 'Rute' },
     { href: '/admin/pembagian', label: 'Pembagian bis' },
+    { href: '/admin/notifikasi', label: 'Notifikasi email' },
     { href: '/admin/log', label: 'Log audit' },
     { href: '/admin/akun', label: 'Akun petugas' },
 ];
