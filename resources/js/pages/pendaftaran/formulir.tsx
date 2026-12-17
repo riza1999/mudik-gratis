@@ -604,7 +604,7 @@ function Formulir({
                                     <h3 className="font-bold">Persetujuan pemrosesan data pribadi</h3>
                                     <p className="text-sm">
                                         Data yang Anda isi (nomor KK, nama, NIK, nomor WhatsApp, email, dan file KK) dipakai Dinas Perhubungan hanya untuk
-                                        memverifikasi pendaftaran, membagi penumpang ke bis, dan mencatat kehadiran program ini, sesuai Undang-Undang
+                                        memverifikasi pendaftaran, mengirim pemberitahuan, membagi penumpang ke bis, dan mencatat kehadiran program ini, sesuai Undang-Undang
                                         Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi. File KK hanya bisa dilihat petugas verifikasi dan admin.
                                         Data pribadi dihapus atau dianonimkan 90 hari setelah tanggal keberangkatan.
                                     </p>
