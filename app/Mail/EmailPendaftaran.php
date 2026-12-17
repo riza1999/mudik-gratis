@@ -25,7 +25,8 @@ class EmailPendaftaran extends Mailable
             JenisNotifikasi::Diterima => 'Pendaftaran Anda diterima',
             JenisNotifikasi::Ditolak => 'Pendaftaran belum dapat diterima',
             JenisNotifikasi::Dicabut => $this->keteranganMundur() === null ? 'Penerimaan pendaftaran dicabut' : 'Konfirmasi tidak jadi berangkat',
-            default => $this->kirimUlang ? 'Perbaikan pendaftaran diterima' : 'Pendaftaran diterima sistem',
+            JenisNotifikasi::BisDiumumkan => "Nomor bis Anda {$this->pendaftaran->nomorBisDiumumkan()}",
+            JenisNotifikasi::Terkirim => $this->kirimUlang ? 'Perbaikan pendaftaran diterima' : 'Pendaftaran diterima sistem',
         };
 
         return new Envelope(subject: "{$judul} — {$this->pendaftaran->kode}");
@@ -58,7 +59,12 @@ class EmailPendaftaran extends Mailable
                 'ruteDitutup' => $program->ruteDitutup($pendaftaran->rute_id),
                 'batas' => $program->tutup_pada->translatedFormat('j F Y H.i').' WIB',
             ],
-            default => [],
+            JenisNotifikasi::BisDiumumkan => [
+                'tanggalBerangkat' => $program->tanggal_berangkat->translatedFormat('j F Y'),
+                'jumlahPenumpang' => $pendaftaran->penumpang->count(),
+                'nomorBis' => $pendaftaran->nomorBisDiumumkan(),
+            ],
+            JenisNotifikasi::Terkirim => [],
         };
 
         return new Content(markdown: 'mail.'.str_replace('_', '-', $this->jenis->value), with: $data);

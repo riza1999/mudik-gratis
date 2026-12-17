@@ -56,7 +56,10 @@ class KirimNotifikasiEmail implements ShouldQueue
         // Ditolak dan dicabut sama-sama berstatus ditolak.
         return $pendaftaran->versi() === $this->versi
             && $pendaftaran->status === $status
-            && $pendaftaran->penerimaan_dicabut === ($this->jenis === JenisNotifikasi::Dicabut);
+            && $pendaftaran->penerimaan_dicabut === ($this->jenis === JenisNotifikasi::Dicabut)
+            && ($this->jenis !== JenisNotifikasi::BisDiumumkan
+                // Sesudah diarsipkan, halaman status tidak lagi menampilkan QR yang disebut email ini.
+                || (! $pendaftaran->program->diarsipkan() && $pendaftaran->bisDiumumkan() !== null));
     }
 
     public function failed(): void

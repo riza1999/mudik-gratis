@@ -138,7 +138,8 @@ export default function Panduan({ pendaftaranBuka, maksPenumpang, batasUsiaBalit
                             <strong>Nomor WhatsApp aktif</strong>, misalnya 0812 3456 7890. Petugas bisa menghubungi Anda lewat nomor ini.
                         </li>
                         <li>
-                            <strong>Alamat email aktif</strong> untuk menerima pemberitahuan.
+                            <strong>Alamat email aktif</strong> untuk menerima pemberitahuan, misalnya saat pendaftaran terkirim, diterima, ditolak,
+                            penerimaan dicabut, atau nomor bis diumumkan.
                         </li>
                     </ul>
                     <p>
@@ -281,7 +282,8 @@ export default function Panduan({ pendaftaranBuka, maksPenumpang, batasUsiaBalit
                             <Tanya tanya="Kapan nomor bis saya keluar?">
                                 <p>
                                     Setelah pendaftaran ditutup dan petugas selesai membagi penumpang ke bis. Nomor bis dan QR muncul di halaman status Anda.
-                                    Tidak ada pemberitahuan otomatis, jadi cek halaman status secara berkala.
+                                    Pemberitahuan juga bisa dikirim ke email Anda, tetapi bisa terlambat atau masuk folder spam, jadi cek halaman status
+                                    secara berkala.
                                 </p>
                             </Tanya>
                             <Tanya tanya={`Keluarga saya lebih dari ${maksPenumpang} orang, bagaimana?`}>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AksiAudit;
+use App\Enums\JenisNotifikasi;
 use App\Enums\StatusJadwal;
 use App\Enums\StatusPendaftaran;
 use App\Http\Controllers\Controller;
@@ -12,6 +13,7 @@ use App\Models\Pendaftaran;
 use App\Models\Program;
 use App\Models\Rute;
 use App\Support\Audit;
+use App\Support\NotifikasiEmail;
 use App\Support\PembagianBis;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -196,6 +198,10 @@ class PembagianController extends Controller
             $pembagian->update(['diumumkan_pada' => now()]);
             Audit::catat(AksiAudit::UmumkanPembagian, "Pembagian {$rute->nama}");
         });
+
+        // Pengumuman sudah tersimpan: galat di sini dicatat, bukan ditampilkan sebagai pengumuman gagal.
+        rescue(fn () => $this->diterima($program, $rute)->get()
+            ->each(fn (Pendaftaran $pendaftaran) => NotifikasiEmail::kirim(JenisNotifikasi::BisDiumumkan, $pendaftaran)));
 
         return redirect("/admin/pembagian/{$rute->id}")->with('pesan', 'Pembagian diumumkan.');
     }
