@@ -18,13 +18,17 @@
 <body>
 @foreach ($manifest as ['bis' => $bis, 'penumpang' => $penumpang])
     <div class="bis">
-        <h1>Manifest bis {{ $bis->nomor }}: Palangkaraya - {{ $rute->nama }}</h1>
+        @php($judul = $bis ? "bis {$bis->nomor}" : 'Belum punya bis')
+        <h1>Manifest {{ $tanda ? 'sementara ' : '' }}{{ $judul }}: Palangkaraya - {{ $rute->nama }}</h1>
+        @if ($tanda)
+            <p><strong>{{ $tanda }}</strong></p>
+        @endif
         <p>{{ $program->nama }} · berangkat {{ $program->tanggal_berangkat->translatedFormat('j F Y') }} · {{ count($penumpang) }} penumpang</p>
         <table>
             <thead>
                 {{-- Baris kepala berulang di tiap halaman, supaya lembar lepas tetap dikenali bisnya. --}}
-                <tr><th colspan="8">Bis {{ $bis->nomor }} - {{ $rute->nama }}</th></tr>
-                <tr><th>No</th><th>Kode</th><th>Nama</th><th>Usia</th><th>Balita</th><th>NIK</th><th class="hadir">Hadir</th><th class="ttd">Tanda tangan</th></tr>
+                <tr><th colspan="{{ $tanda ? 6 : 8 }}">{{ $tanda ? 'SEMENTARA - ' : '' }}{{ ucfirst($judul) }} - {{ $rute->nama }}</th></tr>
+                <tr><th>No</th><th>Kode</th><th>Nama</th><th>Usia</th><th>Balita</th><th>NIK</th>@unless ($tanda)<th class="hadir">Hadir</th><th class="ttd">Tanda tangan</th>@endunless</tr>
             </thead>
             <tbody>
                 @foreach ($penumpang as $p)
@@ -35,8 +39,10 @@
                         <td>{{ $p['usia'] }}</td>
                         <td>{{ $p['balita'] ? 'Balita' : '' }}</td>
                         <td>{{ $p['nik'] }}</td>
-                        <td></td>
-                        <td></td>
+                        @unless ($tanda)
+                            <td></td>
+                            <td></td>
+                        @endunless
                     </tr>
                 @endforeach
             </tbody>

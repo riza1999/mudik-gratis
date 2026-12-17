@@ -292,6 +292,7 @@ Daftar penumpang per bis: kode pendaftaran, nama, usia, keterangan balita, **NIK
 - Petugas check-in: hanya PDF per bis.
 - PDF punya kolom hadir dan tanda tangan sebagai cadangan check-in kertas.
 - Setiap unduhan tercatat di log audit.
+- **Manifest sementara** (sebelum diumumkan): admin saja, unduh per rute atau per bis dalam Excel dan PDF dari draf pembagian. Bertanda "SEMENTARA" beserta waktu unduh, tanpa kolom hadir dan tanda tangan. Unduhan per rute juga memuat pendaftaran diterima yang belum punya bis. Tanpa draf tidak ada unduhan.
 
 ## 8. Fitur petugas check-in
 
