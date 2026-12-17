@@ -67,7 +67,7 @@ class PendaftaranAdminTest extends TestCase
         $this->assertTanpaDataPribadi($this->get('/admin/pendaftaran'), '6271010101090001', '6271014505900002', '81234567890');
 
         $detail = $this->detailAdmin($kode);
-        $this->assertSame(['kode', 'nama', 'status', 'menunggu', 'usiaBisaDikoreksi', 'sisaKuota', 'versi', 'bisaDicabut', 'alasanPenolakan', 'rute', 'nomorKk', 'whatsapp', 'diajukan'], array_keys($detail['pendaftaran']));
+        $this->assertSame(['kode', 'nama', 'status', 'menunggu', 'usiaBisaDikoreksi', 'sisaKuota', 'versi', 'bisaDicabut', 'alasanPenolakan', 'rute', 'nomorKk', 'whatsapp', 'email', 'diajukan'], array_keys($detail['pendaftaran']));
         $this->assertSame(['id', 'nama', 'nik', 'usia', 'balita', 'usiaNik'], array_keys($detail['penumpang'][0]));
         $this->assertSame(
             ['id', 'nama', 'pendaftar', 'status', 'kursiTerpakai', 'kuota', 'sisaKuota', 'ditutup'],

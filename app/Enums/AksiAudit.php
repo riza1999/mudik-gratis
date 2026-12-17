@@ -44,6 +44,7 @@ enum AksiAudit: string
     case ArsipProgram = 'arsip_program';
     case AnonimkanData = 'anonimkan_data';
     case UbahNotifikasi = 'ubah_notifikasi';
+    case UbahEmail = 'ubah_email';
 
     public function label(): string
     {
@@ -84,6 +85,7 @@ enum AksiAudit: string
             self::ArsipProgram => 'Arsipkan program',
             self::AnonimkanData => 'Anonimkan data',
             self::UbahNotifikasi => 'Ubah notifikasi email',
+            self::UbahEmail => 'Ubah email pendaftar',
         };
     }
 }

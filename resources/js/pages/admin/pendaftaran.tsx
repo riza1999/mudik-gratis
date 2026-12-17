@@ -5,6 +5,7 @@ import { CabutPenerimaan, Keputusan, KoreksiUsia } from '@/components/keputusan'
 import { PratinjauKk } from '@/components/pratinjau-kk';
 import { RuangVerifikasi } from '@/components/ruang-verifikasi';
 import { TombolWhatsapp } from '@/components/tombol-whatsapp';
+import { UbahEmail } from '@/components/ubah-email';
 import { Alert } from '@/components/ui/alert';
 import { Card, CardContent } from '@/components/ui/card';
 import LayoutAdmin from '@/layouts/layout-admin';
@@ -23,6 +24,7 @@ type Props = {
         rute: string;
         nomorKk: string | null;
         whatsapp: string | null;
+        email: string | null;
         diajukan: string;
     };
     penumpang: { id: number; nama: string; nik: string | null; usia: number; balita: boolean; usiaNik: number | null }[];
@@ -97,6 +99,17 @@ export default function Pendaftaran({ pendaftaran, penumpang, pilihanAlasan, pil
                                 <dd className="font-mono break-all">{pendaftaran.nomorKk ?? DIHAPUS}</dd>
                                 <dt className="text-muted-foreground">Nomor WhatsApp</dt>
                                 <dd className="font-mono break-all">{pendaftaran.whatsapp ?? DIHAPUS}</dd>
+                                <dt className="text-muted-foreground">Email</dt>
+                                <dd>
+                                    {/* Nomor KK kosong = sudah dianonimkan. */}
+                                    {arsip ? (
+                                        <span className="font-mono break-all">
+                                            {pendaftaran.email ?? (pendaftaran.nomorKk ? '(belum diisi)' : DIHAPUS)}
+                                        </span>
+                                    ) : (
+                                        <UbahEmail key={url} url={url} email={pendaftaran.email} />
+                                    )}
+                                </dd>
                                 <dt className="text-muted-foreground">Diajukan</dt>
                                 <dd>{pendaftaran.diajukan} WIB</dd>
                             </dl>

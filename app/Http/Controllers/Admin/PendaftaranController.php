@@ -14,6 +14,7 @@ use App\Models\Program;
 use App\Models\Rute;
 use App\Support\Audit;
 use App\Support\NotifikasiEmail;
+use App\Support\PengajuanPendaftaran;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -86,6 +87,7 @@ class PendaftaranController extends Controller
                 'rute' => $pendaftaran->rute->nama,
                 'nomorKk' => $pendaftaran->nomor_kk ?: null,
                 'whatsapp' => $pendaftaran->nomor_whatsapp ? $pendaftaran->nomorWhatsappLokal() : null,
+                'email' => $pendaftaran->email,
                 'diajukan' => $pendaftaran->diajukan_pada->translatedFormat('j F Y H.i'),
             ],
             'penumpang' => $pendaftaran->penumpang->map(fn (Penumpang $p) => [
@@ -105,6 +107,27 @@ class PendaftaranController extends Controller
             'tautanWhatsapp' => $arsip || ! $pendaftaran->nomor_whatsapp ? null : $pendaftaran->tautanWhatsapp(),
             'fileKk' => $pendaftaran->lokasi_file_kk ? "/kk/{$pendaftaran->kode}" : null,
         ]);
+    }
+
+    /** Membetulkan salah ketik atau mengisi email yang kosong. Tidak mengirim email apa pun. */
+    public function ubahEmail(Request $request, Pendaftaran $pendaftaran): RedirectResponse
+    {
+        abort_if($pendaftaran->program->diarsipkan(), 404);
+
+        $data = $request->validate(['email' => PengajuanPendaftaran::ATURAN_EMAIL], PengajuanPendaftaran::PESAN_EMAIL);
+
+        DB::transaction(function () use ($pendaftaran, $data) {
+            // Dikunci supaya tidak menulis ulang email yang baru saja dianonimkan.
+            Program::kunciBelumDiarsipkan($pendaftaran->program_id);
+            $terkini = Pendaftaran::query()->lockForUpdate()->findOrFail($pendaftaran->id);
+            $ringkasan = $terkini->email === null ? 'email diisi' : 'email diubah';
+            $terkini->update(['email' => $data['email']]);
+            if ($terkini->wasChanged('email')) {
+                Audit::catat(AksiAudit::UbahEmail, $terkini->namaDiLog(), $ringkasan);
+            }
+        });
+
+        return redirect("/admin/pendaftaran/{$pendaftaran->kode}")->with('pesan', "Email pendaftaran {$pendaftaran->kode} disimpan.");
     }
 
     /**

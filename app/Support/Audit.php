@@ -15,7 +15,7 @@ final class Audit
 {
     /**
      * Panggil di dalam transaksi yang sama dengan aksinya, supaya aksi tidak tersimpan tanpa catatan.
-     * Objek dan ringkasan tidak boleh memuat nama, NIK, nomor KK, nomor WhatsApp, atau kata sandi.
+     * Objek dan ringkasan tidak boleh memuat nama, NIK, nomor KK, nomor WhatsApp, email, atau kata sandi.
      */
     public static function catat(AksiAudit $aksi, string $objek, ?string $ringkasan = null): void
     {

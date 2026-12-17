@@ -84,6 +84,7 @@ Route::middleware(['auth', 'auth.session', 'peran:admin'])->prefix('admin')->gro
     Route::get('/pendaftaran', [PendaftaranAdminController::class, 'index']);
     Route::get('/pendaftaran/{pendaftaran}', [PendaftaranAdminController::class, 'show']);
     Route::post('/pendaftaran/{pendaftaran}/cabut', [PendaftaranAdminController::class, 'cabut']);
+    Route::put('/pendaftaran/{pendaftaran}/email', [PendaftaranAdminController::class, 'ubahEmail']);
     // Admin sebagai cadangan verifikator: aturan dan pelaksananya sama.
     Route::post('/pendaftaran/{pendaftaran}/terima', [VerifikasiController::class, 'terima']);
     Route::post('/pendaftaran/{pendaftaran}/tolak', [VerifikasiController::class, 'tolak']);

@@ -21,6 +21,15 @@ use Illuminate\Validation\ValidationException;
  */
 final class PengajuanPendaftaran
 {
+    /** Dipakai juga saat admin memperbaiki email pendaftar. */
+    public const ATURAN_EMAIL = ['required', 'string', 'email:rfc,filter', 'max:254'];
+
+    public const PESAN_EMAIL = [
+        'email.required' => 'Email wajib diisi.',
+        'email.email' => 'Email tidak valid. Contoh: nama@gmail.com.',
+        'email.max' => 'Email maksimal 254 karakter.',
+    ];
+
     /**
      * Untuk kirim ulang ($semula), email dan WhatsApp yang dikosongkan memakai nilai tersimpan,
      * dan file KK boleh tidak diganti.
@@ -51,7 +60,7 @@ final class PengajuanPendaftaran
             'nomor_kk' => ['required', 'digits:16'],
             'nama_pendaftar' => ['required', 'string', 'max:100'],
             'nomor_whatsapp' => ['required', 'regex:/^628\d{7,12}$/'],
-            'email' => ['required', 'string', 'email:rfc,filter', 'max:254'],
+            'email' => self::ATURAN_EMAIL,
             'rute_id' => ['required', 'integer', 'exists:rute,id'],
             'penumpang' => ['required', 'array', 'max:'.Pendaftaran::MAKS_PENUMPANG],
             'penumpang.*.nama' => ['bail', 'required', 'string', 'max:100'],
@@ -67,9 +76,7 @@ final class PengajuanPendaftaran
             Turnstile::ISIAN.'.required' => Turnstile::GAGAL,
             'nomor_kk.digits' => 'Nomor KK harus 16 digit angka.',
             'nomor_whatsapp.regex' => 'Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890.',
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Email tidak valid. Contoh: nama@gmail.com.',
-            'email.max' => 'Email maksimal 254 karakter.',
+            ...self::PESAN_EMAIL,
             'penumpang.required' => 'Isi minimal 1 penumpang.',
             'penumpang.max' => 'Maksimal '.Pendaftaran::MAKS_PENUMPANG.' penumpang dalam satu pendaftaran.',
             'penumpang.array' => 'Isi minimal 1 penumpang.',
