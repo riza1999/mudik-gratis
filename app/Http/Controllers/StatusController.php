@@ -7,6 +7,7 @@ use App\Models\Pendaftaran;
 use App\Models\Penumpang;
 use App\Support\KodePendaftaran;
 use App\Support\QrKode;
+use App\Support\Samarkan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -41,12 +42,13 @@ class StatusController extends Controller
         $diarsipkan = $pendaftaran->program->diarsipkan();
         $nomorBis = $pendaftaran->nomorBisDiumumkan();
 
-        // Hanya kolom yang ditampilkan: tanpa nomor KK, NIK, atau WhatsApp (ADR 0005).
+        // Hanya kolom yang ditampilkan: tanpa nomor KK, NIK, atau WhatsApp; email tersamar (ADR 0005).
         return Inertia::render('status/lihat', [
             'kode' => $pendaftaran->kode,
             'status' => ['nilai' => $pendaftaran->status->value, 'label' => $pendaftaran->status->label()],
             'alasanPenolakan' => $pendaftaran->status === StatusPendaftaran::Ditolak ? $pendaftaran->alasan_penolakan : null,
             'rute' => $pendaftaran->rute->nama,
+            'email' => $pendaftaran->email ? Samarkan::email($pendaftaran->email) : null,
             'penumpang' => $pendaftaran->penumpang->map(fn (Penumpang $p) => [
                 'nama' => $p->nama,
                 'usia' => $p->usiaBerlaku(),

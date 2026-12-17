@@ -16,15 +16,23 @@ use Illuminate\Validation\ValidationException;
  * Mengajukan pendaftaran: pertama kali dari formulir, atau kirim ulang setelah ditolak.
  * Keduanya memakai validasi, aturan satu KK, dan pengecekan kuota yang sama.
  *
- * @phpstan-type IsianPendaftaran array{nomor_kk: string, nama_pendaftar: string, nomor_whatsapp: string, rute_id: int|string, penumpang: array<int, array{nama: string, nik: string}>}
+ * @phpstan-type IsianPendaftaran array{nomor_kk: string, nama_pendaftar: string, nomor_whatsapp: string, email: string, rute_id: int|string, penumpang: array<int, array{nama: string, nik: string}>}
  */
 final class PengajuanPendaftaran
 {
     /**
+     * Untuk kirim ulang ($semula), email dan WhatsApp yang dikosongkan memakai nilai tersimpan,
+     * dan file KK boleh tidak diganti.
+     *
      * @return IsianPendaftaran
      */
-    public static function validasi(Request $request, Program $program, bool $fileKkWajib): array
+    public static function validasi(Request $request, Program $program, ?Pendaftaran $semula = null): array
     {
+        foreach (['email', 'nomor_whatsapp'] as $isian) {
+            if ($semula?->{$isian} && ! $request->filled($isian)) {
+                $request->merge([$isian => $semula->{$isian}]);
+            }
+        }
         $request->merge([
             'nomor_whatsapp' => self::rapikanWhatsapp((string) $request->input('nomor_whatsapp')),
             'penumpang' => self::tanpaBarisKosong($request->input('penumpang')),
@@ -42,6 +50,7 @@ final class PengajuanPendaftaran
             'nomor_kk' => ['required', 'digits:16'],
             'nama_pendaftar' => ['required', 'string', 'max:100'],
             'nomor_whatsapp' => ['required', 'regex:/^628\d{7,12}$/'],
+            'email' => ['required', 'string', 'email:rfc,filter', 'max:254'],
             'rute_id' => ['required', 'integer', 'exists:rute,id'],
             'penumpang' => ['required', 'array', 'max:'.Pendaftaran::MAKS_PENUMPANG],
             'penumpang.*.nama' => ['bail', 'required', 'string', 'max:100'],
@@ -50,13 +59,16 @@ final class PengajuanPendaftaran
                     $gagal('NIK penumpang :position tidak valid. Periksa 16 digit dan tanggal lahirnya.');
                 }
             }],
-            'file_kk' => [$fileKkWajib ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'file_kk' => [$semula ? 'nullable' : 'required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'setuju_pdp' => ['accepted'],
             ...(Turnstile::aktif() ? [Turnstile::ISIAN => $aturanCaptcha] : []),
         ], [
             Turnstile::ISIAN.'.required' => Turnstile::GAGAL,
             'nomor_kk.digits' => 'Nomor KK harus 16 digit angka.',
             'nomor_whatsapp.regex' => 'Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Email tidak valid. Contoh: nama@gmail.com.',
+            'email.max' => 'Email maksimal 254 karakter.',
             'penumpang.required' => 'Isi minimal 1 penumpang.',
             'penumpang.max' => 'Maksimal '.Pendaftaran::MAKS_PENUMPANG.' penumpang dalam satu pendaftaran.',
             'penumpang.array' => 'Isi minimal 1 penumpang.',
@@ -164,6 +176,7 @@ final class PengajuanPendaftaran
             'nomor_kk' => $data['nomor_kk'],
             'nama_pendaftar' => $data['nama_pendaftar'],
             'nomor_whatsapp' => $data['nomor_whatsapp'],
+            'email' => $data['email'],
             'diajukan_pada' => now(),
         ];
         if ($lokasiFileKk) {

@@ -56,6 +56,7 @@ class KirimUlangTest extends TestCase
             'nomor_kk' => '6271010101090001',
             'nama_pendaftar' => 'Siti Aminah Rahman',
             'nomor_whatsapp' => '081234567890',
+            'email' => 'siti@example.test',
             'rute_id' => $this->idRute('Buntok'),
             'penumpang' => [self::DEWASA, self::ANAK],
             'setuju_pdp' => '1',
@@ -77,6 +78,7 @@ class KirimUlangTest extends TestCase
             'ruteId' => $this->idRute('Sampit'),
             'nomorKkSamar' => '627101******0001',
             'whatsappSamar' => '0812****7890',
+            'emailSamar' => 's***@example.test',
             'penumpang' => [['nama' => 'Siti Aminah', 'nikSamar' => '627101******0002']],
         ], $this->formulirKirimUlang($kode)['semula']);
         $this->assertTanpaDataPribadi($this->get("/status/{$kode}/kirim-ulang"), '6271010101090001', '6271014505900002', '81234567890');

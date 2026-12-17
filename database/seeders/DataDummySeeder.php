@@ -130,6 +130,7 @@ class DataDummySeeder extends Seeder
             'nomor_kk' => sprintf('6271010000%06d', $urut),
             'nama_pendaftar' => $penumpang[0]['nama'],
             'nomor_whatsapp' => sprintf('628120000%04d', $urut),
+            'email' => "pendaftar{$urut}@example.test",
             'lokasi_file_kk' => FileKk::simpan($file),
             'alasan_penolakan' => $status === StatusPendaftaran::Ditolak ? AlasanPenolakan::KkTidakTerbaca->teks(null) : null,
             'diajukan_pada' => $diajukan,

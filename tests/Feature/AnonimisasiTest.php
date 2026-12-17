@@ -40,6 +40,8 @@ class AnonimisasiTest extends TestCase
         $this->assertNull($detail['tautanWhatsapp']);
         $this->assertTanpaDataPribadi($this->get("/admin/pendaftaran/{$this->kode}"), 'Keluarga A', '6271011505850001', '6271010101090001', '81234567890', 'wa.me');
         $this->assertTanpaDataPribadi($this->get("/status/{$this->kode}")->assertOk(), 'Keluarga A');
+        $this->assertNull($this->halamanStatus($this->kode)['email']);
+        $this->assertTanpaDataPribadi($this->get("/status/{$this->kode}"), 'siti@example.test');
         $this->assertContains(41, array_column($this->halamanStatus($this->kode)['penumpang'], 'usia'));
         $this->assertSame([], Storage::disk('kk')->allFiles());
     }

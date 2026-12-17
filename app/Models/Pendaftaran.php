@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string $nomor_kk
  * @property string $nama_pendaftar
  * @property string $nomor_whatsapp
+ * @property string|null $email kosong untuk pendaftaran lama dan setelah dianonimkan
  * @property string|null $lokasi_file_kk kosong setelah file dihapus
  * @property string|null $nomor_bis_arsip
  * @property-read Program $program
@@ -47,7 +48,7 @@ class Pendaftaran extends Model
 
     protected $fillable = [
         'program_id', 'rute_id', 'kode', 'status', 'nomor_kk', 'nama_pendaftar',
-        'nomor_whatsapp', 'lokasi_file_kk', 'alasan_penolakan', 'penerimaan_dicabut', 'diajukan_pada',
+        'nomor_whatsapp', 'email', 'lokasi_file_kk', 'alasan_penolakan', 'penerimaan_dicabut', 'diajukan_pada',
     ];
 
     public const HANYA_DITOLAK_BISA_DIKIRIM_ULANG = 'Hanya pendaftaran yang ditolak yang bisa diperbaiki dan dikirim ulang.';

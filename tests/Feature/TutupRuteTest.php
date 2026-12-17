@@ -150,6 +150,7 @@ class TutupRuteTest extends TestCase
             'nomor_kk' => '6271010101090001',
             'nama_pendaftar' => 'Keluarga A',
             'nomor_whatsapp' => '0812-3456-7890',
+            'email' => 'siti@example.test',
             'rute_id' => $this->idRute($rute),
             'penumpang' => [['nama' => 'Keluarga A dewasa', 'nik' => '6271011505850001']],
             'setuju_pdp' => '1',

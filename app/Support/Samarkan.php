@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-/** Menyamarkan nomor pribadi untuk tampilan: hanya beberapa digit depan dan belakang yang terlihat. */
+/** Menyamarkan nomor dan email pribadi untuk tampilan: hanya sebagian kecil yang terlihat. */
 final class Samarkan
 {
     public static function angka(string $nomor, int $depan, int $belakang): string
@@ -13,6 +13,12 @@ final class Samarkan
         }
 
         return substr($nomor, 0, $depan).str_repeat('*', $panjang - $depan - $belakang).substr($nomor, -$belakang);
+    }
+
+    /** Huruf pertama dan domain terlihat; jumlah bintang tetap supaya panjang nama tidak terbaca. */
+    public static function email(string $email): string
+    {
+        return mb_substr($email, 0, 1).'***'.strrchr($email, '@');
     }
 
     /** NIK dan nomor KK: 6 digit pertama (kode wilayah) dan 4 digit terakhir terlihat. */

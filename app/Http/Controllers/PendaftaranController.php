@@ -32,7 +32,7 @@ class PendaftaranController extends Controller
             return redirect('/daftar')->withErrors(['formulir' => self::TIDAK_BUKA]);
         }
 
-        $data = PengajuanPendaftaran::validasi($request, $program, fileKkWajib: true);
+        $data = PengajuanPendaftaran::validasi($request, $program);
         $pendaftaran = PengajuanPendaftaran::ajukan($program, $data, $request->file('file_kk'));
 
         return redirect("/status/{$pendaftaran->kode}")
@@ -63,7 +63,7 @@ class PendaftaranController extends Controller
         }
 
         $program = $pendaftaran->program;
-        $data = PengajuanPendaftaran::validasi($request, $program, fileKkWajib: false);
+        $data = PengajuanPendaftaran::validasi($request, $program, $pendaftaran);
         PengajuanPendaftaran::ajukan($program, $data, $request->file('file_kk'), $pendaftaran);
 
         return redirect("/status/{$pendaftaran->kode}")
@@ -72,7 +72,7 @@ class PendaftaranController extends Controller
 
     /**
      * Satu halaman untuk pendaftaran baru ($semula null) dan kirim ulang. Siapa pun yang memegang kode
-     * bisa membuka perbaikan, jadi nomor KK, NIK, dan WhatsApp lama hanya dikirim tersamar (ADR 0005).
+     * bisa membuka perbaikan, jadi nomor KK, NIK, WhatsApp, dan email lama hanya dikirim tersamar (ADR 0005).
      */
     private function formulir(?Program $program, ?Pendaftaran $semula = null): Response
     {
@@ -95,6 +95,7 @@ class PendaftaranController extends Controller
                 'ruteId' => $semula->rute_id,
                 'nomorKkSamar' => Samarkan::nik($semula->nomor_kk),
                 'whatsappSamar' => Samarkan::angka($semula->nomorWhatsappLokal(), 4, 4),
+                'emailSamar' => $semula->email ? Samarkan::email($semula->email) : null,
                 'penumpang' => $semula->penumpang->map(fn (Penumpang $p) => [
                     'nama' => $p->nama,
                     'nikSamar' => Samarkan::nik($p->nik),

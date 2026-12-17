@@ -44,6 +44,7 @@ trait PendaftaranTerbuka
             'nomor_kk' => '6271010101090001',
             'nama_pendaftar' => 'Siti Aminah',
             'nomor_whatsapp' => '0812-3456-7890',
+            'email' => 'siti@example.test',
             'rute_id' => $this->idRute('Sampit'),
             'penumpang' => [['nama' => 'Siti Aminah', 'nik' => '6271014505900002']],
             'file_kk' => UploadedFile::fake()->create('kk.pdf', 300, 'application/pdf'),

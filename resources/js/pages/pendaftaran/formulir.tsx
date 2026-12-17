@@ -13,7 +13,7 @@ type Rute = { id: number; nama: string; penuh: boolean; ditutup: boolean; teksKu
 
 const bisaDipilih = (r: Rute) => !r.penuh && !r.ditutup;
 
-/** Data pendaftaran ditolak yang diperbaiki. Nomor KK, NIK, dan WhatsApp lama sudah disamarkan di server. */
+/** Data pendaftaran ditolak yang diperbaiki. Nomor KK, NIK, WhatsApp, dan email lama sudah disamarkan di server. */
 type Semula = {
     kode: string;
     alasanPenolakan: string;
@@ -21,6 +21,8 @@ type Semula = {
     ruteId: number;
     nomorKkSamar: string;
     whatsappSamar: string;
+    /** null untuk pendaftaran sebelum email diwajibkan. */
+    emailSamar: string | null;
     penumpang: { nama: string; nikSamar: string }[];
 };
 
@@ -39,6 +41,7 @@ type Isian = {
     nomor_kk: string;
     nama_pendaftar: string;
     nomor_whatsapp: string;
+    email: string;
     rute_id: number | null;
     // nikSamar menempel di barisnya, supaya tidak tertukar kalau penumpang lain dihapus.
     penumpang: { nama: string; nik: string; nikSamar?: string }[];
@@ -49,12 +52,15 @@ type Isian = {
 
 type Galat = Record<string, string | undefined>;
 
+/** Isian kirim ulang yang boleh dibiarkan memakai nilai tersimpan. */
+type Tetap = { nomor_whatsapp: boolean; email: boolean };
+
 const LANGKAH = ['Data pendaftar', 'Rute', 'Penumpang', 'File KK', 'Periksa dan kirim'];
 const TERAKHIR = LANGKAH.length - 1;
 
 /** Langkah tempat sebuah kunci galat (dari browser atau server) ditampilkan. */
 function langkahUntuk(kunci: string): number {
-    if (['nomor_kk', 'nama_pendaftar', 'nomor_whatsapp'].includes(kunci)) return 0;
+    if (['nomor_kk', 'nama_pendaftar', 'nomor_whatsapp', 'email'].includes(kunci)) return 0;
     if (kunci === 'rute_id') return 1;
     if (kunci.startsWith('penumpang')) return 2;
     if (kunci === 'file_kk') return 3;
@@ -63,7 +69,7 @@ function langkahUntuk(kunci: string): number {
 }
 
 /** Hanya membantu pendaftar sebelum pindah langkah; server tetap penentu. */
-function periksa(langkah: number, data: Isian, rute: Rute[], pakaiCaptcha: boolean, fileWajib: boolean): Galat {
+function periksa(langkah: number, data: Isian, rute: Rute[], pakaiCaptcha: boolean, fileWajib: boolean, tetap: Tetap): Galat {
     const galat: Galat = {};
     const enamBelasDigit = (nilai: string) => /^\d{16}$/.test(nilai);
 
@@ -71,7 +77,9 @@ function periksa(langkah: number, data: Isian, rute: Rute[], pakaiCaptcha: boole
         if (!enamBelasDigit(data.nomor_kk)) galat.nomor_kk = 'Nomor KK harus 16 digit angka.';
         if (!data.nama_pendaftar.trim()) galat.nama_pendaftar = 'Nama pendaftar wajib diisi.';
         const whatsapp = data.nomor_whatsapp.replace(/\D/g, '').replace(/^0/, '62');
-        if (!/^628\d{7,12}$/.test(whatsapp)) galat.nomor_whatsapp = 'Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890.';
+        if (!tetap.nomor_whatsapp && !/^628\d{7,12}$/.test(whatsapp)) galat.nomor_whatsapp = 'Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890.';
+        const email = data.email.trim();
+        if (!tetap.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) galat.email = email ? 'Email tidak valid. Contoh: nama@gmail.com.' : 'Email wajib diisi.';
     }
     if (langkah === 1 && !rute.some((r) => r.id === data.rute_id && bisaDipilih(r))) {
         galat.rute_id = 'Pilih satu rute yang masih punya kursi.';
@@ -134,6 +142,42 @@ function Teks({ id, label, galat, petunjuk, ...props }: ComponentProps<'input'> 
     );
 }
 
+/**
+ * Isian yang nilai tersimpannya dipakai lagi saat kirim ulang. Yang tampil hanya nilai tersamar,
+ * sampai pendaftar memilih menggantinya.
+ */
+function IsianTersimpan({
+    samar,
+    diganti,
+    onGanti,
+    onBatal,
+    ...isian
+}: ComponentProps<typeof Teks> & { samar?: string | null; diganti: boolean; onGanti: () => void; onBatal: () => void }) {
+    if (!samar) return <Teks {...isian} />;
+
+    if (!diganti && !isian.galat) {
+        return (
+            <div className="flex items-center justify-between gap-3">
+                <p className="min-w-0 break-words">
+                    <span className="font-semibold">{isian.label}:</span> {samar}
+                </p>
+                <Button type="button" variant="outline" onClick={onGanti}>
+                    Ganti<span className="sr-only"> {isian.label}</span>
+                </Button>
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-2">
+            <Teks {...isian} autoFocus={diganti} petunjuk={`Sebelumnya ${samar}.`} />
+            <Button type="button" variant="outline" onClick={onBatal}>
+                Batal<span className="sr-only"> ganti {isian.label}</span>
+            </Button>
+        </div>
+    );
+}
+
 function Ringkasan({ judul, onUbah, children }: { judul: string; onUbah: () => void; children: ReactNode }) {
     return (
         <section className="border-b pb-4">
@@ -162,6 +206,7 @@ function Formulir({
         nomor_kk: '',
         nama_pendaftar: semula?.namaPendaftar ?? '',
         nomor_whatsapp: '',
+        email: '',
         rute_id: semula?.ruteId ?? null,
         penumpang: semula?.penumpang.map((p) => ({ ...p, nik: '' })) ?? [{ nama: '', nik: '' }],
         file_kk: null,
@@ -169,6 +214,11 @@ function Formulir({
         'cf-turnstile-response': '',
     });
     const { data, setData } = form;
+    const [diganti, setDiganti] = useState({ nomor_whatsapp: false, email: false });
+    const tetap: Tetap = {
+        nomor_whatsapp: !!semula?.whatsappSamar && !diganti.nomor_whatsapp,
+        email: !!semula?.emailSamar && !diganti.email,
+    };
     const [langkah, setLangkah] = useState(0);
     const [galat, setGalat] = useState<Galat>({});
     const [gagalKirim, setGagalKirim] = useState<string | null>(null);
@@ -190,8 +240,16 @@ function Formulir({
         setLangkah(tujuan);
     }
 
+    const ganti = (kolom: keyof Tetap) => setDiganti((lama) => ({ ...lama, [kolom]: true }));
+
+    function batalGanti(kolom: keyof Tetap) {
+        setDiganti((lama) => ({ ...lama, [kolom]: false }));
+        setData(kolom, '');
+        setGalat((lama) => ({ ...lama, [kolom]: undefined }));
+    }
+
     function lanjut() {
-        const baru = periksa(langkah, data, rute, !!kunciCaptcha, !semula);
+        const baru = periksa(langkah, data, rute, !!kunciCaptcha, !semula, tetap);
         setGalat({ ...tanpaLangkah(galat, langkah), ...baru });
         if (Object.keys(baru).length === 0) buka(langkah + 1);
     }
@@ -199,7 +257,7 @@ function Formulir({
     function kirim() {
         // Semua langkah diperiksa lagi: rute bisa penuh atau ditutup setelah pengiriman yang gagal.
         for (let i = 0; i <= TERAKHIR; i++) {
-            const baru = periksa(i, data, rute, !!kunciCaptcha, !semula);
+            const baru = periksa(i, data, rute, !!kunciCaptcha, !semula, tetap);
             if (Object.keys(baru).length > 0) {
                 setGalat(baru);
                 if (i !== langkah) buka(i);
@@ -384,7 +442,7 @@ function Formulir({
                                     onChange={(e) => setData('nama_pendaftar', e.target.value)}
                                     galat={galat.nama_pendaftar}
                                 />
-                                <Teks
+                                <IsianTersimpan
                                     id="nomor_whatsapp"
                                     label="Nomor WhatsApp"
                                     type="tel"
@@ -394,7 +452,25 @@ function Formulir({
                                     value={data.nomor_whatsapp}
                                     onChange={(e) => setData('nomor_whatsapp', e.target.value)}
                                     galat={galat.nomor_whatsapp}
-                                    petunjuk={samaran(semula?.whatsappSamar)}
+                                    samar={semula?.whatsappSamar}
+                                    diganti={diganti.nomor_whatsapp}
+                                    onGanti={() => ganti('nomor_whatsapp')}
+                                    onBatal={() => batalGanti('nomor_whatsapp')}
+                                />
+                                <IsianTersimpan
+                                    id="email"
+                                    label="Email"
+                                    type="email"
+                                    autoComplete="email"
+                                    maxLength={254}
+                                    placeholder="nama@gmail.com"
+                                    value={data.email}
+                                    onChange={(e) => setData('email', e.target.value)}
+                                    galat={galat.email}
+                                    samar={semula?.emailSamar}
+                                    diganti={diganti.email}
+                                    onGanti={() => ganti('email')}
+                                    onBatal={() => batalGanti('email')}
                                 />
                             </>
                         )}
@@ -505,7 +581,8 @@ function Formulir({
                                 <Ringkasan judul="Data pendaftar" onUbah={() => buka(0)}>
                                     <p>Nomor KK: {data.nomor_kk}</p>
                                     <p>Nama: {data.nama_pendaftar}</p>
-                                    <p>WhatsApp: {data.nomor_whatsapp}</p>
+                                    <p>WhatsApp: {tetap.nomor_whatsapp ? `${semula?.whatsappSamar} (tetap)` : data.nomor_whatsapp}</p>
+                                    <p>Email: {tetap.email ? `${semula?.emailSamar} (tetap)` : data.email}</p>
                                 </Ringkasan>
                                 <Ringkasan judul="Rute" onUbah={() => buka(1)}>
                                     <p>Palangkaraya → {ruteTerpilih?.nama}</p>
@@ -526,10 +603,14 @@ function Formulir({
                                 <div className="space-y-2">
                                     <h3 className="font-bold">Persetujuan pemrosesan data pribadi</h3>
                                     <p className="text-sm">
-                                        Data yang Anda isi (nomor KK, nama, NIK, nomor WhatsApp, dan file KK) dipakai Dinas Perhubungan hanya untuk
+                                        Data yang Anda isi (nomor KK, nama, NIK, nomor WhatsApp, email, dan file KK) dipakai Dinas Perhubungan hanya untuk
                                         memverifikasi pendaftaran, membagi penumpang ke bis, dan mencatat kehadiran program ini, sesuai Undang-Undang
                                         Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi. File KK hanya bisa dilihat petugas verifikasi dan admin.
                                         Data pribadi dihapus atau dianonimkan 90 hari setelah tanggal keberangkatan.
+                                    </p>
+                                    <p className="text-sm">
+                                        Pemberitahuan dikirim lewat layanan email pihak ketiga di luar Dinas Perhubungan, yang bisa berada di luar
+                                        Indonesia. Layanan itu menerima alamat email dan isi pemberitahuan, tanpa nomor KK, NIK, atau file KK.
                                     </p>
                                     {kunciCaptcha && (
                                         <p className="text-sm">

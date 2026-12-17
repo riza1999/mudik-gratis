@@ -45,7 +45,7 @@ final class ArsipProgram
     }
 
     /**
-     * Menghapus file KK, nama, NIK, nomor KK, nomor WhatsApp, dan alasan penolakan. Usia, status,
+     * Menghapus file KK, nama, NIK, nomor KK, nomor WhatsApp, email, dan alasan penolakan. Usia, status,
      * dan rute tetap ada untuk ringkasan. Program yang masih aktif diarsipkan dulu.
      */
     public static function anonimkan(Program $program): void
@@ -65,6 +65,7 @@ final class ArsipProgram
                     'nama_pendaftar' => self::DIHAPUS,
                     'nomor_kk' => '',
                     'nomor_whatsapp' => '',
+                    'email' => null,
                     // Seluruhnya: keterangan bebas verifikator di dalamnya bisa memuat nama.
                     'alasan_penolakan' => null,
                 ]);

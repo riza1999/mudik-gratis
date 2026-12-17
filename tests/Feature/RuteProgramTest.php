@@ -177,6 +177,7 @@ class RuteProgramTest extends TestCase
 
         $this->put("/status/{$kode}", [
             'nomor_kk' => '6271010101090001', 'nama_pendaftar' => 'Keluarga A', 'nomor_whatsapp' => '0812-3456-7890',
+            'email' => 'siti@example.test',
             'rute_id' => $this->idRute('Buntok'), 'penumpang' => [['nama' => 'Siti', 'nik' => '6271014505900002']], 'setuju_pdp' => '1',
         ])->assertSessionHasErrors($pesan);
         $this->assertSame('Sampit', $this->halamanStatus($kode)['rute']);

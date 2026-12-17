@@ -12,6 +12,8 @@ type Props = {
     status: { nilai: 'menunggu' | 'diterima' | 'ditolak'; label: string };
     alasanPenolakan: string | null;
     rute: string;
+    /** Tersamar; null kalau pendaftaran tidak punya email. */
+    email: string | null;
     penumpang: { nama: string; usia: number; balita: boolean }[];
     bis: { nomor: string | null } | null;
     grupWhatsapp: { link: string | null } | null;
@@ -64,7 +66,7 @@ function Kode({ kode }: { kode: string }) {
     );
 }
 
-export default function LihatStatus({ kode, status, alasanPenolakan, rute, penumpang, bis, grupWhatsapp, diarsipkan, qr, bisaDikirimUlang }: Props) {
+export default function LihatStatus({ kode, status, alasanPenolakan, rute, email, penumpang, bis, grupWhatsapp, diarsipkan, qr, bisaDikirimUlang }: Props) {
     const { errors } = usePage().props;
     const { variant, Ikon } = TAMPILAN_STATUS[status.nilai];
     const galat = errors?.pendaftaran ?? errors?.formulir;
@@ -172,6 +174,12 @@ export default function LihatStatus({ kode, status, alasanPenolakan, rute, penum
                                 ))}
                             </ol>
                         </div>
+                        {email && (
+                            <div>
+                                <h2 className="text-muted-foreground text-sm">Email</h2>
+                                <p className="font-semibold break-words">{email}</p>
+                            </div>
+                        )}
                     </CardContent>
                 </Card>
             </div>

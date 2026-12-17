@@ -112,6 +112,7 @@ class CaptchaTest extends TestCase
             'nomor_kk' => '6271010101090001',
             'nama_pendaftar' => 'Siti Aminah',
             'nomor_whatsapp' => '081234567890',
+            'email' => 'siti@example.test',
             'rute_id' => $this->idRute('Sampit'),
             'penumpang' => [['nama' => 'Siti Aminah', 'nik' => '6271014505900002']],
             'setuju_pdp' => '1',

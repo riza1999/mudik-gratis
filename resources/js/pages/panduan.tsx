@@ -137,6 +137,9 @@ export default function Panduan({ pendaftaranBuka, maksPenumpang, batasUsiaBalit
                         <li>
                             <strong>Nomor WhatsApp aktif</strong>, misalnya 0812 3456 7890. Petugas bisa menghubungi Anda lewat nomor ini.
                         </li>
+                        <li>
+                            <strong>Alamat email aktif</strong> untuk menerima pemberitahuan.
+                        </li>
                     </ul>
                     <p>
                         Satu KK hanya bisa mendaftar satu kali di setiap program, untuk 1 sampai {maksPenumpang} penumpang. Kalau keluarga besar Anda
@@ -148,7 +151,7 @@ export default function Panduan({ pendaftaranBuka, maksPenumpang, batasUsiaBalit
                     <p>Formulir terdiri dari 5 langkah. Anda bisa kembali ke langkah sebelumnya sebelum mengirim.</p>
                     <ol className="list-decimal space-y-2 pl-5">
                         <li>
-                            <strong>Data pendaftar</strong>: nomor KK, nama Anda, dan nomor WhatsApp.
+                            <strong>Data pendaftar</strong>: nomor KK, nama Anda, nomor WhatsApp, dan email.
                         </li>
                         <li>
                             <strong>Rute</strong>: pilih tujuan dari Palangkaraya. Rute yang tertulis "Penuh" tidak bisa dipilih.
@@ -204,7 +207,7 @@ export default function Panduan({ pendaftaranBuka, maksPenumpang, batasUsiaBalit
                     </p>
                     <ul className="list-disc space-y-1 pl-5">
                         <li>Kirim ulang hanya bisa selama pendaftaran masih dibuka.</li>
-                        <li>Nomor KK, NIK, dan nomor WhatsApp harus diketik ulang.</li>
+                        <li>Nomor KK dan NIK harus diketik ulang. Email dan nomor WhatsApp dipakai lagi kecuali Anda ganti.</li>
                         <li>Setelah dikirim ulang, status kembali Menunggu verifikasi dan antrean Anda mulai dari belakang.</li>
                     </ul>
                 </Bagian>
