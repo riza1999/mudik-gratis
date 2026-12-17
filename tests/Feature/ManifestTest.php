@@ -122,19 +122,67 @@ class ManifestTest extends TestCase
         $this->assertStringContainsString('Keluarga B dewasa', $teks);
     }
 
-    public function test_ekspor_hanya_setelah_pembagian_diumumkan(): void
+    public function test_sebelum_diumumkan_layar_dan_check_in_tetap_tertutup(): void
     {
         $this->buatPembagian(umumkan: false);
 
+        $this->get($this->urlManifest())->assertNotFound();
+        $this->actingAs($this->petugas())->get('/checkin/bis/'.$this->idBis('S-01').'/manifest.pdf')->assertNotFound();
+    }
+
+    public function test_tanpa_draf_pembagian_tidak_ada_ekspor(): void
+    {
+        $this->terima($this->daftarKeluarga('Keluarga A', 1));
+        $this->actingAs($this->admin);
+
         foreach ([
-            $this->urlManifest(), $this->urlManifest().'/pdf', $this->urlManifest().'/xlsx',
+            $this->urlManifest().'/pdf', $this->urlManifest().'/xlsx',
             $this->urlManifestBis('pdf'), $this->urlManifestBis('xlsx'),
         ] as $url) {
             $this->get($url)->assertNotFound();
         }
-        // Tautan manifest hanya tampil untuk pembagian yang sudah diumumkan.
-        $this->assertNull($this->pembagianAdmin($this->urlRute())['pembagian']['diumumkanPada']);
-        $this->actingAs($this->petugas())->get('/checkin/bis/'.$this->idBis('S-01').'/manifest.pdf')->assertNotFound();
+    }
+
+    public function test_excel_sementara_dari_draf_bertanda_dan_memuat_yang_belum_punya_bis(): void
+    {
+        $this->buatPembagian(umumkan: false);
+        // Diterima setelah draf dibuat: belum punya bis.
+        $kodeC = $this->daftarKeluarga('Keluarga C', 1);
+        $this->terima($kodeC);
+        $this->actingAs($this->admin);
+
+        $respons = $this->get($this->urlManifest().'/xlsx')->assertDownload('manifest-sementara-sampit.xlsx');
+        $baris = $this->bacaExcel($respons);
+        $this->assertStringStartsWith('SEMENTARA - dapat berubah. Diunduh ', $baris[0][0]);
+        $this->assertSame('Bis', $baris[1][0]);
+        $this->assertCount(10, $baris);
+        $this->assertSame(['Belum punya bis', 1, $kodeC, 'Keluarga C dewasa', 41, '', '627101******0001'], $baris[9]);
+
+        $baris = $this->bacaExcel($this->get($this->urlManifestBis('xlsx', 'S-02')));
+        $this->assertCount(5, $baris);
+        $this->assertStringStartsWith('SEMENTARA', $baris[0][0]);
+    }
+
+    public function test_pdf_sementara_bertanda_tanpa_kolom_kehadiran_dan_tercatat(): void
+    {
+        $this->buatPembagian(umumkan: false);
+        $kodeC = $this->daftarKeluarga('Keluarga C', 1);
+        $this->terima($kodeC);
+        $this->actingAs($this->admin);
+
+        $respons = $this->get($this->urlManifest().'/pdf')->assertDownload('manifest-sementara-sampit.pdf');
+        $teks = $this->bacaPdf($respons);
+        foreach (['SEMENTARA', 'Belum punya bis', 'Keluarga A dewasa', 'Keluarga C dewasa'] as $isi) {
+            $this->assertStringContainsString($isi, $teks);
+        }
+        $this->assertStringNotContainsString('Hadir', $teks);
+        $this->assertStringNotContainsString('Tanda tangan', $teks);
+
+        $teks = $this->bacaPdf($this->get($this->urlManifestBis('pdf')));
+        $this->assertStringContainsString('SEMENTARA', $teks);
+        $this->assertStringNotContainsString('Keluarga C', $teks);
+
+        $this->assertStringContainsString('PDF sementara', $this->isiLog());
     }
 
     public function test_petugas_mengunduh_pdf_per_bis_saja(): void

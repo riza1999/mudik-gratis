@@ -51,6 +51,20 @@ function Pindah({ pendaftaran, bisKini, pilihan }: { pendaftaran: Pendaftaran; b
     );
 }
 
+// Tautan biasa: berkas diunduh browser. Selama masih draf, isinya manifest sementara.
+function UnduhSementara({ url, apa }: { url: string; apa: string }) {
+    return (
+        <p className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+                <a href={`${url}/pdf`}>PDF sementara {apa}</a>
+            </Button>
+            <Button asChild variant="outline">
+                <a href={`${url}/xlsx`}>Excel sementara {apa}</a>
+            </Button>
+        </p>
+    );
+}
+
 function DaftarPendaftaran({ daftar, bisKini, pilihan }: { daftar: Pendaftaran[]; bisKini: number | null; pilihan: PilihanBis | null }) {
     if (daftar.length === 0) return <p>Kosong.</p>;
 
@@ -150,6 +164,7 @@ export default function Pembagian({ rute, pembagian, daftarBis, tidakMuat, pesan
 
                 {pembagian && (
                     <>
+                        {!diumumkan && <UnduhSementara url={`/admin/manifest/${rute.id}`} apa="seluruh rute" />}
                         {tidakMuat.length > 0 && (
                             <Card className="border-bahaya-foreground/40">
                                 <CardContent>
@@ -185,6 +200,7 @@ export default function Pembagian({ rute, pembagian, daftarBis, tidakMuat, pesan
                                                 </p>
                                             </Alert>
                                         )}
+                                        {!diumumkan && <UnduhSementara url={`/admin/manifest/bis/${bis.id}`} apa={`bis ${bis.nomor}`} />}
                                         <DaftarPendaftaran daftar={bis.pendaftaran} bisKini={bis.id} pilihan={pilihan} />
                                     </CardContent>
                                 </Card>
