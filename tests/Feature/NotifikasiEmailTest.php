@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Concerns\PendaftaranTerbuka;
 use Tests\TestCase;
 
-/** Email otomatis "pendaftaran terkirim": setelah daftar dan kirim ulang, lewat antrean. */
+/** Email otomatis "pendaftaran terkirim": setelah daftar dan kirim ulang, lewat antrean. Email keputusan: NotifikasiKeputusanTest. */
 class NotifikasiEmailTest extends TestCase
 {
     use PendaftaranTerbuka;
@@ -58,9 +58,10 @@ class NotifikasiEmailTest extends TestCase
         $this->kirimUlang($kode)->assertSessionHasNoErrors();
 
         $email = $this->emailTerkirim();
-        $this->assertCount(2, $email);
-        $this->assertSame("Perbaikan pendaftaran diterima — {$kode}", $email[1]->envelope()->subject);
-        $this->assertStringContainsString('Perbaikan pendaftaran Anda sudah kami terima.', $email[1]->render());
+        // Terkirim, ditolak, lalu kirim ulang.
+        $this->assertCount(3, $email);
+        $this->assertSame("Perbaikan pendaftaran diterima — {$kode}", $email[2]->envelope()->subject);
+        $this->assertStringContainsString('Perbaikan pendaftaran Anda sudah kami terima.', $email[2]->render());
     }
 
     public function test_nama_berisi_markdown_dan_html_tidak_menjadi_tautan(): void

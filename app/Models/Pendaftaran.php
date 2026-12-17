@@ -86,8 +86,8 @@ class Pendaftaran extends Model
     }
 
     /**
-     * Penanda versi data untuk formulir keputusan verifikator: berubah setiap kali pendaftaran
-     * diajukan (pertama kali atau kirim ulang).
+     * Penanda versi data untuk formulir keputusan verifikator dan antrean email: berubah setiap kali
+     * pendaftaran diajukan (pertama kali atau kirim ulang).
      */
     public function versi(): string
     {

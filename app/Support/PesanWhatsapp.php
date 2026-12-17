@@ -60,9 +60,8 @@ class PesanWhatsapp
             return self::dicabut($pendaftaran, $tujuan, $alasan, $batas);
         }
         // Alasan disimpan sebagai teks: label alasan standar, titik, lalu keterangan petugas.
-        $penuh = AlasanPenolakan::KuotaPenuh->label().'.';
-        $kuotaPenuh = str_starts_with($alasan, $penuh);
-        $keterangan = $kuotaPenuh ? trim(substr($alasan, strlen($penuh))) : '';
+        $keterangan = AlasanPenolakan::KuotaPenuh->keteranganDari($alasan);
+        $kuotaPenuh = $keterangan !== null;
 
         $pembuka = $kuotaPenuh
             ? ["Mohon maaf, kursi {$tujuan} sudah penuh, sehingga pendaftaran Anda belum dapat kami terima.".($keterangan === '' ? '' : "\n{$keterangan}")]
@@ -81,9 +80,8 @@ class PesanWhatsapp
     /** @return list<string> "Tidak jadi berangkat" adalah konfirmasi permintaan keluarga, jadi tanpa maaf. */
     private static function dicabut(Pendaftaran $pendaftaran, string $tujuan, string $alasan, string $batas): array
     {
-        $mundur = AlasanPenolakan::TidakJadiBerangkat->label().'.';
-        $atasPermintaan = str_starts_with($alasan, $mundur);
-        $keterangan = $atasPermintaan ? trim(substr($alasan, strlen($mundur))) : '';
+        $keterangan = AlasanPenolakan::TidakJadiBerangkat->keteranganDari($alasan);
+        $atasPermintaan = $keterangan !== null;
 
         $pembuka = $atasPermintaan
             ? "Sesuai permintaan Anda (tidak jadi berangkat), penerimaan pendaftaran {$tujuan} sudah kami cabut.".($keterangan === '' ? '' : "\n{$keterangan}")

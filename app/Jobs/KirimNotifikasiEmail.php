@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\JenisNotifikasi;
+use App\Enums\StatusPendaftaran;
 use App\Mail\EmailPendaftaran;
 use App\Models\Pendaftaran;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -11,8 +12,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Isi antrean hanya id dan jenis, tanpa data pribadi. Data dibaca ulang saat dikirim, jadi yang
- * sudah dianonimkan tidak dikirimi.
+ * Isi antrean hanya id, jenis, dan versi pengajuan, tanpa data pribadi. Data dibaca ulang saat
+ * dikirim, jadi yang sudah dianonimkan atau tidak cocok lagi dengan status terbaru tidak dikirimi.
  */
 class KirimNotifikasiEmail implements ShouldQueue
 {
@@ -23,6 +24,7 @@ class KirimNotifikasiEmail implements ShouldQueue
     public function __construct(
         public int $pendaftaranId,
         public JenisNotifikasi $jenis,
+        public string $versi,
         public bool $kirimUlang = false,
     ) {}
 
@@ -35,11 +37,26 @@ class KirimNotifikasiEmail implements ShouldQueue
     public function handle(): void
     {
         $pendaftaran = Pendaftaran::query()->find($this->pendaftaranId);
-        if (! $pendaftaran?->email) {
+        if (! $pendaftaran?->email || ! $this->masihCocok($pendaftaran)) {
             return;
         }
 
         Mail::to($pendaftaran->email)->send(new EmailPendaftaran($pendaftaran, $this->jenis, $this->kirimUlang));
+    }
+
+    /** Versi berbeda berarti sudah dikirim ulang: peristiwanya milik data yang lama. */
+    private function masihCocok(Pendaftaran $pendaftaran): bool
+    {
+        $status = match ($this->jenis) {
+            JenisNotifikasi::Terkirim => StatusPendaftaran::Menunggu,
+            JenisNotifikasi::Diterima, JenisNotifikasi::BisDiumumkan => StatusPendaftaran::Diterima,
+            JenisNotifikasi::Ditolak, JenisNotifikasi::Dicabut => StatusPendaftaran::Ditolak,
+        };
+
+        // Ditolak dan dicabut sama-sama berstatus ditolak.
+        return $pendaftaran->versi() === $this->versi
+            && $pendaftaran->status === $status
+            && $pendaftaran->penerimaan_dicabut === ($this->jenis === JenisNotifikasi::Dicabut);
     }
 
     public function failed(): void

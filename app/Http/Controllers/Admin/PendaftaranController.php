@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AksiAudit;
 use App\Enums\AlasanPenolakan;
+use App\Enums\JenisNotifikasi;
 use App\Enums\Kehadiran;
 use App\Enums\StatusPendaftaran;
 use App\Http\Controllers\Controller;
@@ -12,6 +13,7 @@ use App\Models\Penumpang;
 use App\Models\Program;
 use App\Models\Rute;
 use App\Support\Audit;
+use App\Support\NotifikasiEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -143,6 +145,7 @@ class PendaftaranController extends Controller
             ])->save();
             Audit::catat(AksiAudit::CabutPenerimaan, $terkini->namaDiLog(), $alasan->teksLog($catatan));
         });
+        NotifikasiEmail::kirim(JenisNotifikasi::Dicabut, $pendaftaran->refresh());
 
         return redirect("/admin/pendaftaran/{$pendaftaran->kode}")->with('pesan', "Penerimaan pendaftaran {$pendaftaran->kode} dicabut.");
     }

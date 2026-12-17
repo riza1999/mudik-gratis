@@ -64,6 +64,14 @@ enum AlasanPenolakan: string
         return array_map(fn (self $a) => ['nilai' => $a->value, 'label' => $a->label()], $daftar);
     }
 
+    /** @return string|null keterangan petugas kalau teks tersimpan memakai alasan ini, selain itu null */
+    public function keteranganDari(string $teks): ?string
+    {
+        $awalan = $this->label().'.';
+
+        return str_starts_with($teks, $awalan) ? trim(substr($teks, strlen($awalan))) : null;
+    }
+
     /** Teks untuk log audit: label saja, karena keterangan bebas bisa berisi data pribadi. */
     public function teksLog(?string $keterangan): string
     {

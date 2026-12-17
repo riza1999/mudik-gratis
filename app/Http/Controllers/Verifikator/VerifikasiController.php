@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Verifikator;
 
 use App\Support\Audit;
+use App\Support\NotifikasiEmail;
 use App\Enums\AksiAudit;
 use App\Enums\AlasanPenolakan;
+use App\Enums\JenisNotifikasi;
 use App\Enums\StatusPendaftaran;
 use App\Http\Controllers\Controller;
 use App\Models\Pendaftaran;
@@ -294,6 +296,9 @@ class VerifikasiController extends Controller
                 : "Status pendaftaran ini sudah berubah menjadi {$pendaftaran->status->label()}. Muat ulang halaman sebelum memutuskan."]);
         }
 
+        $pendaftaran->refresh();
+        NotifikasiEmail::kirim($status === StatusPendaftaran::Diterima ? JenisNotifikasi::Diterima : JenisNotifikasi::Ditolak, $pendaftaran);
+
         $pesan = "Pendaftaran {$pendaftaran->kode} {$status->label()}.";
         // Admin tidak punya antrean, jadi tetap di detail, yang sudah punya tombol WhatsApp.
         if ($request->is('admin/*')) {
@@ -302,7 +307,7 @@ class VerifikasiController extends Controller
 
         // Verifikator kembali ke antrean, jadi tombolnya ikut di pesan hasil keputusan. Flash Inertia
         // hanya sampai ke halaman berikutnya dan tidak tersimpan di riwayat browser.
-        Inertia::flash('hubungi', $pendaftaran->refresh()->tautanWhatsapp());
+        Inertia::flash('hubungi', $pendaftaran->tautanWhatsapp());
 
         return redirect("/verifikator/rute/{$pendaftaran->rute_id}")->with('pesan', $pesan);
     }

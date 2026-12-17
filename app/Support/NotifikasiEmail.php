@@ -24,7 +24,7 @@ final class NotifikasiEmail
             if (! $jenis->aktif()) {
                 return;
             }
-            KirimNotifikasiEmail::dispatch($pendaftaran->id, $jenis, $kirimUlang);
+            KirimNotifikasiEmail::dispatch($pendaftaran->id, $jenis, $pendaftaran->versi(), $kirimUlang);
         } catch (\Throwable $e) {
             report($e);
         }
