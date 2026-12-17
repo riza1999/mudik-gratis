@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\JenisNotifikasi;
 use App\Enums\StatusPendaftaran;
 use App\Models\Pendaftaran;
 use App\Models\Penumpang;
@@ -105,6 +106,8 @@ final class PengajuanPendaftaran
         if ($lokasiLama) {
             FileKk::hapus($lokasiLama);
         }
+
+        NotifikasiEmail::kirim(JenisNotifikasi::Terkirim, $pendaftaran, $semula !== null);
 
         return $pendaftaran;
     }

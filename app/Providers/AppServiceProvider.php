@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\KodePendaftaran;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Nama dan alasan di email diketik orang luar: [teks](alamat) tidak boleh menjadi tautan.
+        Markdown::withSecuredEncoding();
+
         // {pendaftaran} di URL adalah kode pendaftaran, boleh diketik huruf kecil atau berspasi.
         Route::bind('pendaftaran', fn (string $kode) => Pendaftaran::query()
             ->where('kode', KodePendaftaran::rapikan($kode))
