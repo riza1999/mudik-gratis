@@ -34,6 +34,29 @@ composer dev
 npm run dev
 ```
 
+## Antrean dan email
+
+Notifikasi email masuk ke antrean database (ADR 0006). Email baru terkirim kalau worker berjalan, jadi jalankan di terminal ketiga:
+
+```bash
+php artisan queue:work
+```
+
+Worker memuat kode dan `.env` sekali saat start, jadi mulai ulang setelah mengubah keduanya. Job yang gagal terus dicatat di tabel `failed_jobs` (`php artisan queue:failed`) dan dibuang setelah 30 hari.
+
+Pilihan `MAIL_MAILER` di lokal:
+
+- `log` (bawaan): isi email ditulis ke `storage/logs/laravel.log`, tidak ada yang terkirim.
+- `mailtrap-sdk`: dikirim lewat Mailtrap. Isi `MAILTRAP_API_KEY`. Untuk sandbox (email tidak sampai ke penerima), isi `MAILTRAP_HOST=sandbox.api.mailtrap.io` dan `MAILTRAP_SANDBOX_ID`.
+
+Uji token Mailtrap tanpa worker:
+
+```bash
+php artisan email:uji alamat@tujuan
+```
+
+Produksi memakai `MAIL_MAILER=failover` (Amazon SES, Resend, lalu Mailgun). Pemasangannya ada di [docs/deploy-vm-linux.md](docs/deploy-vm-linux.md).
+
 ## Simulasi dev/staging (OrbStack atau Docker)
 
 `compose.yaml` menjalankan MySQL 8.4 dan object storage S3 (SeaweedFS, bucket `mudik-gratis`). Port hanya dibuka di `127.0.0.1`.

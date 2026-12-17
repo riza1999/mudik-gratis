@@ -8,9 +8,9 @@ Susunan di server:
 - **MySQL** dipasang langsung di server, hanya mendengar di `127.0.0.1`.
 - **File KK** di bucket S3 privat (`KK_DRIVER=s3`, ADR 0002). Kalau ingin disimpan di disk VM, lihat [Alternatif: file KK di storage lokal](#alternatif-file-kk-di-storage-lokal).
 - **Aset front-end** dibangun di laptop, lalu dikirim ke server. Server tidak menjalankan Node.
-- **Cron** `schedule:run` untuk anonimisasi harian (`program:anonimkan`). Aplikasi tidak memakai queue, jadi tidak perlu worker.
+- **Cron** `schedule:run` untuk anonimisasi harian (`program:anonimkan`). Jadwal yang sama membuang catatan job gagal yang lebih dari 30 hari.
 - **Redis** (lokal, hanya `127.0.0.1`) untuk session dan cache, dipasang di [langkah 15](#langkah-15--tuning-untuk-trafik-tinggi) sebelum pendaftaran dibuka.
-- **Supervisor** hanya kalau memasang Laravel Pulse (opsional), di [langkah 16](#langkah-16--pemantauan-dengan-laravel-pulse-opsional).
+- **Supervisor** menjaga worker antrean yang mengirim email (ADR 0006), dipasang di [langkah 12A](#langkah-12a--email-dan-worker-antrean). Juga dipakai Laravel Pulse (opsional), di [langkah 16](#langkah-16--pemantauan-dengan-laravel-pulse-opsional).
 
 Tanda `[laptop]` artinya perintah dijalankan di laptop. Selain itu, semua perintah dijalankan di VM lewat SSH. Ganti `domain-anda.go.id` dan `user@IP-VM` dengan nilai milikmu.
 
@@ -24,6 +24,8 @@ Siapkan dulu:
 - [ ] Domain yang DNS-nya (record A) mengarah ke IP publik VM. HTTPS wajib, karena kamera pindai QR tidak jalan tanpanya.
 - [ ] Bucket S3 beserta kredensialnya. Syarat bucket ada di README bagian "File KK di S3": akses publik diblokir, **versioning mati**, tanpa replikasi. Tidak perlu kalau memakai storage lokal.
 - [ ] Kunci widget **Cloudflare Turnstile** untuk domain itu (site key + secret key). Kunci uji di `.env.example` selalu lolos, jadi jangan dipakai di produksi.
+- [ ] Akun minimal satu penyedia email: **Amazon SES**, **Resend**, atau **Mailgun**, beserta akses ke pengaturan DNS domain pengirim.
+- [ ] Kepastian dari Dinas bahwa alamat email dan isi pesan boleh diproses penyedia itu, bisa di luar Indonesia (UU PDP).
 - [ ] Tempat aman di luar server (misalnya password manager) untuk menyimpan `APP_KEY` dan kata sandi database.
 
 Masuk ke VM:
@@ -546,7 +548,113 @@ sudo crontab -u www-data -l
 cd /var/www/mudik-gratis && sudo -u www-data php artisan schedule:list
 ```
 
-Daftar itu harus memuat `program:anonimkan` pukul 00:30.
+Daftar itu harus memuat `program:anonimkan` pukul 00:30 dan `queue:prune-failed` pukul 00:00.
+
+---
+
+## Langkah 12A — Email dan worker antrean
+
+Semua email masuk ke antrean di database, lalu dikirim oleh worker (ADR 0006). Tanpa worker, pendaftaran tetap berjalan tetapi email tertahan.
+
+### 12A.1. Verifikasi domain pengirim
+
+Lakukan di **setiap** penyedia yang dipakai. Tambahkan domain pengirim di dashboard penyedia, lalu salin record DNS yang diminta (SPF dan DKIM) ke pengelola DNS domain. Tambahkan juga record DMARC kalau domain belum punya, misalnya TXT `_dmarc` berisi `v=DMARC1; p=none`. Satu domain hanya boleh punya satu record SPF, jadi gabungkan `include:` dari semua penyedia ke record yang sama.
+
+Ambil kredensial SMTP:
+
+| Penyedia | Host | Username | Kata sandi |
+|---|---|---|---|
+| Amazon SES | `email-smtp.<region>.amazonaws.com` | SMTP username | SMTP password. Buat di menu SMTP settings; bukan access key AWS |
+| Resend | `smtp.resend.com` | `resend` | API key |
+| Mailgun | `smtp.mailgun.org` (EU: `smtp.eu.mailgun.org`) | SMTP user domain itu | Kata sandi SMTP user itu |
+
+Akun SES baru masih dalam **sandbox** dan hanya bisa mengirim ke alamat terverifikasi. Ajukan *production access* sebelum pendaftaran dibuka, dan cek batas kirim harian di setiap penyedia.
+
+**Cek:** status domain di dashboard setiap penyedia sudah *verified*.
+
+### 12A.2. `.env`
+
+Ubah `MAIL_MAILER` dan alamat pengirim, lalu isi penyedia yang dipakai. Penyedia yang dikosongkan dilewati; yang terisi dicoba berurutan SES, Resend, Mailgun. Jangan memakai `mailtrap-sdk` di produksi.
+
+```
+MAIL_MAILER=failover
+MAIL_FROM_ADDRESS="no-reply@domain-anda.go.id"
+MAIL_FROM_NAME="${APP_NAME}"
+
+MAIL_SES_HOST=<host SES>
+MAIL_SES_USERNAME=<SMTP username>
+MAIL_SES_PASSWORD=<SMTP password>
+MAIL_RESEND_PASSWORD=<API key>
+MAIL_MAILGUN_HOST=
+MAIL_MAILGUN_USERNAME=<SMTP user>
+MAIL_MAILGUN_PASSWORD=<kata sandi SMTP>
+
+LOG_STACK=daily
+LOG_DAILY_DAYS=14
+```
+
+Pesan galat penyedia email bisa memuat alamat pendaftar, jadi log dirotasi harian dan dibuang setelah 14 hari (harus jauh di bawah batas anonimisasi). Di server yang sudah berjalan, hapus juga log lama `storage/logs/laravel.log`.
+
+`QUEUE_CONNECTION` tetap `database`. `APP_URL` harus alamat `https://` yang benar, karena dipakai untuk tautan halaman status di email.
+
+```bash
+cd /var/www/mudik-gratis && php artisan config:cache
+```
+
+### 12A.3. Worker dengan Supervisor
+
+```bash
+sudo apt install -y supervisor
+```
+
+```bash
+sudo systemctl enable --now supervisor
+```
+
+```bash
+sudo nano /etc/supervisor/conf.d/mudik-worker.conf
+```
+
+Isi dengan:
+
+```ini
+[program:mudik-worker]
+command=/usr/bin/php8.4 /var/www/mudik-gratis/artisan queue:work database --sleep=3 --max-time=3600
+directory=/var/www/mudik-gratis
+user=www-data
+numprocs=1
+autostart=true
+autorestart=true
+redirect_stderr=true
+stdout_logfile=/var/log/mudik-worker.log
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3
+stopwaitsecs=90
+```
+
+Satu worker cukup untuk awal. Kalau email pengumuman terlalu lama keluar, naikkan `numprocs` (dengan `process_name=%(program_name)s_%(process_num)02d`), selama masih di bawah batas kirim penyedia.
+
+```bash
+sudo supervisorctl reread && sudo supervisorctl update
+```
+
+**Cek:**
+
+```bash
+sudo supervisorctl status
+```
+
+`mudik-worker` harus `RUNNING`. Email sungguhan diuji di [langkah 14](#langkah-14--cek-akhir), bersama pendaftaran uji. Kalau email tidak sampai:
+
+```bash
+sudo tail -n 20 /var/log/mudik-worker.log
+```
+
+```bash
+cd /var/www/mudik-gratis && sudo -u www-data php artisan queue:failed
+```
+
+Job dicoba sampai 5 kali dengan jeda membesar (lebih dari 1 jam totalnya) sebelum dicatat gagal. Sementara itu galatnya ada di `storage/logs/laravel-<tanggal>.log`. Setelah penyebabnya diperbaiki (kalau di `.env`: `php artisan config:cache`, lalu `php artisan queue:restart`), ulangi yang gagal dengan `sudo -u www-data php artisan queue:retry all`.
 
 ---
 
@@ -589,12 +697,13 @@ Salin backup ke luar VM secara berkala. Masa simpannya jangan lebih lama dari ya
 - [ ] `https://domain-anda.go.id` terbuka dengan gembok HTTPS.
 - [ ] Login di `https://domain-anda.go.id/login` dengan akun admin, lalu `/admin` terbuka.
 - [ ] Buat program uji dengan rute dan bis, aktifkan, lalu kirim satu pendaftaran. Turnstile harus lolos, dan file KK harus muncul di bucket S3 di bawah `kk/` (storage lokal: `sudo find /var/www/mudik-gratis/storage/app/kk -type f`).
+- [ ] Email "pendaftaran terkirim" dari pendaftaran itu sampai, tidak masuk spam (langkah 12A).
 - [ ] Verifikator bisa membuka file KK pendaftaran itu.
 - [ ] `/checkin` di HP bisa membuka kamera.
 - [ ] Tidak ada error di log:
 
 ```bash
-tail -n 50 /var/www/mudik-gratis/storage/logs/laravel.log
+tail -n 50 /var/www/mudik-gratis/storage/logs/laravel*.log
 ```
 
 Setelah uji selesai, rapikan program uji sebelum membuat program asli.
@@ -632,6 +741,12 @@ CACHE_STORE=redis
 
 ```bash
 cd /var/www/mudik-gratis && php artisan config:cache
+```
+
+Worker antrean harus ikut dimulai ulang supaya membaca `.env` baru:
+
+```bash
+sudo supervisorctl restart mudik-worker
 ```
 
 Semua orang yang sedang login akan keluar sekali. Ini wajar, jadi lakukan sebelum pendaftaran dibuka, bukan saat sedang ramai.
@@ -899,15 +1014,7 @@ Pulse membersihkan data lama sendiri (disimpan sekitar 7 hari), jadi tidak perlu
 
 ### 16.3. Pasang Supervisor
 
-```bash
-sudo apt install -y supervisor
-```
-
-```bash
-sudo systemctl enable --now supervisor
-```
-
-Buat config untuk kedua proses:
+Supervisor sudah terpasang di [langkah 12A](#langkah-12a--email-dan-worker-antrean). Buat config untuk kedua proses:
 
 ```bash
 sudo nano /etc/supervisor/conf.d/mudik-pulse.conf
@@ -1178,9 +1285,17 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 sudo systemctl reload php8.4-fpm
 ```
 
+Mulai ulang worker antrean **sebelum** situs dibuka, supaya tidak ada email yang diproses kode lama. Supervisor menjalankannya lagi otomatis. Setiap kali `.env` diubah, jalankan juga `config:cache` lalu perintah ini.
+
+```bash
+php artisan queue:restart
+```
+
 ```bash
 php artisan up
 ```
+
+Kalau server dipasang sebelum ada email, kerjakan [langkah 12A](#langkah-12a--email-dan-worker-antrean) sekali.
 
 Kalau Pulse terpasang (langkah 16), mulai ulang prosesnya supaya memakai kode baru:
 
@@ -1195,7 +1310,7 @@ php artisan migrate:status | tail -5
 ```
 
 ```bash
-tail -n 50 storage/logs/laravel.log
+tail -n 50 storage/logs/laravel*.log
 ```
 
 Semua migrasi harus berstatus `Ran`, tidak ada error baru di log, dan perubahan yang baru terlihat di browser.
@@ -1209,7 +1324,7 @@ Kalau ada langkah yang gagal, situs tetap dalam mode maintenance sampai `php art
 | Gejala | Cek |
 |---|---|
 | 502 Bad Gateway | `systemctl status php8.4-fpm`; nama socket di config Nginx harus sama dengan isi `ls /run/php/` |
-| 500 Server Error | `tail -n 50 storage/logs/laravel.log`; izin `storage` dan `bootstrap/cache` (langkah 8) |
+| 500 Server Error | `tail -n 50 storage/logs/laravel*.log`; izin `storage` dan `bootstrap/cache` (langkah 8) |
 | Halaman putih atau error Vite manifest | `public/build/manifest.json` belum dikirim (langkah 5) |
 | `SQLSTATE[HY000] [2002]` | `systemctl status mysql`; `DB_HOST=127.0.0.1` |
 | `ERROR 1819` saat membuat user MySQL | Kata sandi tidak memenuhi aturan validasi; pakai awalan `Mu1_` seperti langkah 3.3 |
@@ -1219,6 +1334,8 @@ Kalau ada langkah yang gagal, situs tetap dalam mode maintenance sampai `php art
 | Storage lokal: upload KK 500 atau file KK tidak bisa dibuka | Pemilik folder `storage/app/kk` harus `www-data` (L.2) |
 | Storage lokal: file KK lama 404 | File belum dipindah dari bucket (L.4) |
 | `Writing to directory /var/www/.config/psysh is not allowed` saat `artisan tinker` sebagai `www-data` | Tambahkan `env HOME=/tmp` setelah `sudo -u www-data` |
+| Email tidak sampai | `sudo supervisorctl status` harus `RUNNING`; `php artisan queue:failed`; `storage/logs/`; domain pengirim *verified* (12A.1) |
+| Galat "must have at least one transport" | `MAIL_MAILER=failover` tetapi tidak ada penyedia yang lengkap host, username, dan kata sandinya (12A.2) |
 | Kamera QR tidak mau jalan | Situs belum HTTPS (langkah 11) |
 | `/pulse` menjawab 403 | Gate `viewPulse` belum dibuat atau akun bukan admin (16.1) |
 | `/pulse` kosong atau kartu Servers tidak muncul | `sudo supervisorctl status` harus `RUNNING` untuk kedua proses; cek `/var/log/mudik-pulse-*.log`; pastikan `PULSE_INGEST_DRIVER=redis` dan Redis aktif |

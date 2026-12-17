@@ -1,5 +1,42 @@
 <?php
 
+// Penyedia email produksi (ADR 0006), semuanya lewat SMTP. Urutannya adalah urutan failover.
+$penyedia = [
+    'ses' => [
+        'host' => env('MAIL_SES_HOST'),
+        'port' => env('MAIL_SES_PORT') ?: 587,
+        'username' => env('MAIL_SES_USERNAME'),
+        'password' => env('MAIL_SES_PASSWORD'),
+    ],
+    'resend' => [
+        'host' => env('MAIL_RESEND_HOST') ?: 'smtp.resend.com',
+        'port' => env('MAIL_RESEND_PORT') ?: 587,
+        'username' => env('MAIL_RESEND_USERNAME') ?: 'resend',
+        'password' => env('MAIL_RESEND_PASSWORD'),
+    ],
+    'mailgun' => [
+        'host' => env('MAIL_MAILGUN_HOST') ?: 'smtp.mailgun.org',
+        'port' => env('MAIL_MAILGUN_PORT') ?: 587,
+        'username' => env('MAIL_MAILGUN_USERNAME'),
+        'password' => env('MAIL_MAILGUN_PASSWORD'),
+    ],
+];
+
+// Timeout berlaku per operasi soket, dan satu penyedia yang menggantung bisa menunggu beberapa kali.
+// Dibuat pendek supaya ketiganya masih sempat dicoba dalam batas 60 detik job worker.
+$penyedia = array_map(fn (array $smtp) => [
+    'transport' => 'smtp',
+    'timeout' => 5,
+    'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+    ...$smtp,
+], $penyedia);
+
+// Penyedia dipakai hanya kalau host, username, dan kata sandinya terisi.
+$penyediaTerisi = array_keys(array_filter(
+    $penyedia,
+    fn (array $smtp) => filled($smtp['host']) && filled($smtp['username']) && filled($smtp['password']),
+));
+
 return [
 
     /*
@@ -54,9 +91,7 @@ return [
             'transport' => 'mailtrap-sdk',
         ],
 
-        'ses' => [
-            'transport' => 'ses',
-        ],
+        ...$penyedia,
 
         'postmark' => [
             'transport' => 'postmark',
@@ -64,10 +99,6 @@ return [
             // 'client' => [
             //     'timeout' => 5,
             // ],
-        ],
-
-        'resend' => [
-            'transport' => 'resend',
         ],
 
         'sendmail' => [
@@ -86,10 +117,7 @@ return [
 
         'failover' => [
             'transport' => 'failover',
-            'mailers' => [
-                'smtp',
-                'log',
-            ],
+            'mailers' => $penyediaTerisi,
             'retry_after' => 60,
         ],
 
