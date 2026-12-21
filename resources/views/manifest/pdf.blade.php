@@ -27,8 +27,8 @@
         <table>
             <thead>
                 {{-- Baris kepala berulang di tiap halaman, supaya lembar lepas tetap dikenali bisnya. --}}
-                <tr><th colspan="{{ $tanda ? 6 : 8 }}">{{ $tanda ? 'SEMENTARA - ' : '' }}{{ ucfirst($judul) }} - {{ $rute->nama }}</th></tr>
-                <tr><th>No</th><th>Kode</th><th>Nama</th><th>Usia</th><th>Balita</th><th>NIK</th>@unless ($tanda)<th class="hadir">Hadir</th><th class="ttd">Tanda tangan</th>@endunless</tr>
+                <tr><th colspan="{{ $tanda ? 7 : 9 }}">{{ $tanda ? 'SEMENTARA - ' : '' }}{{ ucfirst($judul) }} - {{ $rute->nama }}</th></tr>
+                <tr><th>No</th><th>Kode</th><th>Nama</th><th>Usia</th><th>Balita</th><th>NIK</th><th>WhatsApp</th>@unless ($tanda)<th class="hadir">Hadir</th><th class="ttd">Tanda tangan</th>@endunless</tr>
             </thead>
             <tbody>
                 @foreach ($penumpang as $p)
@@ -39,6 +39,7 @@
                         <td>{{ $p['usia'] }}</td>
                         <td>{{ $p['balita'] ? 'Balita' : '' }}</td>
                         <td>{{ $p['nik'] }}</td>
+                        <td>{{ $p['whatsapp'] }}</td>
                         @unless ($tanda)
                             <td></td>
                             <td></td>
