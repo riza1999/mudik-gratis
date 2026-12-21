@@ -14,6 +14,7 @@ use App\Support\Audit;
 use App\Support\Manifest;
 use Dompdf\Dompdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -35,7 +36,7 @@ class ManifestController extends Controller
             'daftarBis' => Manifest::untuk($program, $rute->bisBerurutan($program))->map(fn (array $m) => [
                 'id' => $m['bis']->id,
                 'nomor' => $m['bis']->nomor,
-                'penumpang' => $m['penumpang'], // NIK sudah disamarkan di Manifest
+                'penumpang' => array_map(fn (array $p) => Arr::except($p, 'whatsapp'), $m['penumpang']), // NIK sudah disamarkan; layar tanpa WhatsApp
             ]),
         ]);
     }
@@ -60,7 +61,7 @@ class ManifestController extends Controller
         return $this->unduh($program, $bis->rute, Manifest::untuk($program, [$bis]), $sementara, $format, $bis->namaDiLog(), "bis {$bis->nomor} {$bis->rute->nama}");
     }
 
-    /** @param  Collection<int, array{bis: Bis|null, penumpang: list<array{no: int, kode: string, nama: string, usia: int, balita: bool, nik: string}>}>  $manifest */
+    /** @param  Collection<int, array{bis: Bis|null, penumpang: list<array{no: int, kode: string, nama: string, usia: int, balita: bool, nik: string, whatsapp: string}>}>  $manifest */
     private function unduh(Program $program, Rute $rute, Collection $manifest, bool $sementara, string $format, string $objek, string $nama): Response
     {
         $tanda = $sementara ? 'SEMENTARA - dapat berubah. Diunduh '.now()->translatedFormat('j F Y H.i').' WIB' : null;

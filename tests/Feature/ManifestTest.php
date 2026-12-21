@@ -75,6 +75,7 @@ class ManifestTest extends TestCase
         $this->assertSame($this->kode['B'], $halaman['daftarBis'][1]['penumpang'][0]['kode']);
         $this->assertTanpaDataPribadi($this->get($this->urlManifest()), '6271011505850001', '6271011006250004', '6271010101090001');
         $this->assertSame($this->idBis('S-01'), $halaman['daftarBis'][0]['id']);
+        $this->assertTanpaDataPribadi($this->get($this->urlManifest()), '081234567890', '6281234567890');
 
         $this->assertNotNull($this->pembagianAdmin($this->urlRute())['pembagian']['diumumkanPada']);
     }
@@ -84,10 +85,10 @@ class ManifestTest extends TestCase
         $this->buatPembagian();
 
         $baris = $this->bacaExcel($this->get($this->urlManifest().'/xlsx'));
-        $this->assertSame(['Bis', 'No', 'Kode pendaftaran', 'Nama penumpang', 'Usia', 'Balita', 'NIK'], $baris[0]);
+        $this->assertSame(['Bis', 'No', 'Kode pendaftaran', 'Nama penumpang', 'Usia', 'Balita', 'NIK', 'WhatsApp'], $baris[0]);
         $this->assertCount(8, $baris);
-        $this->assertSame(['S-01', 4, $this->kode['A'], 'Keluarga A balita', 1, 'Balita', '627101******0004'], $baris[4]);
-        $this->assertSame(['S-02', 1, $this->kode['B'], 'Keluarga B dewasa', 41, '', '627101******0001'], $baris[5]);
+        $this->assertSame(['S-01', 4, $this->kode['A'], 'Keluarga A balita', 1, 'Balita', '627101******0004', '081234567890'], $baris[4]);
+        $this->assertSame(['S-02', 1, $this->kode['B'], 'Keluarga B dewasa', 41, '', '627101******0001', '081234567890'], $baris[5]);
 
         $baris = $this->bacaExcel($this->get($this->urlManifestBis('xlsx', 'S-02')));
         $this->assertCount(4, $baris);
@@ -111,7 +112,7 @@ class ManifestTest extends TestCase
         $this->buatPembagian();
 
         $teks = $this->bacaPdf($this->get($this->urlManifestBis('pdf')));
-        foreach (['S-01', 'Sampit', 'Hadir', 'Tanda tangan', $this->kode['A'], 'Keluarga A balita', 'Balita', '627101******0004'] as $isi) {
+        foreach (['S-01', 'Sampit', 'Hadir', 'Tanda tangan', $this->kode['A'], 'Keluarga A balita', 'Balita', '627101******0004', '081234567890'] as $isi) {
             $this->assertStringContainsString($isi, $teks);
         }
         $this->assertStringNotContainsString('Keluarga B', $teks);
@@ -156,7 +157,7 @@ class ManifestTest extends TestCase
         $this->assertStringStartsWith('SEMENTARA - dapat berubah. Diunduh ', $baris[0][0]);
         $this->assertSame('Bis', $baris[1][0]);
         $this->assertCount(10, $baris);
-        $this->assertSame(['Belum punya bis', 1, $kodeC, 'Keluarga C dewasa', 41, '', '627101******0001'], $baris[9]);
+        $this->assertSame(['Belum punya bis', 1, $kodeC, 'Keluarga C dewasa', 41, '', '627101******0001', '081234567890'], $baris[9]);
 
         $baris = $this->bacaExcel($this->get($this->urlManifestBis('xlsx', 'S-02')));
         $this->assertCount(5, $baris);
@@ -175,6 +176,7 @@ class ManifestTest extends TestCase
         foreach (['SEMENTARA', 'Belum punya bis', 'Keluarga A dewasa', 'Keluarga C dewasa'] as $isi) {
             $this->assertStringContainsString($isi, $teks);
         }
+        $this->assertStringContainsString('081234567890', $teks);
         $this->assertStringNotContainsString('Hadir', $teks);
         $this->assertStringNotContainsString('Tanda tangan', $teks);
 
@@ -192,7 +194,9 @@ class ManifestTest extends TestCase
         $url = '/checkin/bis/'.$this->idBis('S-01').'/manifest.pdf';
 
         $this->assertSame($url, $this->get('/checkin/bis/'.$this->idBis('S-01'))->inertiaProps('manifest'));
-        $this->assertStringContainsString('Keluarga A dewasa', $this->bacaPdf($this->get($url)));
+        $teks = $this->bacaPdf($this->get($url));
+        $this->assertStringContainsString('Keluarga A dewasa', $teks);
+        $this->assertStringContainsString('081234567890', $teks);
 
         $this->get($this->urlManifest())->assertForbidden();
         $this->get($this->urlManifest().'/xlsx')->assertForbidden();

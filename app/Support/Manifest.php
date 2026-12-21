@@ -19,7 +19,7 @@ final class Manifest
     /**
      * @param  iterable<Bis>  $daftarBis
      * @param  iterable<Pendaftaran>  $tanpaBis  dicantumkan sebagai kelompok terakhir dengan bis null
-     * @return Collection<int, array{bis: Bis|null, penumpang: list<array{no: int, kode: string, nama: string, usia: int, balita: bool, nik: string}>}>
+     * @return Collection<int, array{bis: Bis|null, penumpang: list<array{no: int, kode: string, nama: string, usia: int, balita: bool, nik: string, whatsapp: string}>}>
      */
     public static function untuk(Program $program, iterable $daftarBis, iterable $tanpaBis = []): Collection
     {
@@ -36,7 +36,7 @@ final class Manifest
 
     /**
      * @param  iterable<Pendaftaran>  $daftar
-     * @return list<array{no: int, kode: string, nama: string, usia: int, balita: bool, nik: string}>
+     * @return list<array{no: int, kode: string, nama: string, usia: int, balita: bool, nik: string, whatsapp: string}>
      */
     private static function penumpang(iterable $daftar): array
     {
@@ -50,6 +50,8 @@ final class Manifest
                     'usia' => $orang->usiaBerlaku(),
                     'balita' => $orang->balita(),
                     'nik' => Samarkan::nik($orang->nik),
+                    // Nomor pendaftar (satu per KK), diulang di tiap baris keluarganya.
+                    'whatsapp' => $pendaftaran->nomorWhatsappLokal(),
                 ];
             }
         }
@@ -60,7 +62,7 @@ final class Manifest
     /**
      * Menulis file .xlsx berisi satu baris per penumpang.
      *
-     * @param  Collection<int, array{bis: Bis|null, penumpang: list<array{no: int, kode: string, nama: string, usia: int, balita: bool, nik: string}>}>  $manifest
+     * @param  Collection<int, array{bis: Bis|null, penumpang: list<array{no: int, kode: string, nama: string, usia: int, balita: bool, nik: string, whatsapp: string}>}>  $manifest
      */
     public static function tulisExcel(Collection $manifest, string $tujuan, ?string $tanda = null): void
     {
@@ -69,7 +71,7 @@ final class Manifest
         if ($tanda) {
             $writer->addRow(Row::fromValues([$tanda]));
         }
-        $writer->addRow(Row::fromValues(['Bis', 'No', 'Kode pendaftaran', 'Nama penumpang', 'Usia', 'Balita', 'NIK']));
+        $writer->addRow(Row::fromValues(['Bis', 'No', 'Kode pendaftaran', 'Nama penumpang', 'Usia', 'Balita', 'NIK', 'WhatsApp']));
         foreach ($manifest as ['bis' => $bis, 'penumpang' => $penumpang]) {
             foreach ($penumpang as $p) {
                 // Teks selalu sel string: Row::fromValues() menjadikan teks berawalan "=" rumus.
@@ -81,6 +83,7 @@ final class Manifest
                     new Cell\NumericCell($p['usia']),
                     new Cell\StringCell($p['balita'] ? 'Balita' : ''),
                     new Cell\StringCell($p['nik']),
+                    new Cell\StringCell($p['whatsapp']),
                 ]));
             }
         }
